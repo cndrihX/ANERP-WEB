@@ -1,7 +1,7 @@
 {
   "sourceRepository": "cndrihX/ANERP",
   "sourcePath": "app/Support/CompanyModuleCatalog.php",
-  "sourceCommit": "1cf2f1b49dcbc9037a36f2159c02086ecc4919a4",
+  "sourceCommit": "c3baad208863d19ffef3aaf09c07188bafacbc43",
   "policy": "Mirror the OVA's business modules and exact submodule names. Finance journals, supplier bills and customer invoices are shared-workspace panels in the OVA; approvals and notifications are Web-only synthetic helper views.",
   "modules": [
     {
