@@ -24,7 +24,8 @@ WITH staff(email,display_name,role_code,branch_id,employee_number,department,pos
     ('hr.manager@anerp.test','Alice Yama','hr_manager',1,'EVAL-HR-002','Human Resources','HR Manager'),
     ('hr.staff@anerp.test','Joseph Kora','hr_staff',1,'EVAL-HR-003','Human Resources','HR Officer'),
     ('inventory.manager@anerp.test','Thomas Pila','inventory_manager',3,'EVAL-INV-001','Inventory','Inventory Manager'),
-    ('warehouse.staff@anerp.test','Mary Wali','warehouse_staff',3,'EVAL-INV-002','Inventory','Warehouse Officer')
+    ('warehouse.staff@anerp.test','Mary Wali','warehouse_staff',3,'EVAL-INV-002','Inventory','Warehouse Officer'),
+    ('employee.selfservice@anerp.test','Leah Kopa','employee_self_service',1,'EVAL-HR-004','Operations','Employee')
 ),
 upserted_users AS (
   INSERT INTO public.users(name,email,password_hash,is_active)
