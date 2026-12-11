@@ -159,7 +159,10 @@
       "key": "merchandising",
       "name": "Merchandising",
       "submodules": [
-        { "key": "campaigns", "view": "merchandising.view" }
+        {
+          "key": "campaigns",
+          "view": "merchandising.view"
+        }
       ]
     },
     {
@@ -269,6 +272,10 @@
         {
           "key": "reports",
           "view": "audit.view.reports"
+        },
+        {
+          "key": "merchandising",
+          "view": "audit.view.merchandising"
         }
       ]
     },
