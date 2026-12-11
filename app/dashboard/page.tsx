@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { DashboardShell } from "@/components/DashboardShell";
+import { DashboardRecentData } from "@/components/DashboardRecentData";
 import { MetricCard, ReceivablesCallout, RevenueChart } from "@/components/DashboardCharts";
 import { getDashboardData } from "@/lib/dashboard-data";
 import { canViewSensitiveDemoData } from "@/lib/access-control";
@@ -98,55 +99,7 @@ export default async function DashboardPage() {
         </section>
       )}
 
-      <section className="mt-5 grid gap-5 xl:grid-cols-[1.2fr_.8fr]">
-        <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
-          <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-            <div>
-              <h2 className="text-sm font-semibold text-slate-900">Recent customer invoices</h2>
-              <p className="mt-1 text-[11px] text-slate-500">{canViewSensitive ? "Latest posted synthetic documents with account balances" : "Latest posted synthetic document references · amounts hidden"}</p>
-            </div>
-            <span className="rounded-lg bg-slate-50 px-2.5 py-1.5 text-[10px] font-semibold text-slate-500">DEMO LEDGER</span>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[500px] text-left text-xs">
-              <thead className="bg-slate-50/70 text-[10px] uppercase tracking-[.12em] text-slate-400">
-                <tr>
-                  <th className="px-5 py-3 font-semibold">Invoice</th>
-                  <th className="px-4 py-3 font-semibold">Customer</th>
-                  <th className="px-4 py-3 font-semibold">Date</th>
-                  {canViewSensitive && <th className="px-4 py-3 text-right font-semibold">Balance</th>}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {data.invoices.map((invoice) => (
-                  <tr key={invoice.number} className="hover:bg-slate-50/60">
-                    <td className="px-5 py-3.5 font-semibold text-blue-700">{invoice.number}</td>
-                    <td className="max-w-[180px] truncate px-4 py-3.5 text-slate-600">{invoice.customer}</td>
-                    <td className="px-4 py-3.5 text-slate-500">{invoice.date}</td>
-                    {canViewSensitive && <td className="px-4 py-3.5 text-right font-semibold text-slate-800">{money(invoice.balance ?? 0)}</td>}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between"><div><h2 className="text-sm font-semibold text-slate-900">Activity</h2><p className="mt-1 text-[11px] text-slate-500">Latest company events</p></div><Activity className="h-4 w-4 text-slate-400" /></div>
-          <div className="mt-5 space-y-4">
-            {data.activity.map((item) => (
-              <div key={item.id} className="flex gap-3">
-                <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-600"><Activity className="h-4 w-4" /></span>
-                <div className="min-w-0 flex-1">
-                  <div className="text-xs font-semibold text-slate-800">{item.title}</div>
-                  <div className="mt-1 truncate text-[10px] text-slate-500">{item.detail || item.branchName || "Company activity"}</div>
-                  <div className="mt-1 text-[10px] text-slate-400">{new Intl.DateTimeFormat("en-PG", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(item.occurredAt))}</div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+      <div className="mt-5"><DashboardRecentData invoices={data.invoices} activity={data.activity} canViewSensitive={canViewSensitive} /></div>
 
       <div className="mt-7 flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-400">
         <span>Workspace: {data.company.name} · PGK · Papua New Guinea</span>
