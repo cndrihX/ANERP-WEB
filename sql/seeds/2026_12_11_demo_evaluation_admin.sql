@@ -5,7 +5,7 @@ WITH admin_user AS (
   VALUES(
     'Test Company Administrator',
     'evaluation.admin@anerp.test',
-    'pbkdf2$310000$anerpDemoEval2026salt$c7ec8e53fb6f2db53537aa26def4185a946e8fbf73d71371a9cad66ca7956c5ee787e151463274f4fddcb62ff6198e41047b03b3ae7835d2b28c078ce657451c',
+    'pbkdf2$310000$YW5lcnBEZW1vRXZhbDIwMjZzYWx0$c7ec8e53fb6f2db53537aa26def4185a946e8fbf73d71371a9cad66ca7956c5ee787e151463274f4fddcb62ff6198e41047b03b3ae7835d2b28c078ce657451c',
     TRUE
   )
   ON CONFLICT(email) DO UPDATE
