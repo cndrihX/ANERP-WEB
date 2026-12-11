@@ -123,13 +123,14 @@ BEGIN
     RAISE EXCEPTION 'The test company administrator is read-only' USING ERRCODE='42501';
   END IF;
 
-  v_permission := CASE p_module_key
-    WHEN 'finance' THEN CASE p_action_key WHEN 'create' THEN 'finance.create' WHEN 'submit' THEN 'finance.create' WHEN 'approve' THEN 'approval.manage.finance' WHEN 'post' THEN 'finance.post' WHEN 'reject' THEN 'approval.manage.finance' END
-    WHEN 'payroll' THEN CASE p_action_key WHEN 'create' THEN 'payroll.create' WHEN 'submit' THEN 'payroll.create' WHEN 'approve' THEN 'payroll.approve' WHEN 'post' THEN 'payroll.approve' WHEN 'reject' THEN 'payroll.approve' END
-    WHEN 'sales' THEN CASE p_action_key WHEN 'create' THEN 'sales.create' WHEN 'submit' THEN 'sales.create' WHEN 'approve' THEN 'sales.approve' WHEN 'post' THEN 'sales.fulfill' WHEN 'reject' THEN 'sales.approve' END
-    WHEN 'procurement' THEN CASE p_action_key WHEN 'create' THEN 'procurement.create' WHEN 'submit' THEN 'procurement.submit' WHEN 'approve' THEN 'procurement.approve' WHEN 'post' THEN 'procurement.receive' WHEN 'reject' THEN 'procurement.approve' END
-    WHEN 'hr' THEN CASE p_action_key WHEN 'create' THEN 'hr.manage' WHEN 'submit' THEN 'hr.leave.submit' WHEN 'approve' THEN 'hr.leave.approve' WHEN 'post' THEN 'hr.leave.approve' WHEN 'reject' THEN 'hr.leave.approve' END
-    WHEN 'inventory' THEN CASE p_action_key WHEN 'create' THEN 'inventory.manage' WHEN 'submit' THEN 'inventory.manage' WHEN 'approve' THEN 'inventory.adjust.approve' WHEN 'post' THEN 'inventory.manage' WHEN 'reject' THEN 'inventory.adjust.approve' END
+  v_permission := CASE
+    WHEN p_module_key='hr' AND p_submodule_key='leave' AND p_action_key IN ('create','submit') THEN 'hr.leave.submit'
+    WHEN p_module_key='finance' THEN CASE p_action_key WHEN 'create' THEN 'finance.create' WHEN 'submit' THEN 'finance.create' WHEN 'approve' THEN 'approval.manage.finance' WHEN 'post' THEN 'finance.post' WHEN 'reject' THEN 'approval.manage.finance' END
+    WHEN p_module_key='payroll' THEN CASE p_action_key WHEN 'create' THEN 'payroll.create' WHEN 'submit' THEN 'payroll.create' WHEN 'approve' THEN 'payroll.approve' WHEN 'post' THEN 'payroll.approve' WHEN 'reject' THEN 'payroll.approve' END
+    WHEN p_module_key='sales' THEN CASE p_action_key WHEN 'create' THEN 'sales.create' WHEN 'submit' THEN 'sales.create' WHEN 'approve' THEN 'sales.approve' WHEN 'post' THEN 'sales.fulfill' WHEN 'reject' THEN 'sales.approve' END
+    WHEN p_module_key='procurement' THEN CASE p_action_key WHEN 'create' THEN 'procurement.create' WHEN 'submit' THEN 'procurement.submit' WHEN 'approve' THEN 'procurement.approve' WHEN 'post' THEN 'procurement.receive' WHEN 'reject' THEN 'procurement.approve' END
+    WHEN p_module_key='hr' THEN CASE p_action_key WHEN 'create' THEN 'hr.manage' WHEN 'submit' THEN 'hr.leave.submit' WHEN 'approve' THEN 'hr.leave.approve' WHEN 'post' THEN 'hr.leave.approve' WHEN 'reject' THEN 'hr.leave.approve' END
+    WHEN p_module_key='inventory' THEN CASE p_action_key WHEN 'create' THEN 'inventory.manage' WHEN 'submit' THEN 'inventory.manage' WHEN 'approve' THEN 'inventory.adjust.approve' WHEN 'post' THEN 'inventory.manage' WHEN 'reject' THEN 'inventory.adjust.approve' END
   END;
 
   IF v_permission IS NULL THEN
