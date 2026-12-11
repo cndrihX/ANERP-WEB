@@ -81,7 +81,11 @@ The evaluation dashboard is for product familiarisation. It is populated with sy
 - Create, update, delete, approval, posting, payment and delivery actions are not enabled in the hosted demo.
 - Do not enter real customer, employee, payroll, tax or payment information into the evaluation environment.
 
-The demo includes representative views of Company, Inventory, Procurement, Finance, Sales, HR, Payroll, Reporting, Audit, Approvals, Notifications and Integrations. The OVA `CompanyModuleCatalog` remains authoritative for the actual on-premises ERP. Demo-only pages such as the synthetic approval and notification inbox are not live OVA transactions or production integrations.
+The demo's navigation and role-aware entry checks are reconciled against the OVA's `CompanyModuleCatalog`. Every one of the 52 OVA submodules is represented in the read-only evaluation: ordinary OVA routes receive a matching synthetic view, while General Ledger Journals, Supplier Bills and Customer Invoices are clearly shown as panels inside the shared Finance workspace, just as they are in the OVA. The versioned reconciliation record is `lib/ova-demo-catalog.json`, sourced from [ANERP `CompanyModuleCatalog.php`](https://github.com/cndrihX/ANERP/blob/main/app/Support/CompanyModuleCatalog.php). The CI parity check is `npm run check:ova-parity`.
+
+Where the central platform database intentionally does not store operational OVA tables, the corresponding view uses fixed synthetic examples with a clear read-only label. These are training fixtures, not live company transactions and not data synchronised from a customer's appliance. Monetary, payroll and employee-sensitive columns are filtered on the server using the evaluation role's permissions.
+
+The demo includes Company, Inventory, Procurement, Finance, Sales, HR, Payroll, Reporting, Audit and Integrations. Approvals and Notifications are additional Web-only synthetic helper views; they are not separate OVA modules and cannot execute approvals, send messages or trigger production integrations. The OVA `CompanyModuleCatalog` and local role configuration remain authoritative for the actual on-premises ERP.
 
 ## 8. Canonical customer ERP hierarchy
 
