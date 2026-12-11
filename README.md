@@ -199,7 +199,7 @@ Only the following keys are accepted by `/dashboard/{section}`; unknown keys ret
 | `hr` | `/dashboard/hr` | Human resources |
 | `payroll` | `/dashboard/payroll` | Payroll |
 | `reports` | `/dashboard/reports` | Reporting and analytics |
-| `integrations` | `/dashboard/integrations` | Integrations
+| `integrations` | `/dashboard/integrations` | Integrations |
 
 ### Full read-only ERP module and submodule hierarchy
 
@@ -222,7 +222,6 @@ The module names and functional grouping below mirror the OVA's `CompanyModuleCa
 | Audit & Investigations | User & membership audit | `/dashboard/audit/users` | Synthetic access events |
 | Audit & Investigations | System & security audit | `/dashboard/audit/system` | Synthetic system events |
 | Audit & Investigations | Reporting & export audit | `/dashboard/audit/reports` | Synthetic reporting events |
-| Company Administration | Audit history | `/dashboard/company/audit` | Synthetic activity events |
 | Inventory & Warehousing | Products & catalogue | `/dashboard/inventory/products` | Products, balances and movements |
 | Inventory & Warehousing | Warehouses | `/dashboard/inventory/warehouses` | Warehouse/branch coverage |
 | Inventory & Warehousing | Stock movements | `/dashboard/inventory/movements` | Movement history |
@@ -265,6 +264,11 @@ The same page component is used for each leaf, but its route definition points t
 The live OVA contains Finance submodules for general ledger journals, supplier bills and customer invoices, but those three are configured as `workspace: false` in the OVA catalogue and are presented within the shared Finance workspace rather than separate dashboard shortcuts. The demo's Finance overview is not a separate journal, supplier-bill or customer-invoice workflow. This Web demo cannot create, post, reverse, reconcile, approve, deliver or file a real transaction.
 
 Approvals and Notifications are additional read-only demo navigation areas. They contain synthetic preview records and are not a second production approval or notification system. A Web demo role is based on the shipped baseline permissions; customer-specific custom roles remain exclusively in the customer's OVA database.
+
+| Demo-only utility | Submodule | Web demo route | Sample data area |
+|---|---|---|---|
+| Approvals | Approval inbox | `/dashboard/approvals/inbox` | Synthetic requests; no decisions or replay actions |
+| Notifications | Notification inbox | `/dashboard/notifications/inbox` | Synthetic per-user notices; no messages are delivered |
 
 ## 4. HTTP API routes
 
