@@ -221,7 +221,7 @@ END;
 $function$;
 
 REVOKE ALL ON FUNCTION public.anerp_demo_record_action(bigint,bigint,text,text,text,bigint,text,jsonb) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.anerp_demo_record_action(bigint,bigint,text,text,text,bigint,text,jsonb) TO aner_web_readonly;
-GRANT SELECT ON public.demo_action_records,public.demo_action_events TO aner_web_readonly;
+GRANT EXECUTE ON FUNCTION public.anerp_demo_record_action(bigint,bigint,text,text,text,bigint,text,jsonb) TO anerp_web_readonly;
+GRANT SELECT ON public.demo_action_records,public.demo_action_events TO anerp_web_readonly;
 
 COMMIT;
