@@ -143,8 +143,8 @@ The `/demo/signin` page displays these login email addresses and the shared eval
 
 | Role | Login email |
 |---|---|
-| Test Company Administrator (read-only) | `demo.admin@anerp.test` |
-| Employee (leave request example) | `demo.employee@anerp.test` |
+| Test Company Administrator (read-only) | `evaluation.admin@anerp.test` |
+| Employee Self-Service (leave request) | `employee.selfservice@anerp.test` |
 | Finance HOD | `finance.hod@anerp.test` |
 | Finance Manager — General Ledger | `finance.manager.gl@anerp.test` |
 | Finance Manager — Accounts Payable | `finance.manager.ap@anerp.test` |
