@@ -3,7 +3,7 @@ import { auth } from "@/auth";
 import { DashboardShell } from "@/components/DashboardShell";
 import { DemoModuleView } from "@/components/DemoModuleView";
 import { getDemoModuleData } from "@/lib/dashboard-data";
-import { getDemoModuleAccess, isDemoModuleKey } from "@/lib/access-control";
+import { canViewDemoSectionSensitiveData, getDemoModuleAccess, isDemoModuleKey } from "@/lib/access-control";
 
 export const dynamic = "force-dynamic";
 export const preferredRegion = "syd1";
@@ -26,7 +26,7 @@ export default async function DashboardSectionPage({ params }: { params: Promise
       userName={session.user.name || session.user.email || "Demo user"}
       roleCode={roleCode}
     >
-      <DemoModuleView data={data} roleCode={roleCode} />
+      <DemoModuleView data={data} roleCode={roleCode} sensitiveFieldsVisible={canViewDemoSectionSensitiveData(roleCode, section)} />
     </DashboardShell>
   );
 }
