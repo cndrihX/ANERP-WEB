@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "npm run typecheck && npm run check:ova-parity && next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "check:ova-parity": "node scripts/check-ova-demo-parity.mjs"
