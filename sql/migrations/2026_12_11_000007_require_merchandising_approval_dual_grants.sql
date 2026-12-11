@@ -9,9 +9,9 @@ DECLARE
     WHEN 'reject' THEN 'approval.manage.merchandising'$old$;
   hardened_case text := $new$WHEN 'approve' THEN 'merchandising.approve'
     WHEN 'reject' THEN 'merchandising.approve'$new$;
-  permission_guard text := $old$RAISE EXCEPTION 'The assigned evaluation role does not grant this Merchandising action' USING ERRCODE='42501';
+  permission_guard text := $old$    RAISE EXCEPTION 'The assigned evaluation role does not grant this Merchandising action' USING ERRCODE='42501';
   END IF;$old$;
-  hardened_guard text := $new$RAISE EXCEPTION 'The assigned evaluation role does not grant this Merchandising action' USING ERRCODE='42501';
+  hardened_guard text := $new$    RAISE EXCEPTION 'The assigned evaluation role does not grant this Merchandising action' USING ERRCODE='42501';
   END IF;
 
   IF p_action_key IN ('approve','reject') THEN
