@@ -1,5 +1,5 @@
 export type DemoModuleKey =
-  | "company" | "inventory" | "procurement" | "finance" | "sales"
+  | "company" | "inventory" | "procurement" | "finance" | "sales" | "merchandising"
   | "hr" | "payroll" | "reports" | "integrations" | "audit" | "approvals" | "notifications";
 
 export type DemoDataKey =
@@ -61,7 +61,7 @@ export const DEMO_ROLE_PROFILES: Record<string, { label: string; description: st
   procurement_manager: { label: "Procurement Manager", description: "Purchasing, submission, receiving and invoice matching.", permissions: ["procurement.view", "procurement.create", "procurement.submit", "procurement.receive", "procurement.invoice.match", "inventory.view", "reports.view"] },
   procurement_approver: { label: "Procurement Approver", description: "Approval authority separated from purchase-order creation.", permissions: ["procurement.view", "procurement.approve", "procurement.invoice.approve", "reports.view"] },
   purchasing_staff: { label: "Purchasing Staff", description: "Purchase-order creation and submission.", permissions: ["procurement.view", "procurement.create", "procurement.submit"] },
-  merchandising_hod: { label: "Merchandising HOD", description: "Merchandising management and approval permissions.", permissions: ["merchandising.view", "merchandising.create", "merchandising.manage", "merchandising.approve", "inventory.view", "reports.view"] },
+  merchandising_hod: { label: "Merchandising HOD", description: "Merchandising management and approval permissions.", permissions: ["approval.inbox", "approval.manage.merchandising", "merchandising.view", "merchandising.create", "merchandising.manage", "merchandising.approve", "inventory.view", "reports.view"] },
   merchandising_manager: { label: "Merchandising Manager", description: "Merchandising management.", permissions: ["merchandising.view", "merchandising.create", "merchandising.manage", "inventory.view", "reports.view"] },
   merchandising_staff: { label: "Merchandising Staff", description: "Merchandising viewing and entry.", permissions: ["merchandising.view", "merchandising.create"] },
   sales_rsm: { label: "Sales Regional Manager", description: "Sales approvals and reporting.", permissions: ["approval.inbox", "approval.manage.sales", "sales.view", "sales.approve", "reports.view", "reports.export"] },
@@ -180,6 +180,13 @@ export const DEMO_MODULES: DemoModule[] = [
       child("finance", "gst-returns", "GST returns", "finance", ["finance.gst-returns.view"], "GST return status and schedules."),
       child("finance", "gst-withholding", "GST withholding certificates", "finance", ["finance.gst-withholding.view"], "Customer withholding certificate summaries."),
       child("finance", "section-65a", "Section 65A withholding", "finance", ["finance.section-65a.view"], "Withholding notices and remittance summaries."),
+    ],
+  },
+  {
+    key: "merchandising", label: "Merchandising", href: "/dashboard/merchandising",
+    description: "Product assortment, promotional campaigns, display placement and approval workflow.",
+    submodules: [
+      child("merchandising", "campaigns", "Campaigns & assortment plans", "merchandising", ["merchandising.view"], "Synthetic product assortments, promotion calendars and authorised campaign approvals."),
     ],
   },
   {
@@ -316,6 +323,7 @@ const DEMO_ACTION_PERMISSIONS: Record<string, Record<string, string>> = {
   procurement: { create: "procurement.create", submit: "procurement.submit", approve: "procurement.approve", reject: "procurement.approve", post: "procurement.receive" },
   hr: { create: "hr.manage", submit: "hr.leave.submit", approve: "hr.leave.approve", reject: "hr.leave.approve", post: "hr.leave.approve" },
   inventory: { create: "inventory.manage", submit: "inventory.manage", approve: "inventory.adjust.approve", reject: "inventory.adjust.approve", post: "inventory.manage" },
+  merchandising: { create: "merchandising.create", submit: "merchandising.create", approve: "approval.manage.merchandising", reject: "approval.manage.merchandising", post: "merchandising.manage" },
 };
 
 export function getDemoActionPermission(moduleKey: string, action: string, submoduleKey?: string): string | null {
