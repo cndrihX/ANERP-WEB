@@ -88,6 +88,9 @@ DECLARE
   v_from_status text;
   v_to_status text;
   v_record_id bigint;
+  v_creator bigint;
+  v_record_module text;
+  v_record_submodule text;
   v_reference varchar(60);
   v_title varchar(180);
 BEGIN
@@ -176,17 +179,17 @@ BEGIN
       RAISE EXCEPTION 'Select an evaluation record first' USING ERRCODE='22023';
     END IF;
     SELECT r.id,r.status,r.created_by,r.module_key,r.submodule_key,r.title
-      INTO v_record_id,v_from_status,v_to_status,v_title,p_module_key,p_submodule_key
+      INTO v_record_id,v_from_status,v_creator,v_record_module,v_record_submodule,v_title
       FROM public.demo_action_records r
      WHERE r.id=p_record_id AND r.company_id=p_company_id
      FOR UPDATE;
     IF v_record_id IS NULL THEN
       RAISE EXCEPTION 'Evaluation record not found' USING ERRCODE='P0002';
     END IF;
-    IF p_action_key IN ('approve','post') AND EXISTS (
-      SELECT 1 FROM public.demo_action_records r
-       WHERE r.id=v_record_id AND r.created_by=p_actor_user_id
-    ) THEN
+    IF v_record_module <> p_module_key OR v_record_submodule <> p_submodule_key THEN
+      RAISE EXCEPTION 'The selected record belongs to a different evaluation module' USING ERRCODE='42501';
+    END IF;
+    IF p_action_key IN ('approve','post') AND v_creator=p_actor_user_id THEN
       RAISE EXCEPTION 'A staff member cannot approve or post their own evaluation record' USING ERRCODE='42501';
     END IF;
     v_from_status := (SELECT r.status FROM public.demo_action_records r WHERE r.id=v_record_id);
