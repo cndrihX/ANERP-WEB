@@ -145,18 +145,19 @@ BEGIN
     RAISE EXCEPTION 'This action is denied by the staff permission override' USING ERRCODE='42501';
   END IF;
 
-  IF NOT EXISTS (
-    SELECT 1 FROM public.demo_role_action_permissions rp
-     WHERE rp.role_code=v_role_code AND rp.permission_code=v_permission
-  ) AND NOT (
-    v_permission NOT LIKE 'approval.%'
-    AND v_permission NOT IN ('finance.post','payroll.approve','sales.approve','procurement.approve','hr.leave.approve','inventory.adjust.approve')
-    AND EXISTS (
-      SELECT 1 FROM public.company_user_permissions up
-       WHERE up.company_id=p_company_id AND up.user_id=p_actor_user_id
-         AND up.permission_code=v_permission AND up.effect='allow'
-    )
-  ) THEN
+  IF v_role_code NOT IN ('owner','admin')
+     AND NOT EXISTS (
+       SELECT 1 FROM public.demo_role_action_permissions rp
+        WHERE rp.role_code=v_role_code AND rp.permission_code=v_permission
+     ) AND NOT (
+       v_permission NOT LIKE 'approval.%'
+       AND v_permission NOT IN ('finance.post','payroll.approve','sales.approve','procurement.approve','hr.leave.approve','inventory.adjust.approve')
+       AND EXISTS (
+         SELECT 1 FROM public.company_user_permissions up
+          WHERE up.company_id=p_company_id AND up.user_id=p_actor_user_id
+            AND up.permission_code=v_permission AND up.effect='allow'
+       )
+     ) THEN
     RAISE EXCEPTION 'The assigned evaluation role does not grant this action' USING ERRCODE='42501';
   END IF;
 
