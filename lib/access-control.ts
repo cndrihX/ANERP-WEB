@@ -70,6 +70,7 @@ export const DEMO_ROLE_PROFILES: Record<string, { label: string; description: st
   dispatch_staff: { label: "Dispatch Staff", description: "Dispatch and sales fulfilment.", permissions: ["warehouse.view", "warehouse.dispatch", "inventory.view", "sales.view", "sales.fulfill"] },
   receiving_staff: { label: "Receiving Staff", description: "Warehouse, inventory and procurement receiving.", permissions: ["warehouse.view", "warehouse.receive", "inventory.view", "inventory.receive", "procurement.view", "procurement.receive"] },
   inventory_manager: { label: "Inventory Manager", description: "Inventory management, receiving and transfers.", permissions: ["inventory.view", "inventory.manage", "inventory.receive", "inventory.transfer", "procurement.view", "procurement.receive", "reports.view"] },
+  former_employee: { label: "Former Employee (Restored / Restricted)", description: "Quarantined account-restoration profile. No ERP module access until a Company Administrator assigns a new role.", permissions: [] },
   viewer: { label: "Viewer", description: "Read-only inventory, procurement and report access.", permissions: ["inventory.view", "procurement.view", "reports.view"] },
 };
 
