@@ -84,7 +84,13 @@ export function DashboardShell({ companyName, userName, roleCode, children }: {
                 <span className="min-w-0 flex-1 truncate">{module.label}</span>
               </Link>
               <div className="ml-9 space-y-0.5 border-l border-slate-100 pl-3">
-                {module.visibleSubmodules.map((submodule) => (
+                {module.visibleSubmodules.map((submodule) => submodule.workspace ? (
+                  <div key={submodule.key} title={submodule.description}
+                    className="flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-[11px] font-medium text-slate-400">
+                    <span className="truncate">{submodule.label}</span>
+                    <span className="shrink-0 text-[9px] uppercase tracking-wide text-slate-300">Workspace</span>
+                  </div>
+                ) : (
                   <Link key={submodule.key} href={submodule.href} onClick={() => setMobileOpen(false)}
                     className={`block rounded-lg px-2.5 py-2 text-[11px] font-medium transition ${pathname === submodule.href ? "bg-blue-50 text-blue-700" : "text-slate-500 hover:bg-slate-50 hover:text-slate-800"}`}>
                     {submodule.label}
