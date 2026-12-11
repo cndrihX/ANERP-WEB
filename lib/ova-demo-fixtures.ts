@@ -540,5 +540,26 @@ export const OVA_DEMO_FIXTURES: Record<string, OvaDemoFixture> = {
         { reference: "65A-NOT-001", scope: "Company notice", effective: "2026-07-01", supplier: "All suppliers in sample scope", form: "Confirm with IRC", batch: "65A-RMT-002", status: "Reference only" },
       ],
     }],
+  },,
+  "merchandising.campaigns": {
+    title: "Merchandising campaigns & assortment",
+    description: "Synthetic promotion planning, product assortment, store placement and approval examples for Kumul Trade & Logistics. This preview does not change live product prices, stock or customer orders.",
+    stats: [
+      { label: "Campaigns", value: "4", hint: "Synthetic campaign register" },
+      { label: "Awaiting approval", value: "1", hint: "Merchandising HOD queue" },
+      { label: "Planned products", value: "18", hint: "Across sample campaigns" },
+      { label: "Active promotions", value: "2", hint: "Evaluation-only examples" },
+    ],
+    tables: [{
+      title: "Campaign register",
+      description: "Sample promotional campaigns, date windows, PGK budgets and workflow states.",
+      columns: [column("reference", "Campaign", { emphasis: true }), column("campaign_type", "Type"), column("period", "Campaign period"), column("products", "Products", { align: "right" }), column("budget", "Budget (PGK)", { align: "right" }), column("discount", "Discount", { align: "right" }), column("status", "Status"), column("approval", "Approval")],
+      rows: [
+        { reference: "MCH-2026-014", campaign_type: "Seasonal", period: "2026-12-01 – 2026-12-31", products: 8, budget: 12000, discount: "10%", status: "Active", approval: "Approved · Merchandising HOD" },
+        { reference: "MCH-2026-013", campaign_type: "Promotion", period: "2026-12-10 – 2026-12-24", products: 5, budget: 4500, discount: "15%", status: "Pending", approval: "Awaiting Merchandising HOD" },
+        { reference: "MCH-2026-012", campaign_type: "Clearance", period: "2026-11-15 – 2026-12-15", products: 3, budget: 1800, discount: "20%", status: "Active", approval: "Approved · Merchandising HOD" },
+        { reference: "MCH-2026-011", campaign_type: "Product launch", period: "2027-01-05 – 2027-01-31", products: 2, budget: 7000, discount: "5%", status: "Draft", approval: "Not submitted" },
+      ],
+    }],
   },
 };
