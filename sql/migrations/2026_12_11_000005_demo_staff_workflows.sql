@@ -166,7 +166,7 @@ BEGIN
     INSERT INTO public.demo_action_records
       (company_id,module_key,submodule_key,reference,title,status,details,created_by)
     VALUES
-      (p_company_id,p_module_key,p_submodule_key,'PENDING',btrim(p_title),'draft',
+      (p_company_id,p_module_key,p_submodule_key,'TMP-' || gen_random_uuid()::text,btrim(p_title),'draft',
        COALESCE(p_details,'{}'::jsonb),p_actor_user_id)
     RETURNING demo_action_records.id INTO v_record_id;
     v_reference := 'EV-' || upper(left(p_module_key,3)) || '-' || lpad(v_record_id::text,5,'0');
