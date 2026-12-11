@@ -20,16 +20,3 @@ A client payment is associated with the buyer account and a company branch. Paym
 
 ## UI consistency
 The online preview and OVA must preserve the same layouts, navigation, design tokens and representative workflows. Visual consistency must not couple either production backend to the other's database.
-
-## Staff onboarding and role-to-route access
-
-The evaluation dashboard shows the module/submodule visibility produced by the demo session's assigned baseline role. It is not the staff administration system and cannot create employees or change access.
-
-In the live customer OVA, Company Administration is the source of truth for staff login access:
-
-1. A Company Owner or delegated Company Administrator invites a staff member and selects the required system access role before the invitation is sent.
-2. On acceptance, the company membership is created with that selected role. Registered permissions determine both navigation visibility and server-side route access. HR Staff, HR Manager, HR HOD, Payroll Manager and Payroll HOD therefore receive different route sets according to their role grants.
-3. HR creates the employment record and links it to the active company login. The employee record displays the current membership role; linking the record does not grant or change permissions.
-4. Department and job-title values are descriptive HR data, not authorization inputs. An employee record without a linked active login cannot sign in or open ERP modules.
-
-The Web demo intentionally uses a read-only synthetic tenant and baseline role profiles only. Customer-specific role names and permission changes remain local to each OVA and are not synchronised to this web test environment.

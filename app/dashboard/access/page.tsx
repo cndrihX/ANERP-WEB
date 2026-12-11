@@ -71,18 +71,6 @@ export default async function DemoAccessPage({ searchParams }: { searchParams: P
       </div>
 
       <section className="mt-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <h2 className="text-sm font-semibold text-slate-900">How staff receive module access in the live OVA</h2>
-        <p className="mt-1 text-xs leading-5 text-slate-500">This demo shows the resulting role-based route visibility. The actual staff onboarding and permission assignment happen inside the customer's ANERP OVA.</p>
-        <ol className="mt-4 grid gap-3 text-xs leading-5 text-slate-600 md:grid-cols-2">
-          <li className="rounded-xl bg-slate-50 p-3"><span className="font-semibold text-slate-800">1. Company Administration invites the staff member.</span><br/>The administrator must select a system access role such as HR Staff, HR Manager, HR HOD, Payroll Manager or Payroll HOD before sending the invitation.</li>
-          <li className="rounded-xl bg-slate-50 p-3"><span className="font-semibold text-slate-800">2. The accepted membership receives that role.</span><br/>The registered role permissions control both visible module/submodule navigation and server-side route authorization.</li>
-          <li className="rounded-xl bg-slate-50 p-3"><span className="font-semibold text-slate-800">3. HR links the login to an employee record.</span><br/>The HR employee profile is separate from the login account. Linking it displays the membership's current role but does not change that role.</li>
-          <li className="rounded-xl bg-slate-50 p-3"><span className="font-semibold text-slate-800">4. Department and job title do not grant access.</span><br/>An employee record without an active linked company login has no ERP sign-in or module access. Change the role in Company Administration to change route access.</li>
-        </ol>
-        <p className="mt-3 text-xs leading-5 text-slate-500">This test dashboard cannot invite users, create employee accounts, edit roles or change memberships. It remains a read-only preview with synthetic data.</p>
-      </section>
-
-      <section className="mt-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <div className="mb-4"><h2 className="text-sm font-semibold text-slate-900">Baseline OVA role hierarchy</h2><p className="mt-1 text-xs text-slate-500">These are the default role templates shipped in the OVA permission map. Company administrators can customise names, descriptions and registered permission grants in the live OVA.</p></div>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {Object.entries(DEMO_ROLE_PROFILES).map(([code, profile]) => (

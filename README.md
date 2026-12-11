@@ -302,8 +302,8 @@ The structure tree below is generated from the recursive Git tree of the inspect
 ### Complete tracked tree
 
 - Repository: `cndrihN/ANERP-Web`
-- Branch: `main`
-- Commit inspected: `4596b3073bb14492594a7264b8639ef251351278`
+- Branch: `feature/custom-company-roles-demo-parity` (documentation snapshot)
+- Commit inspected: `ba387a10ef3b79977b176086cfe79da0e22a2714`
 - Inventory: 149 tracked files; 99 directory entries.
 
 ~~~text
@@ -570,16 +570,3 @@ The structure tree below is generated from the recursive Git tree of the inspect
 - A successful TypeScript check/build does not certify role isolation, live payment-provider readiness, notification delivery or a real ESXi/OVA activation. Test each audience, protected permission boundary, webhook signature path and OVA verification before release.
 
 For appliance setup and recovery, consult [ESXi deployment](https://github.com/cndrihN/ANERP/blob/main/docs/ESXI_DEPLOYMENT.md) and [backup/restore](https://github.com/cndrihN/ANERP/blob/main/docs/OPERATIONS_BACKUP_RESTORE.md).
-
-## Staff onboarding and role-to-route access
-
-The evaluation dashboard shows the module/submodule visibility produced by the demo session's assigned baseline role. It is not the staff administration system and cannot create employees or change access.
-
-In the live customer OVA, Company Administration is the source of truth for staff login access:
-
-1. A Company Owner or delegated Company Administrator invites a staff member and selects the required system access role before the invitation is sent.
-2. On acceptance, the company membership is created with that selected role. Registered permissions determine both navigation visibility and server-side route access. HR Staff, HR Manager, HR HOD, Payroll Manager and Payroll HOD therefore receive different route sets according to their role grants.
-3. HR creates the employment record and links it to the active company login. The employee record displays the current membership role; linking the record does not grant or change permissions.
-4. Department and job-title values are descriptive HR data, not authorization inputs. An employee record without a linked active login cannot sign in or open ERP modules.
-
-The Web demo intentionally uses a read-only synthetic tenant and baseline role profiles only. Customer-specific role names and permission changes remain local to each OVA and are not synchronised to this web test environment.
