@@ -52,8 +52,19 @@ function DataTable({ table }: { table: DemoModuleTable }) {
   );
 }
 
-export function DemoModuleView({ data, roleCode }: { data: DemoModuleData; roleCode: string }) {
+const TABLES_BY_OVA_SUBMODULE: Record<string, string[]> = {
+  "inventory/products": ["Stock by product and location"],
+  "inventory/movements": ["Recent stock movements"],
+  "procurement/orders": ["Purchase orders"],
+  "sales/orders": ["Sales orders"],
+  "hr/people": ["Employee directory"],
+  "payroll/runs": ["Payroll run register"],
+};
+
+export function DemoModuleView({ data, roleCode, submodulePath }: { data: DemoModuleData; roleCode: string; submodulePath?: string }) {
   const canViewSensitive = canViewSensitiveDemoData(roleCode);
+  const focusTitles = submodulePath ? TABLES_BY_OVA_SUBMODULE[submodulePath] : undefined;
+  const visibleTables = focusTitles ? data.tables.filter((table) => focusTitles.includes(table.title)) : data.tables;
   return (
     <div className="animate-float-in">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
@@ -83,7 +94,7 @@ export function DemoModuleView({ data, roleCode }: { data: DemoModuleData; roleC
       </section>
 
       <div className="space-y-5">
-        {data.tables.map((table) => <DataTable key={table.title} table={table} />)}
+        {visibleTables.map((table) => <DataTable key={table.title} table={table} />)}
       </div>
       <div className="mt-6 text-[10px] text-slate-400">Demo workspace data is stored separately from the ANERP production ERP database.</div>
     </div>
