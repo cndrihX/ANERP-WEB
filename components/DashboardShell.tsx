@@ -6,8 +6,8 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
 import {
-  Boxes, Building2, ChevronDown, CircleHelp, FileBarChart2,
-  LayoutDashboard, LogOut, Menu, PackageSearch, PlugZap, ShoppingCart, Users,
+  Bell, Boxes, Building2, ChevronDown, CircleHelp, ClipboardCheck, FileBarChart2,
+  LayoutDashboard, LogOut, Menu, PackageSearch, PlugZap, ShieldCheck, ShoppingCart, Users,
   Wallet, Warehouse, X, LockKeyhole,
 } from "lucide-react";
 import { signOut } from "next-auth/react";
@@ -23,6 +23,9 @@ const iconByKey: Record<DemoModuleKey, LucideIcon> = {
   payroll: Wallet,
   reports: FileBarChart2,
   integrations: PlugZap,
+  audit: ShieldCheck,
+  approvals: ClipboardCheck,
+  notifications: Bell,
 };
 
 export function DashboardShell({ companyName, userName, roleCode, children }: {
