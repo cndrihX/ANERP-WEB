@@ -24,7 +24,7 @@ Merchandising is implemented and registered in ANERP OVA main (latest OVA commit
 
 ## Deployment state
 
-The Vercel project `anerp-preview` has no Preview deployment for latest main commit `980d91181feb0a4dbd346a7c8d60401f7d4abbf6` (the latest feature code commit is `a9b659e7cbca51cd5662651a79280542b063c66a`; the later commits update release evidence only). Both the GitHub-triggered and manually requested deployment attempts were blocked by Vercel's daily deployment quota (`api-deployments-free-per-day`, retry after 24 hours). A successful GitHub workflow is not proof of a Vercel deployment or a hosted browser acceptance test.
+The Vercel project `anerp-preview` has no Preview deployment for the current main code state (feature commit `a9b659e7cbca51cd5662651a79280542b063c66a`; subsequent main commits update release evidence only). Both the GitHub-triggered and manually requested deployment attempts were blocked by Vercel's daily deployment quota (`api-deployments-free-per-day`, retry after 24 hours). A successful GitHub workflow is not proof of a Vercel deployment or a hosted browser acceptance test.
 
 ## Remaining Web acceptance
 
