@@ -122,7 +122,7 @@ The test workspace uses baseline role templates mirrored from the Laravel OVA's 
 | Evaluation company administrator (read-only) | `evaluation_admin` |
 | Company administration (OVA baseline) | `company_admin`, `it_manager` |
 | Finance and accounting | `finance_hod`, `finance_manager_gl`, `finance_manager_ap`, `finance_manager_ar`, `finance_manager`, `cost_controller`, `accountant` |
-| Human resources and payroll | `hr_hod`, `payroll_hod`, `hr_payroll_hod`, `hr_manager`, `hr_staff`, `payroll_manager`, `payroll_staff`, `payroll_finance_liaison`, `employee` |
+| Human resources and payroll | `hr_hod`, `payroll_hod`, `hr_payroll_hod`, `hr_manager`, `hr_staff`, `payroll_manager`, `payroll_staff`, `payroll_finance_liaison`, `employee`, `employee_self_service` |
 | Procurement and purchasing | `procurement_hod`, `procurement_manager`, `procurement_approver`, `purchasing_staff` |
 | Merchandising | `merchandising_hod`, `merchandising_manager`, `merchandising_staff` |
 | Sales | `sales_rsm`, `sales_manager`, `sales_staff`, `sales_cashier`, `sales_approver`, `sales_finance_liaison` |
@@ -166,7 +166,7 @@ The `/demo/signin` page displays these login email addresses and the shared eval
 | Inventory Manager | `inventory.manager@anerp.test` |
 | Warehouse Staff | `warehouse.staff@anerp.test` |
 
-These are public synthetic credentials intended only for this evaluation tenant. They must never be used for real company accounts. The staff seed is `sql/seeds/2026_12_11_demo_evaluation_staff.sql`; it creates example employee records and starter workflow items. Account access expires after 365 days and can be re-seeded for a reset.
+These are public synthetic credentials intended only for this evaluation tenant. They must never be used for real company accounts. The staff seed is `sql/seeds/2026_12_11_demo_evaluation_staff.sql`; the administrator seed is `sql/seeds/2026_12_11_demo_evaluation_admin.sql`. Together they create example employee records, logins and starter workflow items. Account access expires after 365 days and can be re-seeded for a reset.
 
 **Cross-module examples:** Payroll & Finance Liaison can view Payroll plus Finance overview, payments, receipts and statements. Sales & Finance Liaison can view Sales plus Finance overview, customer invoices, receipts and statements. Neither profile receives the full `finance.view` permission; action rights remain independently checked.
 
