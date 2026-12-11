@@ -198,7 +198,7 @@ export const DEMO_MODULES: DemoModule[] = [
     description: "Employee records, attendance and leave.",
     submodules: [
       child("hr", "people", "Employee records", "hr", ["hr.people.view"], "Synthetic employee directory."),
-      child("hr", "leave", "Leave management", "hr", ["hr.leave.view"], "Leave workflow overview; no requests can be submitted."),
+      child("hr", "leave", "Leave management", "hr", ["hr.leave.view"], "Employee leave requests and synthetic approval workflow examples."),
       child("hr", "attendance", "Attendance", "hr", ["hr.attendance.view"], "Attendance overview."),
     ],
   },
@@ -264,7 +264,7 @@ const OVA_LEGACY_VIEW_ALIASES: Record<string, readonly string[]> = {
   "sales.returns.view": ["sales.view"],
   "sales.delivery.view": ["sales.view"],
   "hr.people.view": ["hr.view"],
-  "hr.leave.view": ["hr.view"],
+  "hr.leave.view": ["hr.view", "hr.leave.submit"],
   "hr.attendance.view": ["hr.view"],
   "payroll.runs.view": ["payroll.view"],
   "payroll.payslips.view": ["payroll.view"],
