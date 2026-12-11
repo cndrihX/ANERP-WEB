@@ -167,7 +167,7 @@ export const DEMO_MODULES: DemoModule[] = [
       { key: "invoices", label: "Customer invoices", href: "/dashboard/finance", dataSection: "finance", viewPermissions: ["finance.invoices.view"], description: "Customer invoices are panels in the shared OVA Finance workspace.", workspace: true },
       child("finance", "payments", "Supplier payments", "finance", ["finance.payments.view"], "Supplier payment status."),
       child("finance", "receipts", "Customer receipts", "finance", ["finance.receipts.view"], "Customer receipt and settlement summaries."),
-      child("finance", "statements", "Customer statements & reminders", "customers", ["finance.statements.view"], "Customer ledger references and statements."),
+      child("finance", "statements", "Customer statements & reminders", "finance", ["finance.statements.view"], "Customer ledger references and statements."),
       child("finance", "credit-notes", "Credit, debit notes & refunds", "finance", ["finance.credit-notes.view"], "Customer adjustments and refund summaries."),
       child("finance", "supplier-credit-notes", "Supplier credit notes", "finance", ["finance.supplier-credit-notes.view"], "Supplier credit adjustment status."),
       child("finance", "banking", "Banking & reconciliation", "finance", ["finance.banking.view"], "Bank and EFTPOS reconciliation snapshots."),
