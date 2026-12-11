@@ -97,7 +97,7 @@ export function DemoModuleView({ data, roleCode, submodulePath, sensitiveFieldsV
       <div className="space-y-5">
         {visibleTables.map((table) => <DataTable key={table.title} table={table} />)}
       </div>
-      <DemoActionPanel moduleKey={moduleKey} submoduleKey={submoduleKey} allowedActions={getDemoAllowedActions(roleCode, moduleKey)} readOnly={readOnly} />
+      <DemoActionPanel moduleKey={moduleKey} submoduleKey={submoduleKey} allowedActions={getDemoAllowedActions(roleCode, moduleKey, submoduleKey)} readOnly={readOnly} />
       <div className="mt-6 text-[10px] text-slate-400">Demo workspace data and evaluation workflow actions are stored separately from the ANERP production ERP database.</div>
     </div>
   );
