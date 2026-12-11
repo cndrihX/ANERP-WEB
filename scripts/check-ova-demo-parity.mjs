@@ -9,6 +9,8 @@ const fixtures = await readFile(resolve(root, "lib/ova-demo-fixtures.ts"), "utf8
 const view = await readFile(resolve(root, "components/DemoModuleView.tsx"), "utf8");
 const shell = await readFile(resolve(root, "components/DashboardShell.tsx"), "utf8");
 const migration = await readFile(resolve(root, "sql/migrations/2026_12_11_000005_demo_staff_workflows.sql"), "utf8");
+const merchandisingMigration = await readFile(resolve(root, "sql/migrations/2026_12_11_000006_demo_merchandising_workflows.sql"), "utf8");
+const merchandisingSeed = await readFile(resolve(root, "sql/seeds/2026_12_11_demo_merchandising_staff.sql"), "utf8");
 const actionApi = await readFile(resolve(root, "app/api/demo/actions/route.ts"), "utf8");
 const actionPanel = await readFile(resolve(root, "components/DemoActionPanel.tsx"), "utf8");
 const signIn = await readFile(resolve(root, "components/SignInPageShell.tsx"), "utf8");
@@ -82,6 +84,34 @@ if (!actionApi.includes("anerp_demo_record_action") || !actionApi.includes("isDe
 if (!actionPanel.includes("Evaluation workflow sandbox") || !actionPanel.includes("Post to demo ledger")) {
   failures.push("Module pages do not render the role-based evaluation workflow controls");
 }
+
+if (!fixtures.includes('"merchandising.campaigns"')) {
+  failures.push("Missing synthetic Merchandising campaigns and assortment fixture");
+}
+if (!access.includes('child("merchandising", "campaigns"')
+    || !access.includes('merchandising_hod: { label: "Merchandising HOD"')
+    || !access.includes('merchandising_manager: { label: "Merchandising Manager"')
+    || !access.includes('merchandising_staff: { label: "Merchandising Staff"')) {
+  failures.push("Merchandising campaign navigation or HOD/Manager/Staff role profiles are missing");
+}
+if (!actionApi.includes('merchandising: ["campaigns"]')
+    || !actionApi.includes("anerp_demo_merchandising_action")) {
+  failures.push("Merchandising API must route only the campaigns submodule through its guarded database workflow");
+}
+if (!merchandisingMigration.includes("anerp_demo_merchandising_action")
+    || !merchandisingMigration.includes("merchandising.approve")
+    || !merchandisingMigration.includes("approval.manage.merchandising")
+    || !merchandisingMigration.includes("v_creator=p_actor_user_id")
+    || !merchandisingMigration.includes("evaluation_admin")) {
+  failures.push("Merchandising SQL workflow must enforce HOD approval grants, separation of duties and read-only evaluation admin");
+}
+for (const email of ["merchandising.hod@anerp.test", "merchandising.manager@anerp.test", "merchandising.staff@anerp.test"]) {
+  if (!merchandisingSeed.includes(email)) failures.push(`Missing synthetic Merchandising seed account: ${email}`);
+}
+if (!merchandisingSeed.includes("'merchandising','campaigns'")) {
+  failures.push("Missing isolated synthetic starter Merchandising campaign");
+}
+
 if (!signIn.includes("evaluation.admin@anerp.test") || !signIn.includes("employee.selfservice@anerp.test")
     || !signIn.includes("ANERP-Eval-2026!")) {
   failures.push("Evaluation sign-in page is missing the published test-company credentials");
