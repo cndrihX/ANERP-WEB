@@ -3,6 +3,9 @@
 ## Project split
 This repository owns the online Next.js/Vercel platform. The separate `ANERP` repository owns the Laravel production ERP, on-premises database, OVA and ESXi installation. They share design and user experience standards, not deployment runtimes or production databases.
 
+## User documentation
+Use [the Web Platform User Guide](WEB_USER_GUIDE.md) for public onboarding, company portal, subscription/licence, payment, support, evaluation and account-boundary procedures. Use the [OVA ERP User Guide](https://github.com/cndrihX/ANERP/blob/main/docs/ERP_USER_GUIDE.md) for operational workflows inside the customer ERP. The OVA's `CompanyModuleCatalog` remains the canonical functional hierarchy and permission source; the Web demo is a synthetic read-only representation.
+
 ## Account audiences
 - **Platform:** `/platform-login` → `/platform`. Super-admin controls central registration, licences, payments, evaluation requests and support. Delegated sub-admins must be restricted to explicitly granted support functions.
 - **Buyer/client:** `/portal/signin` → `/portal`. Company contacts manage registration, the single company-wide subscription, payment, receipts, tickets and notifications.
