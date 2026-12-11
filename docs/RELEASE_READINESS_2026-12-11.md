@@ -20,7 +20,7 @@
 
 The evaluation workflow API passes the authenticated session's company/user identifiers to the database function. The database function verifies that the supplied actor is an active member of the fixed demo company and re-evaluates role/action permissions. This is an application-controlled service-role boundary; it is not a customer OVA identity provider and must not be reused as one.
 
-The merchandising roles listed in the evaluation role matrix do not by themselves establish that a complete OVA merchandising module exists. The OVA executable catalogue is authoritative. Until the OVA exposes tested merchandising routes/workflows and the Web demo has matching synthetic pages, merchandising must not be represented as a completed capability.
+Merchandising is now implemented in the OVA source branch and mirrored here with a synthetic campaign register, role-authorised create/submit/approve/reject/activate actions, HOD/Manager/Staff demo accounts and a scoped audit view. The OVA is the operational implementation; this Web module uses only the isolated demo action ledger. The database migration and seed were exercised on a temporary Neon branch, including the read-only application role, independent approval and evaluation-admin write denial.
 
 ## Deployment state
 
@@ -37,3 +37,8 @@ The Vercel project `anerp-preview` did not produce a Preview deployment for main
 ## Release rule
 
 Do not label this Web project as a production ERP or mark hosted acceptance complete until the relevant deployment and role-based browser test evidence is attached. The customer OVA remains the sole operational ERP runtime.
+
+
+## Merchandising evaluation rollout
+
+See MERCHANDISING_EVALUATION.md for the three evaluation accounts, workflow, migration/seed order and test evidence. The target Neon database remains the isolated anerрp-demo project; no operational OVA data is used.
