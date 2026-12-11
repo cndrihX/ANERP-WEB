@@ -20,11 +20,11 @@
 
 The evaluation workflow API passes the authenticated session's company/user identifiers to the database function. The database function verifies that the supplied actor is an active member of the fixed demo company and re-evaluates role/action permissions. This is an application-controlled service-role boundary; it is not a customer OVA identity provider and must not be reused as one.
 
-Merchandising is now implemented and merged into ANERP OVA main (c3baad208863d19ffef3aaf09c07188bafacbc43) and mirrored here with a synthetic campaign register, role-authorised create/submit/approve/reject/activate actions, HOD/Manager/Staff demo accounts and a scoped audit view. The OVA is the operational implementation; this Web module uses only the isolated demo action ledger. The database migration and seed were exercised on a temporary Neon branch, including the read-only application role, independent approval and evaluation-admin write denial.
+Merchandising is implemented and registered in ANERP OVA main (latest OVA commit a9b3a979dba81bea8db502eadc939710edb2d45b; workflow implementation c3baad208863d19ffef3aaf09c07188bafacbc43) and mirrored here with a synthetic campaign register, role-authorised create/submit/approve/reject/activate/complete actions, HOD/Manager/Staff demo accounts, a scoped audit view and explicit OVA/Web catalogue parity checks. The OVA is the operational implementation; this Web module uses only the isolated demo action ledger. The database migration and seed are applied on the isolated `anerpdemo` production branch. The follow-up dual-grant migration was applied and verified: the read-only application role retains EXECUTE, the database function requires both Merchandising approval grants, a manager approval attempt is denied with SQLSTATE 42501, and a rollback-only staff → HOD approval → manager activation/completion workflow passed without retaining test rows.
 
 ## Deployment state
 
-The Vercel project `anerp-preview` did not produce a Preview deployment for main commit `106ef1992c97b7aba11f2e72b88c3f32ecdd6426`. Vercel reported the account's daily deployment rate limit (`api-deployments-free-per-day`). A successful GitHub workflow is not proof of a Vercel deployment or a hosted browser acceptance test.
+The Vercel project `anerp-preview` has no Preview deployment for latest main commit `a9b659e7cbca51cd5662651a79280542b063c66a`. Both the GitHub-triggered and manually requested deployment attempts were blocked by Vercel's daily deployment quota (`api-deployments-free-per-day`, retry after 24 hours). A successful GitHub workflow is not proof of a Vercel deployment or a hosted browser acceptance test.
 
 ## Remaining Web acceptance
 
