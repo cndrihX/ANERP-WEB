@@ -328,7 +328,7 @@ export async function getDemoModuleData(companyId: string, section: DemoDataKey,
                      WHERE a.company_id=$1 ORDER BY a.occurred_at DESC LIMIT 15`, [companyId]),
       ]);
       if (submoduleKey === "users") {
-        const rows = await query<any>(\`SELECT cu.user_id::text AS reference,u.name AS member,cu.role_code,
+        const rows = await query<any>(`SELECT cu.user_id::text AS reference,u.name AS member,cu.role_code,
                                                 COALESCE(b.name,'Company-wide') AS branch,
                                                 CASE WHEN cu.is_active THEN 'Active' ELSE 'Inactive' END AS status,
                                                 COALESCE(to_char(cu.access_expires_at::date,'YYYY-MM-DD'),'No expiry') AS access_expiry
@@ -336,7 +336,7 @@ export async function getDemoModuleData(companyId: string, section: DemoDataKey,
                                            JOIN users u ON u.id=cu.user_id
                                            LEFT JOIN branches b ON b.id=cu.branch_id AND b.company_id=cu.company_id
                                           WHERE cu.company_id=$1
-                                          ORDER BY u.name LIMIT 100\`, [companyId]);
+                                          ORDER BY u.name LIMIT 100`, [companyId]);
         return {
           title: "Users & memberships",
           description: "Synthetic company membership records with role, branch scope and access-expiry status. Passwords, authentication secrets and personal contact fields are never shown.",
