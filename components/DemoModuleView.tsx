@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Download, Filter, LockKeyhole, Search, ShieldCheck, X } from "lucide-react";
-import type { DemoModuleData, DemoModuleTable, ModuleRow } from "@/lib/dashboard-data";
+import type { DemoModuleData, DemoModuleTable } from "@/lib/dashboard-data";
 import { formatDemoCell } from "@/lib/format";
 import { DemoActionPanel } from "@/components/DemoActionPanel";
 import { getDemoAllowedActions } from "@/lib/access-control";
@@ -21,6 +21,11 @@ const DATE_KEY = /(date|created|updated|due|at)$/i;
 const STATUS_KEY = /(status|state|stage)$/i;
 const DATE_FIELDS = (table: DemoModuleTable) => table.columns.filter((column) => DATE_KEY.test(column.key));
 const STATUS_FIELDS = (table: DemoModuleTable) => table.columns.filter((column) => STATUS_KEY.test(column.key));
+const CATEGORY_FIELDS = (table: DemoModuleTable) => table.columns.filter((column) => {
+  if (DATE_KEY.test(column.key) || STATUS_KEY.test(column.key)) return false;
+  const values = new Set(table.rows.map((row) => String(row[column.key] ?? "")).filter(Boolean));
+  return values.size > 1 && values.size <= 12 && table.rows.some((row) => typeof row[column.key] === "string");
+});
 
 function DataTable({ table }: { table: DemoModuleTable }) {
   const [search, setSearch] = useState("");
@@ -86,7 +91,7 @@ function DataTable({ table }: { table: DemoModuleTable }) {
           <div className="flex flex-col gap-2 lg:flex-row">
             <label className="relative min-w-0 flex-1"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder={`Search ${table.title.toLowerCase()}...`} className="h-10 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-xs text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-blue-300 focus:ring-2 focus:ring-blue-50" /></label>
             <div className="flex flex-wrap gap-2">
-              {STATUS_FIELDS(table).map((column) => {
+              {[...STATUS_FIELDS(table), ...CATEGORY_FIELDS(table)].map((column) => {
                 const values = [...new Set(table.rows.map((row) => String(row[column.key] ?? "")).filter(Boolean))].sort();
                 return <select key={column.key} aria-label={`Filter by ${column.label}`} value={filters[column.key] ?? ""} onChange={(event) => { setFilters((old) => ({ ...old, [column.key]: event.target.value })); setPage(1); }} className="h-10 min-w-[130px] rounded-lg border border-slate-200 bg-white px-3 text-xs text-slate-600 outline-none focus:border-blue-300"><option value="">All {column.label}</option>{values.map((value) => <option key={value} value={value}>{value}</option>)}</select>;
               })}
