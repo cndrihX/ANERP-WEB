@@ -1,5 +1,5 @@
 export type DemoModuleKey =
-  | "company" | "inventory" | "procurement" | "finance" | "sales"
+  | "company" | "inventory" | "procurement" | "finance" | "sales" | "merchandising"
   | "hr" | "payroll" | "reports" | "integrations" | "audit" | "approvals" | "notifications";
 
 export type DemoDataKey =
@@ -37,8 +37,8 @@ export const DEMO_ROLE_PROFILES: Record<string, { label: string; description: st
   admin: { label: "Company Administrator", description: "Company-wide administration.", permissions: ALL },
   company_admin: { label: "Scoped Company Administrator", description: "Company accounts, roles, configured system operations and assigned company-wide controls.", permissions: ["users.manage", "roles.manage", "company.settings.manage", "approval.policies.manage", "system.backup.run", "system.database.restore", "system.database.repair", "system.cache.clear", "system.network.diagnostics", "system.network.configure", "system.license.revalidate", "system.logs.view", "system.scheduler.view", "system.users.delete", "audit.view.system", "audit.view.users"] },
   it_manager: { label: "IT Manager", description: "Company users, roles, settings, network diagnostics, host configuration, logs, scheduler and system/user audit.", permissions: ["company.settings.manage", "users.manage", "roles.manage", "system.license.revalidate", "system.network.configure", "system.network.diagnostics", "system.logs.view", "system.scheduler.view", "audit.view", "audit.view.system", "audit.view.users", "reports.view", "reports.export"] },
-  audit_hod: { label: "Audit HOD", description: "Read-only access to all departmental audit investigations.", permissions: ["audit.view.finance", "audit.view.hr", "audit.view.payroll", "audit.view.sales", "audit.view.inventory", "audit.view.procurement", "audit.view.users", "audit.view.system", "audit.view.reports", "reports.view"] },
-  audit_manager: { label: "Audit Manager", description: "Read-only access to assigned finance, HR, payroll, inventory, procurement and sales audit scopes.", permissions: ["audit.view.finance", "audit.view.hr", "audit.view.payroll", "audit.view.inventory", "audit.view.procurement", "audit.view.sales", "reports.view"] },
+  audit_hod: { label: "Audit HOD", description: "Read-only access to all departmental audit investigations.", permissions: ["audit.view.finance", "audit.view.hr", "audit.view.payroll", "audit.view.sales", "audit.view.inventory", "audit.view.procurement", "audit.view.merchandising", "audit.view.users", "audit.view.system", "audit.view.reports", "reports.view"] },
+  audit_manager: { label: "Audit Manager", description: "Read-only access to assigned finance, HR, payroll, inventory, procurement and sales audit scopes.", permissions: ["audit.view.finance", "audit.view.hr", "audit.view.payroll", "audit.view.inventory", "audit.view.procurement", "audit.view.sales", "audit.view.merchandising", "reports.view"] },
   audit_staff: { label: "Audit Staff", description: "Read-only access to inventory, sales and user audit scopes only.", permissions: ["audit.view.inventory", "audit.view.sales", "audit.view.users"] },
   finance_hod: { label: "Finance HOD", description: "Finance operations, posting, reconciliation and authorised approvals.", permissions: ["approval.inbox", "approval.manage.finance", "finance.view", "finance.create", "finance.post", "finance.reconcile", "finance.fx.manage", "finance.fx.approve", "procurement.view", "procurement.invoice.match", "procurement.invoice.approve", "reports.view", "reports.export"] },
   finance_manager_gl: { label: "Finance Manager - General Ledger", description: "Finance creation, reconciliation and reporting without final posting approval.", permissions: ["finance.view", "finance.create", "finance.reconcile", "reports.view", "reports.export"] },
@@ -61,7 +61,7 @@ export const DEMO_ROLE_PROFILES: Record<string, { label: string; description: st
   procurement_manager: { label: "Procurement Manager", description: "Purchasing, submission, receiving and invoice matching.", permissions: ["procurement.view", "procurement.create", "procurement.submit", "procurement.receive", "procurement.invoice.match", "inventory.view", "reports.view"] },
   procurement_approver: { label: "Procurement Approver", description: "Approval authority separated from purchase-order creation.", permissions: ["procurement.view", "procurement.approve", "procurement.invoice.approve", "reports.view"] },
   purchasing_staff: { label: "Purchasing Staff", description: "Purchase-order creation and submission.", permissions: ["procurement.view", "procurement.create", "procurement.submit"] },
-  merchandising_hod: { label: "Merchandising HOD", description: "Merchandising management and approval permissions.", permissions: ["merchandising.view", "merchandising.create", "merchandising.manage", "merchandising.approve", "inventory.view", "reports.view"] },
+  merchandising_hod: { label: "Merchandising HOD", description: "Merchandising management and approval permissions.", permissions: ["approval.inbox", "approval.manage.merchandising", "merchandising.view", "merchandising.create", "merchandising.manage", "merchandising.approve", "inventory.view", "reports.view"] },
   merchandising_manager: { label: "Merchandising Manager", description: "Merchandising management.", permissions: ["merchandising.view", "merchandising.create", "merchandising.manage", "inventory.view", "reports.view"] },
   merchandising_staff: { label: "Merchandising Staff", description: "Merchandising viewing and entry.", permissions: ["merchandising.view", "merchandising.create"] },
   sales_rsm: { label: "Sales Regional Manager", description: "Sales approvals and reporting.", permissions: ["approval.inbox", "approval.manage.sales", "sales.view", "sales.approve", "reports.view", "reports.export"] },
@@ -118,6 +118,7 @@ export const DEMO_MODULES: DemoModule[] = [
       child("audit", "sales", "Sales audit", "audit", ["audit.view.sales"], "Sales order, dispatch and return events."),
       child("audit", "inventory", "Inventory audit", "audit", ["audit.view.inventory"], "Stock movement, adjustment and transfer events."),
       child("audit", "procurement", "Procurement audit", "audit", ["audit.view.procurement"], "Purchase, receiving and supplier invoice events."),
+      child("audit", "merchandising", "Merchandising audit", "audit", ["audit.view.merchandising"], "Campaign planning, approval and activation events."),
       child("audit", "users", "User access audit", "audit", ["audit.view.users"], "Company membership, role and account lifecycle events."),
       child("audit", "system", "System audit", "audit", ["audit.view.system"], "Company settings, network and system operations events."),
       child("audit", "reports", "Report access audit", "audit", ["audit.view.reports"], "Sensitive report access and export events."),
@@ -180,6 +181,13 @@ export const DEMO_MODULES: DemoModule[] = [
       child("finance", "gst-returns", "GST returns", "finance", ["finance.gst-returns.view"], "GST return status and schedules."),
       child("finance", "gst-withholding", "GST withholding certificates", "finance", ["finance.gst-withholding.view"], "Customer withholding certificate summaries."),
       child("finance", "section-65a", "Section 65A withholding", "finance", ["finance.section-65a.view"], "Withholding notices and remittance summaries."),
+    ],
+  },
+  {
+    key: "merchandising", label: "Merchandising", href: "/dashboard/merchandising",
+    description: "Product assortment, promotional campaigns, display placement and approval workflow.",
+    submodules: [
+      child("merchandising", "campaigns", "Campaigns & assortment plans", "merchandising", ["merchandising.view"], "Synthetic product assortments, promotion calendars and authorised campaign approvals."),
     ],
   },
   {
@@ -316,6 +324,7 @@ const DEMO_ACTION_PERMISSIONS: Record<string, Record<string, string>> = {
   procurement: { create: "procurement.create", submit: "procurement.submit", approve: "procurement.approve", reject: "procurement.approve", post: "procurement.receive" },
   hr: { create: "hr.manage", submit: "hr.leave.submit", approve: "hr.leave.approve", reject: "hr.leave.approve", post: "hr.leave.approve" },
   inventory: { create: "inventory.manage", submit: "inventory.manage", approve: "inventory.adjust.approve", reject: "inventory.adjust.approve", post: "inventory.manage" },
+  merchandising: { create: "merchandising.create", submit: "merchandising.create", approve: "approval.manage.merchandising", reject: "approval.manage.merchandising", post: "merchandising.manage", complete: "merchandising.manage" },
 };
 
 export function getDemoActionPermission(moduleKey: string, action: string, submoduleKey?: string): string | null {

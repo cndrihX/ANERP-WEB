@@ -7,7 +7,7 @@ type ActionRecord = {
   id: string;
   reference: string;
   title: string;
-  status: "draft" | "submitted" | "approved" | "posted" | "rejected";
+  status: "draft" | "submitted" | "approved" | "posted" | "completed" | "rejected";
   module_key: string;
   submodule_key: string;
   created_by_name: string;
@@ -21,6 +21,7 @@ const ACTION_SUBMODULES: Record<string, string[]> = {
   procurement: ["orders", "matching"],
   hr: ["people", "leave"],
   inventory: ["products", "counts", "transfers", "movements"],
+  merchandising: ["campaigns"],
 };
 
 const statusStyle: Record<ActionRecord["status"], string> = {
@@ -28,6 +29,7 @@ const statusStyle: Record<ActionRecord["status"], string> = {
   submitted: "bg-amber-50 text-amber-700",
   approved: "bg-blue-50 text-blue-700",
   posted: "bg-emerald-50 text-emerald-700",
+  completed: "bg-slate-100 text-slate-700",
   rejected: "bg-rose-50 text-rose-700",
 };
 
@@ -85,7 +87,7 @@ export function DemoActionPanel({ moduleKey, submoduleKey, allowedActions, readO
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Evaluation action failed.");
-      setNotice(action === "create" ? "Draft created in the test-company workflow." : `Record ${data.record.reference} moved to ${data.record.status}.`);
+      setNotice(action === "create" ? (moduleKey === "merchandising" ? "Campaign draft created in the test-company workflow." : "Draft created in the test-company workflow.") : `${moduleKey === "merchandising" ? "Campaign" : "Record"} ${data.record.reference} moved to ${moduleKey === "merchandising" && data.record.status === "posted" ? "active" : data.record.status}.`);
       if (action === "create") {
         setTitle("");
         setNote("");
@@ -109,6 +111,7 @@ export function DemoActionPanel({ moduleKey, submoduleKey, allowedActions, readO
   const canSubmit = !readOnly && allowedActions.includes("submit");
   const canApprove = !readOnly && (allowedActions.includes("approve") || allowedActions.includes("reject"));
   const canPost = !readOnly && allowedActions.includes("post");
+  const canComplete = !readOnly && allowedActions.includes("complete");
 
   return (
     <section className="mt-7 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
@@ -122,9 +125,9 @@ export function DemoActionPanel({ moduleKey, submoduleKey, allowedActions, readO
 
       {canCreate && (
         <form onSubmit={create} className="grid gap-3 border-b border-slate-100 bg-slate-50/70 p-5">
-          <div className="text-xs font-semibold text-slate-700">Create a test record</div>
+          <div className="text-xs font-semibold text-slate-700">{moduleKey === "merchandising" ? "Create a campaign draft" : "Create a test record"}</div>
           <input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={180} minLength={3} required
-            placeholder="Record title / description"
+            placeholder={moduleKey === "merchandising" ? "Campaign title / description" : "Record title / description"}
             className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-xs text-slate-800 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10" />
           <textarea value={note} onChange={(event) => setNote(event.target.value)} maxLength={1000} rows={2}
             placeholder="Optional evaluation note"
@@ -148,7 +151,7 @@ export function DemoActionPanel({ moduleKey, submoduleKey, allowedActions, readO
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-mono text-[10px] font-semibold text-blue-700">{record.reference}</span>
-                  <span className={`rounded-full px-2.5 py-1 text-[9px] font-semibold uppercase ${statusStyle[record.status]}`}>{record.status}</span>
+                  <span className={`rounded-full px-2.5 py-1 text-[9px] font-semibold uppercase ${statusStyle[record.status]}`}>{moduleKey === "merchandising" && record.status === "posted" ? "active" : record.status}</span>
                 </div>
                 <div className="mt-1.5 truncate text-xs font-semibold text-slate-800">{record.title}</div>
                 <div className="mt-1 text-[10px] text-slate-400">Created by {record.created_by_name} · {record.submodule_key.replaceAll("-", " ")}</div>
@@ -159,7 +162,8 @@ export function DemoActionPanel({ moduleKey, submoduleKey, allowedActions, readO
                   {allowedActions.includes("approve") && <button onClick={() => void perform("approve", record)} disabled={Boolean(busy)} className="inline-flex items-center gap-1.5 rounded-full bg-blue-600 px-3 py-2 text-[10px] font-semibold text-white disabled:opacity-50"><Check className="h-3 w-3" /> Approve</button>}
                   {allowedActions.includes("reject") && <button onClick={() => void perform("reject", record)} disabled={Boolean(busy)} className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 px-3 py-2 text-[10px] font-semibold text-rose-700 disabled:opacity-50"><X className="h-3 w-3" /> Reject</button>}
                 </>}
-                {record.status === "approved" && canPost && <button onClick={() => void perform("post", record)} disabled={Boolean(busy)} className="inline-flex items-center gap-1.5 rounded-full bg-blue-600 px-3 py-2 text-[10px] font-semibold text-white disabled:opacity-50"><Check className="h-3 w-3" /> Post to demo ledger</button>}
+                {record.status === "approved" && canPost && <button onClick={() => void perform("post", record)} disabled={Boolean(busy)} className="inline-flex items-center gap-1.5 rounded-full bg-blue-600 px-3 py-2 text-[10px] font-semibold text-white disabled:opacity-50"><Check className="h-3 w-3" /> {moduleKey === "merchandising" ? "Activate campaign" : "Post to demo ledger"}</button>}
+                {moduleKey === "merchandising" && record.status === "posted" && canComplete && <button onClick={() => void perform("complete", record)} disabled={Boolean(busy)} className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 px-3 py-2 text-[10px] font-semibold text-slate-700 disabled:opacity-50"><Check className="h-3 w-3" /> Complete campaign</button>}
                 {busy.startsWith(`${record.id}:`) && <LoaderCircle className="h-4 w-4 animate-spin text-blue-600" />}
               </div>
             </article>

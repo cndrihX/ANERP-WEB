@@ -1,7 +1,7 @@
 {
   "sourceRepository": "cndrihX/ANERP",
   "sourcePath": "app/Support/CompanyModuleCatalog.php",
-  "sourceCommit": "fb2f4c2ada0d142d22b884fd37b6b9d9b072348d",
+  "sourceCommit": "1cf2f1b49dcbc9037a36f2159c02086ecc4919a4",
   "policy": "Mirror the OVA's business modules and exact submodule names. Finance journals, supplier bills and customer invoices are shared-workspace panels in the OVA; approvals and notifications are Web-only synthetic helper views.",
   "modules": [
     {
@@ -156,6 +156,16 @@
       ]
     },
     {
+      "key": "merchandising",
+      "name": "Merchandising",
+      "submodules": [
+        {
+          "key": "campaigns",
+          "view": "merchandising.view"
+        }
+      ]
+    },
+    {
       "key": "sales",
       "name": "Sales & Point of Sale",
       "submodules": [
@@ -262,6 +272,10 @@
         {
           "key": "reports",
           "view": "audit.view.reports"
+        },
+        {
+          "key": "merchandising",
+          "view": "audit.view.merchandising"
         }
       ]
     },
