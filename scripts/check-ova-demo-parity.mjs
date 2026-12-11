@@ -62,7 +62,7 @@ if (!data.includes('if (submoduleKey === "users")')) failures.push("Company Admi
 
 if (!access.includes('evaluation_admin: { label: "Test Company Administrator"')
     || !access.includes("function isDemoReadOnlyRole")
-    || !access.includes('["evaluation_admin", "owner", "admin"]')) {
+    || !access.includes('return roleCode === "evaluation_admin"')) {
   failures.push("The Test Company Administrator must be an explicit read-only evaluation role");
 }
 for (const profile of ["payroll_finance_liaison", "sales_finance_liaison", "employee_self_service"]) {
