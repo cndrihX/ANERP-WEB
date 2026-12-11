@@ -27,6 +27,7 @@ const ACTION_SUBMODULES: Record<string, string[]> = {
   procurement: ["orders", "matching"],
   hr: ["people", "leave"],
   inventory: ["products", "counts", "transfers", "movements"],
+  merchandising: ["campaigns"],
 };
 
 export async function GET(request: NextRequest) {
@@ -95,13 +96,21 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const result = await query<{
-      id: string; reference: string; title: string; status: string;
-      module_key: string; submodule_key: string; updated_at: string;
-    }>(
-      `SELECT * FROM public.anerp_demo_record_action($1,$2,$3,$4,$5,$6,$7,$8::jsonb)`,
-      [scope.companyId, scope.actorId, moduleKey, submoduleKey, action, recordId, title || null, JSON.stringify(note ? { note } : {})],
-    );
+    const result = moduleKey === "merchandising"
+      ? await query<{
+          id: string; reference: string; title: string; status: string;
+          module_key: string; submodule_key: string; updated_at: string;
+        }>(
+          `SELECT * FROM public.anerp_demo_merchandising_action($1,$2,$3,$4,$5,$6,$7::jsonb)`,
+          [scope.companyId, scope.actorId, submoduleKey, action, recordId, title || null, JSON.stringify(note ? { note } : {})],
+        )
+      : await query<{
+          id: string; reference: string; title: string; status: string;
+          module_key: string; submodule_key: string; updated_at: string;
+        }>(
+          `SELECT * FROM public.anerp_demo_record_action($1,$2,$3,$4,$5,$6,$7,$8::jsonb)`,
+          [scope.companyId, scope.actorId, moduleKey, submoduleKey, action, recordId, title || null, JSON.stringify(note ? { note } : {})],
+        );
     return NextResponse.json({ record: result.rows[0] }, { status: action === "create" ? 201 : 200, headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     const message = error instanceof Error ? error.message : "The evaluation action was rejected.";
