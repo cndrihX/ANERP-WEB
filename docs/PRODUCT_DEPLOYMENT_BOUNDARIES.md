@@ -15,6 +15,6 @@ The online Vercel platform handles the public homepage, company/client accounts,
 
 The evaluation workspace is not a cloud trial ERP. It must contain only synthetic data and must not accept production transactions.
 
-Each branch has its own subscription. Current plan terms are Quarterly (3 months), Half-Year (6 months) and Annual (12 months). The OVA validates its signed entitlement centrally before unlocking protected ERP modules. Customer operational records stay on premises.
+Each company has one subscription/licence covering its registered branches and operating locations. Branch records provide licensing coverage and activation scope; they do not create separate subscriptions. Current plan terms are Quarterly (3 months), Half-Year (6 months) and Annual (12 months). The OVA validates its signed entitlement centrally before unlocking protected ERP modules. Customer operational records stay on premises.
 
 Client onboarding must collect company identity, PNG TIN and registration documents, and verify the account through its email or SMS contact channel before portal access is activated. Payment confirmation is auditable; only a verified payment may trigger licence issuance/renewal and the buyer's preferred notification.
