@@ -1,5 +1,5 @@
 import { query } from "@/lib/db";
-import { canViewDemoSectionSensitiveData, canViewSensitiveDemoData, type DemoDataKey } from "@/lib/access-control";
+import { canViewSensitiveDemoData, type DemoModuleKey } from "@/lib/access-control";
 import { formatCurrency } from "@/lib/format";
 
 export type PublicOverview = {
@@ -276,8 +276,8 @@ export async function getDashboardData(companyId: string, roleCode: string) {
   };
 }
 
-export async function getDemoModuleData(companyId: string, section: DemoDataKey, roleCode: string): Promise<DemoModuleData> {
-  const canViewSensitive = canViewDemoSectionSensitiveData(roleCode, section);
+export async function getDemoModuleData(companyId: string, section: DemoModuleKey, roleCode: string): Promise<DemoModuleData> {
+  const canViewSensitive = canViewSensitiveDemoData(roleCode);
   const company = await query<{ id: string; name: string }>(
     "SELECT id::text,name FROM companies WHERE id=$1 AND is_demo=TRUE AND is_active=TRUE",
     [companyId],
@@ -286,120 +286,6 @@ export async function getDemoModuleData(companyId: string, section: DemoDataKey,
   const companyName = company.rows[0].name;
 
   switch (section) {
-    case "company": {
-      const [members, events] = await Promise.all([
-        query<any>(`SELECT cu.role_code, COUNT(*)::text AS members
-                      FROM company_user cu
-                      JOIN companies c ON c.id=cu.company_id AND c.is_active=TRUE AND c.is_demo=TRUE
-                     WHERE cu.company_id=$1 AND cu.is_active=TRUE
-                     GROUP BY cu.role_code ORDER BY cu.role_code`, [companyId]),
-        query<any>(`SELECT a.event_type,a.title,a.occurred_at::date::text AS date
-                      FROM activity_events a
-                     WHERE a.company_id=$1 ORDER BY a.occurred_at DESC LIMIT 15`, [companyId]),
-      ]);
-      return {
-        title: "Company Administration",
-        description: "Read-only company membership, role-template and activity summaries from the synthetic tenant. No users or permissions can be changed here.",
-        stats: [
-          { label: "Active role groups", value: String(members.rows.length), hint: "Synthetic membership roles" },
-          { label: "Active members", value: String(members.rows.reduce((sum: number, row: any) => sum + number(row.members), 0)), hint: "Synthetic company users" },
-          { label: "Recent events", value: String(events.rows.length), hint: "Latest demo activity" },
-        ],
-        tables: [
-          { title: "Company role distribution", description: "Role codes reflect the OVA baseline role catalogue; customer-specific changes are configured in the live OVA.", columns: [
-            { key: "role_code", label: "Role", emphasis: true }, { key: "members", label: "Members", align: "right" },
-          ], rows: members.rows },
-          { title: "Recent company activity", description: "Synthetic audit-style events; no personal contact details are exposed.", columns: [
-            { key: "date", label: "Date" }, { key: "event_type", label: "Event type" }, { key: "title", label: "Activity", emphasis: true },
-          ], rows: events.rows },
-        ],
-      };
-    }
-    case "integrations": {
-      return {
-        title: "Integrations",
-        description: "Read-only illustration of the OVA's EFTPOS provider connection and adapter area. These are synthetic sample settings, not live credentials or active provider connections.",
-        stats: [
-          { label: "Integration areas", value: "1", hint: "EFTPOS provider adapters" },
-          { label: "Credentials", value: "Hidden", hint: "No secrets exposed in demo" },
-          { label: "Write access", value: "Disabled", hint: "Read-only evaluation" },
-        ],
-        tables: [{
-          title: "EFTPOS integration catalogue",
-          description: "Provider configuration is administered locally in the OVA by authorised company IT staff.",
-          columns: [
-            { key: "provider", label: "Provider", emphasis: true },
-            { key: "purpose", label: "Purpose" },
-            { key: "status", label: "Demo state" },
-          ],
-          rows: [
-            { provider: "Configurable HMAC/JSON adapter", purpose: "Normalise provider event callbacks", status: "Illustrative only" },
-            { provider: "Provider certification", purpose: "Verify event signature and payload mapping", status: "Not connected" },
-          ],
-        }],
-      };
-    }
-    case "hr": {
-      const rows = await query<any>(`SELECT e.employee_number AS ref,concat(e.first_name,' ',e.last_name) AS employee,
-                                             e.department,e.position,b.name AS branch,e.status
-                                        FROM employees e LEFT JOIN branches b ON b.id=e.branch_id
-                                       WHERE e.company_id=$1 ORDER BY e.employee_number LIMIT 50`, [companyId]);
-      const departments = new Set(rows.rows.map((row: any) => row.department).filter(Boolean));
-      return {
-        title: "Human Resources",
-        description: "Synthetic employee directory and HR workspace summaries. Leave and attendance are shown as read-only samples; no personnel changes can be submitted.",
-        stats: [
-          { label: "Team members", value: String(rows.rows.length), hint: "Synthetic directory records" },
-          { label: "Departments", value: String(departments.size), hint: "Sample organisation structure" },
-          { label: "Active employees", value: String(rows.rows.filter((row: any) => row.status === "active").length), hint: "Current demo records" },
-        ],
-        tables: [{
-          title: "Employee directory",
-          description: "Visible only to demo roles with the OVA hr.view permission.",
-          columns: [
-            { key: "ref", label: "Employee number", emphasis: true },
-            { key: "employee", label: "Employee" },
-            { key: "department", label: "Department" },
-            { key: "position", label: "Position" },
-            { key: "branch", label: "Branch" },
-            { key: "status", label: "Status" },
-          ],
-          rows: rows.rows,
-        }],
-      };
-    }
-    case "payroll": {
-      const rows = canViewSensitive
-        ? await query<any>(`SELECT period_start::text AS from,period_end::text AS to,status,
-                                   employee_count::text AS employees,gross_pay::text AS gross,net_pay::text AS net
-                              FROM payroll_runs WHERE company_id=$1 ORDER BY period_start DESC LIMIT 24`, [companyId])
-        : await query<any>(`SELECT period_start::text AS from,period_end::text AS to,status,
-                                   employee_count::text AS employees
-                              FROM payroll_runs WHERE company_id=$1 ORDER BY period_start DESC LIMIT 24`, [companyId]);
-      return {
-        title: "Payroll",
-        description: canViewSensitive
-          ? "Synthetic payroll periods and aggregate payroll values. No payroll run can be created, approved or posted in the demo."
-          : "Synthetic payroll-period status. Gross and net values are withheld for this role.",
-        stats: [
-          { label: "Payroll periods", value: String(rows.rows.length), hint: "Synthetic payroll runs" },
-          { label: "Completed periods", value: String(rows.rows.filter((row: any) => row.status === "approved" || row.status === "posted").length), hint: "Sample workflow status" },
-        ],
-        tables: [{
-          title: "Payroll run register",
-          description: "The live OVA separately enforces payroll.view, payroll.create and payroll.approve.",
-          columns: canViewSensitive ? [
-            { key: "from", label: "Period from" }, { key: "to", label: "Period to" },
-            { key: "employees", label: "Employees", align: "right" }, { key: "gross", label: "Gross", align: "right" },
-            { key: "net", label: "Net", align: "right" }, { key: "status", label: "Status" },
-          ] : [
-            { key: "from", label: "Period from" }, { key: "to", label: "Period to" },
-            { key: "employees", label: "Employees", align: "right" }, { key: "status", label: "Status" },
-          ],
-          rows: rows.rows,
-        }],
-      };
-    }
     case "sales": {
       const [invoices, orders, metrics] = await Promise.all([
         canViewSensitive
