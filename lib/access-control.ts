@@ -318,15 +318,21 @@ const DEMO_ACTION_PERMISSIONS: Record<string, Record<string, string>> = {
   inventory: { create: "inventory.manage", submit: "inventory.manage", approve: "inventory.adjust.approve", reject: "inventory.adjust.approve", post: "inventory.manage" },
 };
 
-export function getDemoActionPermission(moduleKey: string, action: string): string | null {
+export function getDemoActionPermission(moduleKey: string, action: string, submoduleKey?: string): string | null {
+  // Employee self-service creates and submits leave requests without receiving hr.manage.
+  if (moduleKey === "hr" && submoduleKey === "leave" && ["create", "submit"].includes(action)) {
+    return "hr.leave.submit";
+  }
   return DEMO_ACTION_PERMISSIONS[moduleKey]?.[action] ?? null;
 }
 
-export function getDemoAllowedActions(roleCode: string, moduleKey: string): string[] {
+export function getDemoAllowedActions(roleCode: string, moduleKey: string, submoduleKey?: string): string[] {
   if (isDemoReadOnlyRole(roleCode)) return [];
-  return Object.entries(DEMO_ACTION_PERMISSIONS[moduleKey] ?? {})
-    .filter(([, permission]) => hasDemoPermission(roleCode, permission))
-    .map(([action]) => action);
+  return Object.keys(DEMO_ACTION_PERMISSIONS[moduleKey] ?? {})
+    .filter((action) => {
+      const permission = getDemoActionPermission(moduleKey, action, submoduleKey);
+      return Boolean(permission && hasDemoPermission(roleCode, permission));
+    });
 }
 
 /** The home-page executive summary is intentionally limited to owner/admin roles. */
