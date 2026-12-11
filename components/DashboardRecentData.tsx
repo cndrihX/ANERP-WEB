@@ -8,9 +8,9 @@ type ActivityItem = { id: string; eventType: string; title: string; detail: stri
 
 function csvDownload(name: string, rows: string[][]) {
   const csv = rows.map((row) => row.map((value) => `"${value.replaceAll('"', '""')}"`).join(",")).join("\r\n");
-  const url = URL.createObjectURL(new Blob(["\\uFEFF", csv], { type: "text/csv;charset=utf-8" }));
+  const url = URL.createObjectURL(new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" }));
   const anchor = document.createElement("a");
-  anchor.href = url; anchor.download = name; anchor.click(); URL.revokeObjectURL(url);
+  anchor.href = url; anchor.download = name; anchor.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export function DashboardRecentData({ invoices, activity, canViewSensitive }: {
@@ -60,9 +60,9 @@ export function DashboardRecentData({ invoices, activity, canViewSensitive }: {
       const values = invoiceRows.map((row) => canViewSensitive
         ? [row.number, row.customer, row.date, row.dueDate, String(row.balance ?? 0)]
         : [row.number, row.customer, row.date, row.dueDate]);
-      csvDownload("anerP-invoices.csv", [headers, ...values]);
+      csvDownload("ANERP-invoices.csv", [headers, ...values]);
     } else {
-      csvDownload("anerP-activity.csv", [["Date", "Event", "Details", "Branch"], ...activityRows.map((row) => [row.occurredAt, row.title, row.detail ?? "", row.branchName ?? ""])]);
+      csvDownload("ANERP-activity.csv", [["Date", "Event", "Details", "Branch"], ...activityRows.map((row) => [row.occurredAt, row.title, row.detail ?? "", row.branchName ?? ""])]);
     }
   }
 
