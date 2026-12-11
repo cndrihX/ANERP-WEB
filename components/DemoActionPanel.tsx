@@ -86,7 +86,7 @@ export function DemoActionPanel({ moduleKey, submoduleKey, allowedActions, readO
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Evaluation action failed.");
-      setNotice(action === "create" ? "Campaign draft created in the test-company workflow." : `Campaign ${data.record.reference} moved to ${data.record.status}.`);
+      setNotice(action === "create" ? (moduleKey === "merchandising" ? "Campaign draft created in the test-company workflow." : "Draft created in the test-company workflow.") : `${moduleKey === "merchandising" ? "Campaign" : "Record"} ${data.record.reference} moved to ${data.record.status}.`);
       if (action === "create") {
         setTitle("");
         setNote("");
@@ -123,9 +123,9 @@ export function DemoActionPanel({ moduleKey, submoduleKey, allowedActions, readO
 
       {canCreate && (
         <form onSubmit={create} className="grid gap-3 border-b border-slate-100 bg-slate-50/70 p-5">
-          <div className="text-xs font-semibold text-slate-700">Create a campaign draft</div>
+          <div className="text-xs font-semibold text-slate-700">{moduleKey === "merchandising" ? "Create a campaign draft" : "Create a test record"}</div>
           <input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={180} minLength={3} required
-            placeholder="Campaign title / description"
+            placeholder={moduleKey === "merchandising" ? "Campaign title / description" : "Record title / description"}
             className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-xs text-slate-800 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10" />
           <textarea value={note} onChange={(event) => setNote(event.target.value)} maxLength={1000} rows={2}
             placeholder="Optional evaluation note"
