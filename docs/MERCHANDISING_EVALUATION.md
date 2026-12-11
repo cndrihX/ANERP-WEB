@@ -11,7 +11,7 @@ This is a synthetic evaluation view for the Kumul Trade & Logistics demo company
 - evaluation.admin@anerp.test remains read-only.
 
 ## Workflow
-Synthetic campaigns use the shared demo action ledger with draft → submitted → approved/rejected → posted (activation) transitions. PostgreSQL rechecks the fixed demo-company slug, active membership, role grants, per-user deny overrides and separation of duties. Approval and activation are distinct actions; a creator cannot approve or activate their own campaign.
+Synthetic campaigns use the shared demo action ledger with draft → submitted → approved/rejected → posted (active) → completed transitions. PostgreSQL rechecks the fixed demo-company slug, active membership, role grants, per-user deny overrides and separation of duties. Approval and activation are distinct actions; a creator cannot approve or activate their own campaign.
 
 The read-only campaign register fixture shows seasonal, promotion, clearance and product-launch examples with PGK budgets, discount percentages, date windows and assortment counts. New demo actions are synthetic ledger records and are visibly separate from the operational OVA tables.
 
