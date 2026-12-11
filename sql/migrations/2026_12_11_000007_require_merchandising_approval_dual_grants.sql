@@ -5,9 +5,9 @@ BEGIN;
 DO $patch$
 DECLARE
   definition text;
-  permission_case text := $old$WHEN 'approve' THEN 'approval.manage.merchandising'
+  permission_case text := $old$    WHEN 'approve' THEN 'approval.manage.merchandising'
     WHEN 'reject' THEN 'approval.manage.merchandising'$old$;
-  hardened_case text := $new$WHEN 'approve' THEN 'merchandising.approve'
+  hardened_case text := $new$    WHEN 'approve' THEN 'merchandising.approve'
     WHEN 'reject' THEN 'merchandising.approve'$new$;
   permission_guard text := $old$    RAISE EXCEPTION 'The assigned evaluation role does not grant this Merchandising action' USING ERRCODE='42501';
   END IF;$old$;
