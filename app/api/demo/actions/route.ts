@@ -36,7 +36,8 @@ export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
   const moduleKey = params.get("module") || "";
   const submoduleKey = params.get("submodule") || "";
-  if (!getDemoModule(moduleKey) || !permittedSubmodule(scope.roleCode, moduleKey, submoduleKey)) {
+  if (!getDemoModule(moduleKey) || !(ACTION_SUBMODULES[moduleKey] || []).includes(submoduleKey)
+      || !permittedSubmodule(scope.roleCode, moduleKey, submoduleKey)) {
     return NextResponse.json({ error: "This evaluation workflow is not included in your role." }, { status: 403 });
   }
 
@@ -103,7 +104,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ record: result.rows[0] }, { status: action === "create" ? 201 : 200, headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     const message = error instanceof Error ? error.message : "The evaluation action was rejected.";
-    const accessDenied = /permission|read-only|test-company|different evaluation module|active test-company|own evaluation record/i.test(message);
+    const accessDenied = /permission|does not grant|assigned evaluation role|read-only|test-company|test company|different evaluation module|active test-company|own evaluation record/i.test(message);
     const invalid = /status|title|select|invalid/i.test(message);
     return NextResponse.json(
       { error: accessDenied || invalid ? message : "The evaluation action could not be completed." },
