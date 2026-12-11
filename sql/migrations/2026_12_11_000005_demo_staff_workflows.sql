@@ -20,7 +20,7 @@ INSERT INTO public.demo_role_action_permissions (role_code, permission_code) VAL
   ('procurement_manager','procurement.create'),('procurement_manager','procurement.submit'),('procurement_manager','procurement.receive'),
   ('purchasing_staff','procurement.create'),('purchasing_staff','procurement.submit'),
   ('hr_hod','hr.manage'),('hr_hod','hr.leave.approve'),('hr_hod','approval.manage.hr'),
-  ('hr_manager','hr.manage'),('hr_manager','hr.leave.submit'),('employee','hr.leave.submit'),
+  ('hr_manager','hr.manage'),('hr_manager','hr.leave.submit'),('employee','hr.leave.submit'),('employee_self_service','hr.leave.submit'),
   ('inventory_manager','inventory.manage'),('inventory_manager','inventory.adjust.approve'),('inventory_manager','inventory.receive'),('inventory_manager','inventory.transfer')
 ON CONFLICT DO NOTHING;
 
