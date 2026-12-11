@@ -1,7 +1,7 @@
 import { LockKeyhole, ShieldCheck } from "lucide-react";
 import type { DemoModuleData, DemoModuleTable } from "@/lib/dashboard-data";
 import { formatDemoCell } from "@/lib/format";
-import { canViewSensitiveDemoData } from "@/lib/access-control";
+
 
 function StatusPill({ value }: { value: string }) {
   const normalized = value.toLowerCase();
@@ -61,8 +61,7 @@ const TABLES_BY_OVA_SUBMODULE: Record<string, string[]> = {
   "payroll/runs": ["Payroll run register"],
 };
 
-export function DemoModuleView({ data, roleCode, submodulePath }: { data: DemoModuleData; roleCode: string; submodulePath?: string }) {
-  const canViewSensitive = canViewSensitiveDemoData(roleCode);
+export function DemoModuleView({ data, roleCode, submodulePath, sensitiveFieldsVisible }: { data: DemoModuleData; roleCode: string; submodulePath?: string; sensitiveFieldsVisible: boolean }) {
   const focusTitles = submodulePath ? TABLES_BY_OVA_SUBMODULE[submodulePath] : undefined;
   const visibleTables = focusTitles ? data.tables.filter((table) => focusTitles.includes(table.title)) : data.tables;
   return (
@@ -80,7 +79,7 @@ export function DemoModuleView({ data, roleCode, submodulePath }: { data: DemoMo
         <ShieldCheck className="h-4 w-4 shrink-0 text-blue-600" />
         <span className="font-semibold">Synthetic test records</span>
         <span className="text-blue-700">· This account cannot create, edit, approve or delete ERP records.</span>
-        {!canViewSensitive && <span className="font-semibold text-blue-800">Sensitive fields are hidden for this role.</span>}
+        {!sensitiveFieldsVisible && <span className="font-semibold text-blue-800">Sensitive fields are hidden for this role.</span>}
       </div>
 
       <section className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
