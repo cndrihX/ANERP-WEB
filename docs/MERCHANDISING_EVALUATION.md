@@ -16,7 +16,7 @@ Synthetic campaigns use the shared demo action ledger with draft → submitted �
 The read-only campaign register fixture shows seasonal, promotion, clearance and product-launch examples with PGK budgets, discount percentages, date windows and assortment counts. New demo actions are synthetic ledger records and are visibly separate from the operational OVA tables.
 
 ## Database rollout
-Apply sql/migrations/2026_12_11_000006_demo_merchandising_workflows.sql before sql/seeds/2026_12_11_demo_merchandising_staff.sql on the isolated anerрp-demo project, production branch production. The migration grants execution of the narrowly scoped SECURITY DEFINER function to anerp_web_readonly; it does not grant that role direct table writes. The seed is idempotent and adds three demo memberships, employee records and one submitted sample campaign.
+Apply sql/migrations/2026_12_11_000006_demo_merchandising_workflows.sql before sql/seeds/2026_12_11_demo_merchandising_staff.sql on the isolated anerp-demo project, production branch production. The migration grants execution of the narrowly scoped SECURITY DEFINER function to anerp_web_readonly; it does not grant that role direct table writes. The seed is idempotent and adds three demo memberships, employee records and one submitted sample campaign.
 
 ## Acceptance evidence
 The migration and seed were tested on a temporary Neon branch. The role-based SQL workflow was exercised through the read-only application role: staff created/submitted, a different HOD approved, a manager activated, self-approval was rejected, and the evaluation administrator was denied writes. The temporary branch was deleted after the test.
