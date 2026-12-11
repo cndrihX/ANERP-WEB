@@ -324,7 +324,7 @@ const DEMO_ACTION_PERMISSIONS: Record<string, Record<string, string>> = {
   procurement: { create: "procurement.create", submit: "procurement.submit", approve: "procurement.approve", reject: "procurement.approve", post: "procurement.receive" },
   hr: { create: "hr.manage", submit: "hr.leave.submit", approve: "hr.leave.approve", reject: "hr.leave.approve", post: "hr.leave.approve" },
   inventory: { create: "inventory.manage", submit: "inventory.manage", approve: "inventory.adjust.approve", reject: "inventory.adjust.approve", post: "inventory.manage" },
-  merchandising: { create: "merchandising.create", submit: "merchandising.create", approve: "approval.manage.merchandising", reject: "approval.manage.merchandising", post: "merchandising.manage" },
+  merchandising: { create: "merchandising.create", submit: "merchandising.create", approve: "approval.manage.merchandising", reject: "approval.manage.merchandising", post: "merchandising.manage", complete: "merchandising.manage" },
 };
 
 export function getDemoActionPermission(moduleKey: string, action: string, submoduleKey?: string): string | null {
