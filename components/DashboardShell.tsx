@@ -7,7 +7,7 @@ import { usePathname } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
 import {
   Bell, Boxes, Building2, ChevronDown, CircleHelp, ClipboardCheck, FileBarChart2,
-  LayoutDashboard, LogOut, Menu, PackageSearch, PlugZap, ShieldCheck, ShoppingCart, Users,
+  LayoutDashboard, LogOut, Menu, PackageSearch, PlugZap, ShieldCheck, ShoppingCart, Tags, Users,
   Wallet, Warehouse, X, LockKeyhole,
 } from "lucide-react";
 import { signOut } from "next-auth/react";
@@ -19,6 +19,7 @@ const iconByKey: Record<DemoModuleKey, LucideIcon> = {
   procurement: PackageSearch,
   finance: Wallet,
   sales: ShoppingCart,
+  merchandising: Tags,
   hr: Users,
   payroll: Wallet,
   reports: FileBarChart2,
