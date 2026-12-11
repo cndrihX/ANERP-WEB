@@ -94,7 +94,9 @@ Customer ANERP OVA
         └── EFTPOS provider connections
 ```
 
-Some OVA Finance submodules (journals, supplier bills and customer invoices) are panels within the shared Finance workspace, not distinct dashboard routes. Read access, CRUD permissions and protected approval/posting actions are resolved by the OVA's CompanyModuleCatalog and server-side middleware. The Web demo is an illustrative, synthetic, read-only copy and never becomes the authority for live OVA access.
+Some OVA Finance submodules (journals, supplier bills and customer invoices) are panels within the shared Finance workspace, not distinct dashboard routes; the demo sidebar identifies them as workspace panels and the Finance view contains their corresponding tables. The versioned parity manifest is `lib/ova-demo-catalog.json` and is checked by `npm run check:ova-parity` in CI. All 52 OVA submodules must be represented by a role-authorised demo route or an explicitly labelled shared-workspace panel.
+
+The central evaluation database does not replicate every OVA operational table. Missing transactional sources are represented with clearly labelled synthetic read-only fixtures, never as live or synchronised customer records. Approvals and Notifications are extra Web-only evaluation helpers, not OVA modules. Read access, CRUD permissions and protected approval/posting actions are resolved by the OVA's CompanyModuleCatalog and server-side middleware. The Web demo never becomes the authority for live OVA access.
 
 
 
