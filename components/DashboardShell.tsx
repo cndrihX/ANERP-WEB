@@ -115,7 +115,7 @@ export function DashboardShell({ companyName, userName, roleCode, children }: {
         <div className="flex items-center gap-3 rounded-xl px-2 py-2">
           <div className="dashboard-avatar grid h-9 w-9 shrink-0 place-items-center rounded-full bg-blue-100 text-xs font-bold text-blue-700">{userName.split(" ").map((n) => n[0]).slice(0,2).join("").toUpperCase()}</div>
           <div className="min-w-0 flex-1"><div className="truncate text-xs font-semibold text-slate-800">{userName}</div><div className="text-[10px] text-slate-400">{roleLabel} · {readOnly ? "Read only" : "Role-scoped access"} · {canViewSensitive ? "Full overview fields" : "Limited overview fields"}</div></div>
-          <button type="button" onClick={() => void signOut({ callbackUrl: "/" })} title="Sign out" className="inline-flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900">
+          <button type="button" onClick={() => void signOut({ callbackUrl: "/demo/signin" })} title="Sign out" className="inline-flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900">
             <LogOut className="h-4 w-4" /><span>Sign out</span>
           </button>
         </div>
@@ -147,7 +147,7 @@ export function DashboardShell({ companyName, userName, roleCode, children }: {
               </button>
               {accountOpen && <div role="menu" aria-label="Account options" className="absolute right-0 top-full z-[80] mt-2 w-60 overflow-hidden rounded-xl border border-slate-200 bg-white p-2 shadow-xl">
                 <div className="border-b border-slate-100 px-3 py-2.5"><div className="truncate text-sm font-semibold text-slate-800">{userName}</div><div className="mt-0.5 text-xs text-slate-500">{roleLabel} · {readOnly ? "Read only" : "Role-scoped access"} · {canViewSensitive ? "Full overview fields" : "Sensitive overview fields hidden"}</div></div>
-                <button type="button" role="menuitem" onClick={() => void signOut({ callbackUrl: "/" })} className="mt-2 flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm font-semibold text-red-600 transition hover:bg-slate-50"><LogOut className="h-4 w-4" />Sign out</button>
+                <button type="button" role="menuitem" onClick={() => void signOut({ callbackUrl: "/demo/signin" })} className="mt-2 flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm font-semibold text-red-600 transition hover:bg-slate-50"><LogOut className="h-4 w-4" />Sign out</button>
               </div>}
             </div>
           </div>
