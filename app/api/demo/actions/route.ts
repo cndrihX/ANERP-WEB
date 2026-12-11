@@ -81,7 +81,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "This test-company module or submodule is not assigned to your role." }, { status: 403 });
   }
 
-  const permission = getDemoActionPermission(moduleKey, action);
+  const permission = getDemoActionPermission(moduleKey, action, submoduleKey);
   if (!permission || !hasDemoPermission(scope.roleCode, permission)) {
     return NextResponse.json({ error: "Your assigned evaluation role does not grant this action." }, { status: 403 });
   }
