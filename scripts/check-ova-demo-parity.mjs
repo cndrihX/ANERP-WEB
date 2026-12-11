@@ -10,6 +10,7 @@ const view = await readFile(resolve(root, "components/DemoModuleView.tsx"), "utf
 const shell = await readFile(resolve(root, "components/DashboardShell.tsx"), "utf8");
 const migration = await readFile(resolve(root, "sql/migrations/2026_12_11_000005_demo_staff_workflows.sql"), "utf8");
 const merchandisingMigration = await readFile(resolve(root, "sql/migrations/2026_12_11_000006_demo_merchandising_workflows.sql"), "utf8");
+const merchandisingApprovalHardening = await readFile(resolve(root, "sql/migrations/2026_12_11_000007_require_merchandising_approval_dual_grants.sql"), "utf8");
 const merchandisingSeed = await readFile(resolve(root, "sql/seeds/2026_12_11_demo_merchandising_staff.sql"), "utf8");
 const actionApi = await readFile(resolve(root, "app/api/demo/actions/route.ts"), "utf8");
 const actionPanel = await readFile(resolve(root, "components/DemoActionPanel.tsx"), "utf8");
@@ -102,7 +103,9 @@ if (!merchandisingMigration.includes("anerp_demo_merchandising_action")
     || !merchandisingMigration.includes("merchandising.approve")
     || !merchandisingMigration.includes("approval.manage.merchandising")
     || !merchandisingMigration.includes("v_creator=p_actor_user_id")
-    || !merchandisingMigration.includes("evaluation_admin")) {
+    || !merchandisingMigration.includes("evaluation_admin")
+    || !merchandisingApprovalHardening.includes("v_role_code NOT IN ('owner','admin')")
+    || !merchandisingApprovalHardening.includes("permission_code='approval.manage.merchandising'")) {
   failures.push("Merchandising SQL workflow must enforce HOD approval grants, separation of duties and read-only evaluation admin");
 }
 for (const email of ["merchandising.hod@anerp.test", "merchandising.manager@anerp.test", "merchandising.staff@anerp.test"]) {
