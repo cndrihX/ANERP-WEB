@@ -27,6 +27,77 @@ flowchart LR
 
 The OVA calls the web platform for activation and signed entitlement validation. The entitlement identifies the company, subscription plan, operating-location coverage, installation/fingerprint and expiry. The issuer is the platform and the audience is `anerp-ova`. This integration does not make the central database the ERP operational database.
 
+### Canonical customer OVA ERP hierarchy
+
+The customer OVA's executable navigation source of truth is `app/Support/CompanyModuleCatalog.php` in [cndrihX/ANERP](https://github.com/cndrihX/ANERP). The Web evaluation mirrors its business grouping, but it does not own or change the OVA catalogue, production permissions or transactions.
+
+```text
+Customer ANERP OVA
+└── Company workspace
+    ├── Company Administration
+    │   ├── Users & memberships
+    │   ├── Roles & CRUD permissions
+    │   ├── System & appliance settings
+    │   └── Approval workflows
+    ├── Inventory & Warehousing
+    │   ├── Products & catalogue
+    │   ├── Warehouses
+    │   ├── Stock movements
+    │   ├── Stock counts & adjustments
+    │   ├── Replenishment
+    │   ├── Warehouse bins & quarantine
+    │   └── Transfer reconciliation
+    ├── Procurement & Suppliers
+    │   ├── Suppliers
+    │   ├── Purchase orders
+    │   ├── Supplier invoice matching
+    │   ├── Import assessments
+    │   └── Supplier stock returns
+    ├── Finance & Accounting
+    │   ├── Finance overview
+    │   ├── General ledger journals
+    │   ├── Supplier bills and customer invoices
+    │   ├── Supplier payments and customer receipts
+    │   ├── Customer statements and reminders
+    │   ├── Credit, debit notes and refunds
+    │   ├── Supplier credit notes
+    │   ├── Banking and reconciliation
+    │   ├── Foreign exchange rates
+    │   ├── GST summary, returns and withholding certificates
+    │   └── Section 65A withholding
+    ├── Sales & Point of Sale
+    │   ├── Sales orders
+    │   ├── Customer price lists
+    │   ├── Point of Sale
+    │   ├── Customer sales returns
+    │   └── Delivery runs
+    ├── Human Resources
+    │   ├── Employee records
+    │   ├── Leave management
+    │   └── Attendance
+    ├── Payroll
+    │   ├── Payroll runs
+    │   └── Payslips
+    ├── Reporting & Analytics
+    │   └── Reports
+    ├── Audit & Investigations (read-only, department-scoped)
+    │   ├── Finance audit
+    │   ├── HR audit
+    │   ├── Payroll audit
+    │   ├── Sales & POS audit
+    │   ├── Inventory & warehouse audit
+    │   ├── Procurement audit
+    │   ├── Users & memberships audit
+    │   ├── System & security audit
+    │   └── Reporting & export audit
+    └── Integrations
+        └── EFTPOS provider connections
+```
+
+Some OVA Finance submodules (journals, supplier bills and customer invoices) are panels within the shared Finance workspace, not distinct dashboard routes. Read access, CRUD permissions and protected approval/posting actions are resolved by the OVA's CompanyModuleCatalog and server-side middleware. The Web demo is an illustrative, synthetic, read-only copy and never becomes the authority for live OVA access.
+
+
+
 ## 2. Audiences and role descriptions
 
 | Role / audience | Entry route | Purpose and access boundary |
@@ -118,6 +189,9 @@ Only the following keys are accepted by `/dashboard/{section}`; unknown keys ret
 | Key | Browser route | Module shown |
 |---|---|---|
 | `company` | `/dashboard/company` | Company administration |
+| `audit` | `/dashboard/audit` | Department audit investigations |
+| `approvals` | `/dashboard/approvals` | Synthetic read-only approval inbox |
+| `notifications` | `/dashboard/notifications` | Synthetic read-only notification inbox |
 | `inventory` | `/dashboard/inventory` | Inventory and warehousing |
 | `procurement` | `/dashboard/procurement` | Procurement and suppliers |
 | `finance` | `/dashboard/finance` | Finance and accounting |
@@ -129,11 +203,25 @@ Only the following keys are accepted by `/dashboard/{section}`; unknown keys ret
 
 ### Full read-only ERP module and submodule hierarchy
 
-The names and grouping below mirror the OVA's `CompanyModuleCatalog`. The module landing route is `/dashboard/{module}`; each leaf route is `/dashboard/{module}/{submodule}`. The nested pages load the relevant synthetic read-only data view only after every required view permission is satisfied.
+The module names and functional grouping below mirror the OVA's `CompanyModuleCatalog`; the route column lists only nested pages actually exposed by the current Web demo. The module landing route is `/dashboard/{module}`; each leaf route is `/dashboard/{module}/{submodule}`. The nested pages load synthetic read-only data only after every required view permission is satisfied. The OVA's shared Finance panels may be documented as separate submodules even where the demo has no separate leaf page.
 
 | OVA module | Submodule | Web demo route | Sample data area |
 |---|---|---|---|
 | Company Administration | Users & memberships | `/dashboard/company/users` | Synthetic membership/role distribution |
+| Company Administration | Roles & CRUD permissions | `/dashboard/company/roles` | Baseline OVA role/CRUD catalogue |
+| Company Administration | Approval workflows | `/dashboard/company/approval-policies` | Synthetic approval policy defaults |
+| Company Administration | System & appliance settings | `/dashboard/company/system-settings` | Sanitised appliance setting references |
+| Company Administration | System operations (demo reference) | `/dashboard/company/system-operations` | Read-only operations guide |
+| Company Administration | Company Admin audit (demo-only view) | `/dashboard/company/audit` | Synthetic administrative activity |
+| Audit & Investigations | Finance audit | `/dashboard/audit/finance` | Synthetic finance events |
+| Audit & Investigations | HR audit | `/dashboard/audit/hr` | Synthetic HR events |
+| Audit & Investigations | Payroll audit | `/dashboard/audit/payroll` | Synthetic payroll events |
+| Audit & Investigations | Sales & POS audit | `/dashboard/audit/sales` | Synthetic sales events |
+| Audit & Investigations | Inventory & warehouse audit | `/dashboard/audit/inventory` | Synthetic inventory events |
+| Audit & Investigations | Procurement audit | `/dashboard/audit/procurement` | Synthetic procurement events |
+| Audit & Investigations | User & membership audit | `/dashboard/audit/users` | Synthetic access events |
+| Audit & Investigations | System & security audit | `/dashboard/audit/system` | Synthetic system events |
+| Audit & Investigations | Reporting & export audit | `/dashboard/audit/reports` | Synthetic reporting events |
 | Company Administration | Audit history | `/dashboard/company/audit` | Synthetic activity events |
 | Inventory & Warehousing | Products & catalogue | `/dashboard/inventory/products` | Products, balances and movements |
 | Inventory & Warehousing | Warehouses | `/dashboard/inventory/warehouses` | Warehouse/branch coverage |
@@ -172,7 +260,11 @@ The names and grouping below mirror the OVA's `CompanyModuleCatalog`. The module
 | Reporting & Analytics | Reports | `/dashboard/reports/overview` | Synthetic reports |
 | Integrations | EFTPOS provider connections | `/dashboard/integrations/eftpos` | Illustrative adapter metadata only |
 
-The same page component is used for each leaf, but its route definition points to a specific data section. Where the OVA reuses one Blade page for multiple submodules (for example HR or payroll), the web demo keeps the submodule names separate for navigation and test coverage. It does not pretend to expose separate production modules that the OVA does not implement.
+The same page component is used for each leaf, but its route definition points to a specific data section. The company approval-policy, system-settings and role pages are read-only reference views. The synthetic Company Admin audit page is a demo convenience; the OVA's formal Audit & Investigations module is a separate department-scoped area.
+
+The live OVA contains Finance submodules for general ledger journals, supplier bills and customer invoices, but those three are configured as `workspace: false` in the OVA catalogue and are presented within the shared Finance workspace rather than separate dashboard shortcuts. The demo's Finance overview is not a separate journal, supplier-bill or customer-invoice workflow. This Web demo cannot create, post, reverse, reconcile, approve, deliver or file a real transaction.
+
+Approvals and Notifications are additional read-only demo navigation areas. They contain synthetic preview records and are not a second production approval or notification system. A Web demo role is based on the shipped baseline permissions; customer-specific custom roles remain exclusively in the customer's OVA database.
 
 ## 4. HTTP API routes
 
@@ -583,3 +675,5 @@ In the live customer OVA, Company Administration is the source of truth for staf
 4. Department and job-title values are descriptive HR data, not authorization inputs. An employee record without a linked active login cannot sign in or open ERP modules.
 
 The Web demo intentionally uses a read-only synthetic tenant and baseline role profiles only. Customer-specific role names and permission changes remain local to each OVA and are not synchronised to this web test environment.
+
+For company contacts and staff, see the [Web Platform User Guide](docs/WEB_USER_GUIDE.md). For actual ERP work, follow the OVA's [ERP User Guide](https://github.com/cndrihX/ANERP/blob/main/docs/ERP_USER_GUIDE.md).
