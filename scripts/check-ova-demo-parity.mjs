@@ -34,11 +34,8 @@ const requiredFixtureViews = [
 ];
 for (const key of requiredFixtureViews) {
   if (!fixtures.includes(`"${key}"`)) failures.push(`Missing read-only fixture view: ${key}`);
-  const [module, submodule] = key.split(".");
-  if (!data.includes(`getOvaDemoFixture(` + "`" + `${section}.${submodule}` + "`" + `, canViewSensitive)`)) {
-    // Each supported route is resolved through the single generic fixture lookup.
-    if (!data.includes("getOvaDemoFixture")) failures.push("Dashboard does not load OVA fixtures");
-  }
+  // Each supported fixture key is looked up through the generic server-side loader.
+  if (!data.includes("getOvaDemoFixture")) failures.push("Dashboard does not load OVA fixtures");
 }
 
 for (const route of [
