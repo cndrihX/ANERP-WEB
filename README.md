@@ -2,10 +2,10 @@
 
 The ANERP Web Platform is the central online identity, company onboarding, subscription/licensing, payment-review, support and product-evaluation service for ANERP. It is a standalone Next.js application deployed on Vercel. It is **not** the production ERP and does not host customer operational ledgers or transactions.
 
-- **Repository:** [cndrihN/ANERP-Web](https://github.com/cndrihN/ANERP-Web), branch `main`
+- **Repository:** [cndrihX/ANERP-WEB](https://github.com/cndrihX/ANERP-WEB), branch `main`
 - **Production hostname:** https://anerp-preview.vercel.app
 - **Stack:** Next.js 16, React 19, TypeScript, NextAuth, PostgreSQL, Tailwind CSS and Flowbite.
-- **Related on-premises ERP/OVA:** [cndrihN/ANERP](https://github.com/cndrihN/ANERP)
+- **Related on-premises ERP/OVA:** [cndrihX/ANERP](https://github.com/cndrihX/ANERP)
 
 > **Product boundary:** The customer's live ANERP ERP runs in a customer-owned VMware ESXi virtual machine delivered as an OVA. This website manages online accounts, company onboarding, subscriptions, licensing, payments and support. Its evaluation dashboard is synthetic and read-only, not a hosted trial ERP.
 
@@ -301,7 +301,7 @@ The structure tree below is generated from the recursive Git tree of the inspect
 
 ### Complete tracked tree
 
-- Repository: `cndrihN/ANERP-Web`
+- Repository: `cndrihX/ANERP-WEB`
 - Branch: `main`
 - Commit inspected: `4596b3073bb14492594a7264b8639ef251351278`
 - Inventory: 149 tracked files; 99 directory entries.
@@ -569,7 +569,7 @@ The structure tree below is generated from the recursive Git tree of the inspect
 - Validate activation/refresh token signatures on the OVA and test the full round-trip before a release.
 - A successful TypeScript check/build does not certify role isolation, live payment-provider readiness, notification delivery or a real ESXi/OVA activation. Test each audience, protected permission boundary, webhook signature path and OVA verification before release.
 
-For appliance setup and recovery, consult [ESXi deployment](https://github.com/cndrihN/ANERP/blob/main/docs/ESXI_DEPLOYMENT.md) and [backup/restore](https://github.com/cndrihN/ANERP/blob/main/docs/OPERATIONS_BACKUP_RESTORE.md).
+For appliance setup and recovery, consult [ESXi deployment](https://github.com/cndrihX/ANERP/blob/main/docs/ESXI_DEPLOYMENT.md) and [backup/restore](https://github.com/cndrihX/ANERP/blob/main/docs/OPERATIONS_BACKUP_RESTORE.md).
 
 ## Staff onboarding and role-to-route access
 
