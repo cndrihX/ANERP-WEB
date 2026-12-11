@@ -103,22 +103,33 @@ export async function POST(request: NextRequest) {
 
   try {
     const inserted = await query<{ id: string }>(
-      `INSERT INTO website_traffic_events
+      `WITH incoming AS (
+         SELECT
+           $1::varchar(64) AS visitor_hash,
+           $2::varchar(64) AS session_hash,
+           $3::varchar(24) AS event_type,
+           $4::varchar(255) AS page_path,
+           $5::varchar(255) AS referrer_host,
+           $6::varchar(80) AS event_name
+       )
+       INSERT INTO website_traffic_events
          (visitor_hash, session_hash, event_type, page_path, referrer_host, event_name)
-       SELECT $1, $2, $3, $4, $5, $6
+       SELECT incoming.visitor_hash, incoming.session_hash, incoming.event_type,
+              incoming.page_path, incoming.referrer_host, incoming.event_name
+         FROM incoming
         WHERE (SELECT COUNT(*) FROM website_traffic_events recent
-                WHERE recent.visitor_hash = $1
+                WHERE recent.visitor_hash = incoming.visitor_hash
                   AND recent.created_at >= NOW() - INTERVAL '1 minute') < 120
           AND NOT EXISTS (
             SELECT 1 FROM website_traffic_events duplicate
-             WHERE duplicate.visitor_hash = $1
-               AND duplicate.session_hash = $2
-               AND duplicate.event_type = $3
-               AND duplicate.page_path = $4
-               AND COALESCE(duplicate.event_name, '') = COALESCE($6, '')
+             WHERE duplicate.visitor_hash = incoming.visitor_hash
+               AND duplicate.session_hash = incoming.session_hash
+               AND duplicate.event_type = incoming.event_type
+               AND duplicate.page_path = incoming.page_path
+               AND COALESCE(duplicate.event_name, '') = COALESCE(incoming.event_name, '')
                AND duplicate.created_at > NOW() - CASE
-                 WHEN $3 = 'heartbeat' THEN INTERVAL '50 seconds'
-                 WHEN $3 = 'page_view' THEN INTERVAL '5 seconds'
+                 WHEN incoming.event_type = 'heartbeat' THEN INTERVAL '50 seconds'
+                 WHEN incoming.event_type = 'page_view' THEN INTERVAL '5 seconds'
                  ELSE INTERVAL '2 seconds'
                END
           )
