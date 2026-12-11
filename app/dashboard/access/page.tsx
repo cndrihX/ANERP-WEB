@@ -8,6 +8,8 @@ import {
   getDemoNavigation,
   getDemoRoleLabel,
   canViewSensitiveDemoData,
+  isDemoReadOnlyRole,
+  getDemoAllowedActions,
 } from "@/lib/access-control";
 import { Check, LockKeyhole, ShieldCheck, ArrowUpRight } from "lucide-react";
 
@@ -21,6 +23,8 @@ export default async function DemoAccessPage({ searchParams }: { searchParams: P
   const roleCode = session.user.roleCode || "viewer";
   const navigation = getDemoNavigation(roleCode);
   const canViewSensitive = canViewSensitiveDemoData(roleCode);
+  const readOnly = isDemoReadOnlyRole(roleCode);
+  const allowedActions = ["finance","payroll","sales","procurement","hr","inventory"].flatMap((module) => getDemoAllowedActions(roleCode,module));
   const accessible = new Set(navigation.flatMap((module) => module.visibleSubmodules.map((submodule) => submodule.href)));
 
   return (
@@ -28,7 +32,7 @@ export default async function DemoAccessPage({ searchParams }: { searchParams: P
       <div className="mb-7">
         <div className="text-xs font-medium text-slate-400">Company workspace / Account</div>
         <h1 className="mt-2 text-2xl font-semibold tracking-tight text-slate-900 sm:text-[28px]">Demo access & role hierarchy</h1>
-        <p className="mt-1 max-w-3xl text-sm text-slate-500">This read-only hierarchy mirrors the current ANERP OVA module catalogue and baseline company role permissions.</p>
+        <p className="mt-1 max-w-3xl text-sm text-slate-500">This hierarchy mirrors the ANERP OVA module catalogue and shows the selected test role’s read and workflow permissions.</p>
       </div>
       {params.restricted === "1" && <div role="status" className="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">That module or submodule is not included in this demo role. Its route remains protected server-side.</div>}
       <div className="grid gap-4 lg:grid-cols-2">
@@ -38,7 +42,7 @@ export default async function DemoAccessPage({ searchParams }: { searchParams: P
             <div className="flex justify-between gap-3"><span className="text-slate-500">Company</span><span className="text-right font-semibold text-slate-800">{session.user.companyName}</span></div>
             <div className="flex justify-between gap-3"><span className="text-slate-500">Role code</span><span className="font-mono text-[11px] text-slate-700">{roleCode}</span></div>
             <div className="flex justify-between gap-3"><span className="text-slate-500">Environment</span><span className="font-semibold text-blue-700">Synthetic demo tenant</span></div>
-            <div className="flex justify-between gap-3"><span className="text-slate-500">Write access</span><span className="font-semibold text-rose-600">Disabled</span></div>
+            <div className="flex justify-between gap-3"><span className="text-slate-500">Workflow actions</span><span className="font-semibold text-blue-700">{readOnly ? "Read only" : allowedActions.length ? `${allowedActions.length} role-granted action(s)` : "No write actions assigned"}</span></div>
             <div className="flex justify-between gap-3"><span className="text-slate-500">Role editing</span><span className="font-semibold text-rose-600">Not exposed</span></div>
             <div className="flex justify-between gap-3"><span className="text-slate-500">Overview sensitive fields</span><span className="font-semibold text-slate-700">{canViewSensitive ? "Visible to demo owner/admin" : "Restricted"}</span></div>
           </div>
@@ -79,7 +83,7 @@ export default async function DemoAccessPage({ searchParams }: { searchParams: P
           <li className="rounded-xl bg-slate-50 p-3"><span className="font-semibold text-slate-800">3. HR links the login to an employee record.</span><br/>The HR employee profile is separate from the login account. Linking it displays the membership's current role but does not change that role.</li>
           <li className="rounded-xl bg-slate-50 p-3"><span className="font-semibold text-slate-800">4. Department and job title do not grant access.</span><br/>An employee record without an active linked company login has no ERP sign-in or module access. Change the role in Company Administration to change route access.</li>
         </ol>
-        <p className="mt-3 text-xs leading-5 text-slate-500">This test dashboard cannot invite users, create employee accounts, edit roles or change memberships. It remains a read-only preview with synthetic data.</p>
+        <p className="mt-3 text-xs leading-5 text-slate-500">This test dashboard cannot change live OVA users, roles or memberships. Staff workflow actions, where available, write only to the separate evaluation action ledger. The Test Company Administrator remains read-only.</p>
       </section>
 
       <section className="mt-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -97,8 +101,8 @@ export default async function DemoAccessPage({ searchParams }: { searchParams: P
 
       <div className="mt-5 rounded-2xl border border-blue-100 bg-blue-50/70 p-5">
         <div className="mb-2 text-xs font-semibold text-blue-950">Read-only and data boundary</div>
-        <p className="text-xs leading-6 text-blue-800">This dashboard uses synthetic company records in the separate web-platform database. It does not authenticate against a customer's ESXi Laravel OVA, read production ERP data, or write to live ledgers. Every demo submodule is read-only. Customer-specific custom roles are defined in that customer's OVA and are not synchronised to this sample tenant; this screen documents the shared baseline role templates only.</p>
-        <p className="mt-3 text-xs leading-6 text-blue-800">Sensitive demo fields are filtered by module as well as role. For example, finance values require finance.view, HR employee details require hr.view, and payroll amounts require payroll.view. Owner/admin overview metrics remain separately restricted.</p>
+        <p className="text-xs leading-6 text-blue-800">This dashboard uses synthetic company records in the separate web-platform database. It does not authenticate against a customer's ESXi Laravel OVA, read production ERP data, or write to live ledgers. Source fixtures remain read-only; staff can use only the isolated role-authorised evaluation workflow ledger. Customer-specific custom roles are defined in that customer's OVA and are not synchronised to this sample tenant.</p>
+        <p className="mt-3 text-xs leading-6 text-blue-800">Sensitive demo fields are filtered by module as well as role. For example, finance values require finance.view, HR employee details require hr.view, and payroll amounts require payroll.view. The Test Company Administrator can review the seeded data but cannot change workflow records.</p>
         <Link href="/" className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-blue-700 hover:text-blue-900">Return to public homepage <ArrowUpRight className="h-3 w-3"/></Link>
       </div>
     </DashboardShell>
