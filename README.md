@@ -577,9 +577,10 @@ The evaluation dashboard shows the module/submodule visibility produced by the d
 
 In the live customer OVA, Company Administration is the source of truth for staff login access:
 
-1. A Company Owner or delegated Company Administrator invites a staff member and selects the required system access role before the invitation is sent.
-2. On acceptance, the company membership is created with that selected role. Registered permissions determine both navigation visibility and server-side route access. HR Staff, HR Manager, HR HOD, Payroll Manager and Payroll HOD therefore receive different route sets according to their role grants.
-3. HR creates the employment record and links it to the active company login. The employee record displays the current membership role; linking the record does not grant or change permissions.
-4. Department and job-title values are descriptive HR data, not authorization inputs. An employee record without a linked active login cannot sign in or open ERP modules.
+1. A Company Owner or delegated Company Administrator provisions the staff login in the local OVA **Company access** area and selects the company role and branch. The local ERP does not offer public self-service account creation.
+2. New accounts receive a time-limited password setup link through the company's configured SMTP server. All local ERP employees use the same OVA sign-in route; password recovery also uses that company's SMTP settings.
+3. Registered role permissions determine both module/submodule navigation visibility and server-side route access. HR Staff, HR Manager, HR HOD, Payroll Manager and Payroll HOD therefore receive different route sets according to their role grants.
+4. HR creates the employment record and links it to the active company login. The employee record displays the current membership role; linking the record does not grant or change permissions.
+5. Department and job-title values are descriptive HR data, not authorization inputs. An employee record without a linked active login cannot sign in or open ERP modules.
 
-The Web demo intentionally uses a read-only synthetic tenant and baseline role profiles only. Customer-specific role names and permission changes remain local to each OVA and are not synchronised to this web test environment.
+The Web demo intentionally uses a read-only synthetic tenant and baseline role profiles only. Customer-specific role names and permission changes remain local to each OVA and are not synchronised to this web test environment. The local OVA guide explains independent CRUD grants, Audit scopes, approval policies, account offboarding, SMTP recovery and host/system operations: [Company Admin, Audit and Approval Operations](https://github.com/cndrihN/ANERP/blob/main/docs/COMPANY_ADMIN_AND_APPROVALS.md).
