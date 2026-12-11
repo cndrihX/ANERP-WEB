@@ -74,7 +74,7 @@ UPDATE public.company_user cu
 -- Keep the original entry-level employee login on the same published test password.
 UPDATE public.users
    SET password_hash='pbkdf2$310000$anerpDemoEval2026salt$c7ec8e53fb6f2db53537aa26def4185a946e8fbf73d71371a9cad66ca7956c5ee787e151463274f4fddcb62ff6198e41047b03b3ae7835d2b28c078ce657451c'
- WHERE lower(email)='demo.employee@anerp.test';
+ WHERE lower(email)='employee.selfservice@anerp.test';
 
 -- Starter records provide work for HOD and manager approvals on first sign-in.
 WITH starter(module_key,submodule_key,reference,title,status,creator_email) AS (
