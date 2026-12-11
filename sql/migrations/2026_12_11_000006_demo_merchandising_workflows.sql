@@ -2,6 +2,10 @@
 -- The function validates active membership and role permissions in PostgreSQL.
 BEGIN;
 
+ALTER TABLE public.demo_action_records DROP CONSTRAINT IF EXISTS demo_action_records_status_check;
+ALTER TABLE public.demo_action_records ADD CONSTRAINT demo_action_records_status_check
+  CHECK (status IN ('draft','submitted','approved','posted','completed','rejected'));
+
 INSERT INTO public.demo_role_action_permissions (role_code, permission_code) VALUES
   ('merchandising_hod','merchandising.create'),
   ('merchandising_hod','merchandising.manage'),
@@ -25,7 +29,7 @@ DECLARE
   v_record_id bigint; v_creator bigint; v_record_submodule text; v_reference varchar(60);
 BEGIN
   IF p_company_id IS NULL OR p_actor_user_id IS NULL OR p_submodule_key <> 'campaigns'
-     OR p_action_key NOT IN ('create','submit','approve','reject','post') THEN
+     OR p_action_key NOT IN ('create','submit','approve','reject','post','complete') THEN
     RAISE EXCEPTION 'Invalid Merchandising evaluation action' USING ERRCODE='22023';
   END IF;
   IF NOT EXISTS (SELECT 1 FROM public.companies c WHERE c.id=p_company_id
@@ -48,6 +52,7 @@ BEGIN
     WHEN 'approve' THEN 'approval.manage.merchandising'
     WHEN 'reject' THEN 'approval.manage.merchandising'
     WHEN 'post' THEN 'merchandising.manage'
+    WHEN 'complete' THEN 'merchandising.manage'
   END;
   IF EXISTS (SELECT 1 FROM public.company_user_permissions up
       WHERE up.company_id=p_company_id AND up.user_id=p_actor_user_id
@@ -99,6 +104,7 @@ BEGIN
       WHEN p_action_key='approve' AND v_from_status='submitted' THEN 'approved'
       WHEN p_action_key='reject' AND v_from_status='submitted' THEN 'rejected'
       WHEN p_action_key='post' AND v_from_status='approved' THEN 'posted'
+      WHEN p_action_key='complete' AND v_from_status='posted' THEN 'completed'
       ELSE NULL END;
     IF v_to_status IS NULL THEN RAISE EXCEPTION 'Invalid Merchandising transition from %',v_from_status USING ERRCODE='22023'; END IF;
     UPDATE public.demo_action_records r SET status=v_to_status,
