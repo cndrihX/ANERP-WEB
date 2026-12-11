@@ -57,7 +57,7 @@ export function DashboardShell({ companyName, userName, roleCode, children }: {
           <div className="font-semibold tracking-tight text-slate-900">ANERP</div>
           <div className="truncate text-[10px] font-medium uppercase tracking-[.15em] text-slate-400">Business platform</div>
         </div>
-        <button aria-label="Close navigation" onClick={() => setMobileOpen(false)} className="ml-auto rounded-lg p-2 text-slate-400 hover:bg-slate-100 lg:hidden"><X className="h-4 w-4" /></button>
+        <button aria-label="Close navigation" onClick={() => setMobileOpen(false)} className="ml-auto rounded-lg p-2 text-slate-400 shadow-none !shadow-none hover:bg-slate-100 focus:outline-none focus:shadow-none focus-visible:shadow-none focus-visible:ring-0 lg:hidden"><X className="h-4 w-4" /></button>
       </div>
       <div className="px-4 pt-5">
         <div className="rounded-xl bg-slate-50 p-3">
