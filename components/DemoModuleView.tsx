@@ -21,6 +21,8 @@ const DATE_KEY = /(date|created|updated|due|at)$/i;
 const STATUS_KEY = /(status|state|stage)$/i;
 const DATE_FIELDS = (table: DemoModuleTable) => table.columns.filter((column) => DATE_KEY.test(column.key));
 const STATUS_FIELDS = (table: DemoModuleTable) => table.columns.filter((column) => STATUS_KEY.test(column.key));
+type QueryRule = { id: number; field: string; operator: "contains" | "equals" | "not_equals" | "starts_with" | "greater_than" | "less_than"; value: string };
+
 const CATEGORY_FIELDS = (table: DemoModuleTable) => table.columns.filter((column) => {
   if (DATE_KEY.test(column.key) || STATUS_KEY.test(column.key)) return false;
   const values = new Set(table.rows.map((row) => String(row[column.key] ?? "")).filter(Boolean));
@@ -32,6 +34,8 @@ function DataTable({ table }: { table: DemoModuleTable }) {
   const [filters, setFilters] = useState<Record<string, string>>({});
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
+  const [queryRules, setQueryRules] = useState<QueryRule[]>([]);
+  const [nextRuleId, setNextRuleId] = useState(1);
   const [sortKey, setSortKey] = useState(table.columns[0]?.key ?? "");
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
   const [page, setPage] = useState(1);
@@ -42,6 +46,18 @@ function DataTable({ table }: { table: DemoModuleTable }) {
     return table.rows.filter((row) => {
       if (term && !table.columns.some((column) => String(row[column.key] ?? "").toLocaleLowerCase().includes(term))) return false;
       if (Object.entries(filters).some(([key, value]) => value && String(row[key] ?? "") !== value)) return false;
+      if (queryRules.some((rule) => {
+        const actual = String(row[rule.field] ?? "").toLocaleLowerCase();
+        const expected = rule.value.trim().toLocaleLowerCase();
+        if (!expected) return false;
+        if (rule.operator === "contains") return !actual.includes(expected);
+        if (rule.operator === "equals") return actual !== expected;
+        if (rule.operator === "not_equals") return actual === expected;
+        if (rule.operator === "starts_with") return !actual.startsWith(expected);
+        const left = Number(actual); const right = Number(expected);
+        if (!Number.isFinite(left) || !Number.isFinite(right)) return true;
+        return rule.operator === "greater_than" ? left <= right : left >= right;
+      })) return false;
       const dateColumn = DATE_FIELDS(table).find((column) => row[column.key] != null);
       if (dateColumn && (fromDate || toDate)) {
         const date = String(row[dateColumn.key] ?? "").slice(0, 10);
@@ -59,15 +75,15 @@ function DataTable({ table }: { table: DemoModuleTable }) {
         : String(left).localeCompare(String(right), undefined, { numeric: true, sensitivity: "base" });
       return sortDirection === "asc" ? comparison : -comparison;
     });
-  }, [table, search, filters, fromDate, toDate, sortKey, sortDirection]);
+  }, [table, search, filters, fromDate, toDate, queryRules, sortKey, sortDirection]);
 
   const pageCount = Math.max(1, Math.ceil(filteredRows.length / pageSize));
   const safePage = Math.min(page, pageCount);
   const pageRows = filteredRows.slice((safePage - 1) * pageSize, safePage * pageSize);
-  const hasActiveFilters = Boolean(search || fromDate || toDate || Object.values(filters).some(Boolean));
+  const hasActiveFilters = Boolean(search || fromDate || toDate || Object.values(filters).some(Boolean) || queryRules.some((rule) => rule.value.trim()));
 
   function clearFilters() {
-    setSearch(""); setFilters({}); setFromDate(""); setToDate(""); setPage(1);
+    setSearch(""); setFilters({}); setFromDate(""); setToDate(""); setQueryRules([]); setPage(1);
   }
 
   function exportCsv() {
@@ -98,6 +114,18 @@ function DataTable({ table }: { table: DemoModuleTable }) {
               <label className="flex h-10 items-center gap-2 rounded-lg border border-slate-200 px-3 text-[11px] text-slate-500"><Filter className="h-3.5 w-3.5" /><span>Sort</span><select aria-label="Sort records" value={sortKey} onChange={(event) => { setSortKey(event.target.value); setPage(1); }} className="max-w-[130px] bg-transparent text-xs text-slate-700 outline-none">{table.columns.map((column) => <option key={column.key} value={column.key}>{column.label}</option>)}</select><button type="button" aria-label={sortDirection === "asc" ? "Sort descending" : "Sort ascending"} onClick={() => setSortDirection((value) => value === "asc" ? "desc" : "asc")} className="rounded px-1 font-semibold text-blue-700 hover:bg-blue-50">{sortDirection === "asc" ? "↑" : "↓"}</button></label>
             </div>
           </div>
+          <details className="rounded-xl border border-slate-200 bg-slate-50/60 p-3">
+            <summary className="flex cursor-pointer list-none items-center gap-2 text-xs font-semibold text-slate-700"><Filter className="h-3.5 w-3.5 text-blue-600" /> Advanced query <span className="font-normal text-slate-400">· combine conditions (AND)</span></summary>
+            <div className="mt-3 space-y-2">
+              {queryRules.map((rule) => <div key={rule.id} className="grid grid-cols-1 gap-2 sm:grid-cols-[1.2fr_1fr_1.2fr_auto]">
+                <select aria-label="Query field" value={rule.field} onChange={(event) => setQueryRules((items) => items.map((item) => item.id === rule.id ? { ...item, field: event.target.value } : item))} className="h-9 rounded-lg border border-slate-200 bg-white px-2 text-xs">{table.columns.map((column) => <option key={column.key} value={column.key}>{column.label}</option>)}</select>
+                <select aria-label="Query operator" value={rule.operator} onChange={(event) => setQueryRules((items) => items.map((item) => item.id === rule.id ? { ...item, operator: event.target.value as QueryRule["operator"] } : item))} className="h-9 rounded-lg border border-slate-200 bg-white px-2 text-xs"><option value="contains">Contains</option><option value="equals">Equals</option><option value="not_equals">Does not equal</option><option value="starts_with">Starts with</option><option value="greater_than">Greater than (numeric)</option><option value="less_than">Less than (numeric)</option></select>
+                <input aria-label="Query value" value={rule.value} onChange={(event) => { setQueryRules((items) => items.map((item) => item.id === rule.id ? { ...item, value: event.target.value } : item)); setPage(1); }} placeholder="Enter value" className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-xs outline-none focus:border-blue-300" />
+                <button type="button" aria-label="Remove query condition" onClick={() => setQueryRules((items) => items.filter((item) => item.id !== rule.id))} className="h-9 rounded-lg px-3 text-xs font-medium text-slate-500 hover:bg-white hover:text-rose-600">Remove</button>
+              </div>)}
+              <button type="button" onClick={() => { setQueryRules((items) => [...items, { id: nextRuleId, field: table.columns[0]?.key ?? "", operator: "contains", value: "" }]); setNextRuleId((id) => id + 1); }} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-[11px] font-semibold text-blue-700 hover:bg-blue-50">+ Add condition</button>
+            </div>
+          </details>
           {DATE_FIELDS(table).length > 0 && <div className="flex flex-wrap items-center gap-2"><span className="text-[11px] font-medium text-slate-500">Date range</span><input aria-label="From date" type="date" value={fromDate} onChange={(event) => { setFromDate(event.target.value); setPage(1); }} className="h-9 rounded-lg border border-slate-200 px-2 text-xs text-slate-600 outline-none focus:border-blue-300" /><span className="text-xs text-slate-400">to</span><input aria-label="To date" type="date" value={toDate} onChange={(event) => { setToDate(event.target.value); setPage(1); }} className="h-9 rounded-lg border border-slate-200 px-2 text-xs text-slate-600 outline-none focus:border-blue-300" />{hasActiveFilters && <button type="button" onClick={clearFilters} className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-700 hover:text-blue-900"><X className="h-3 w-3" /> Clear filters</button>}</div>}
           {DATE_FIELDS(table).length === 0 && hasActiveFilters && <div><button type="button" onClick={clearFilters} className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-700 hover:text-blue-900"><X className="h-3 w-3" /> Clear filters</button></div>}
         </div>}
