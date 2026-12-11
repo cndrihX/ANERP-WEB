@@ -7,7 +7,7 @@ The ANERP Web Platform is the central online identity, company onboarding, subsc
 - **Stack:** Next.js 16, React 19, TypeScript, NextAuth, PostgreSQL, Tailwind CSS and Flowbite.
 - **Related on-premises ERP/OVA:** [cndrihX/ANERP](https://github.com/cndrihX/ANERP)
 
-> **Product boundary:** The customer's live ANERP ERP runs in a customer-owned VMware ESXi virtual machine delivered as an OVA. This website manages online accounts, company onboarding, subscriptions, licensing, payments and support. Its evaluation dashboard is synthetic and read-only, not a hosted trial ERP.
+> **Product boundary:** The customer's live ANERP ERP runs in a customer-owned VMware ESXi virtual machine delivered as an OVA. This website manages online accounts, company onboarding, subscriptions, licensing, payments and support. Its evaluation workspace uses a synthetic test tenant and a separate role-gated workflow ledger; it is not a hosted production ERP.
 
 ## 1. Architecture and data ownership
 
@@ -96,7 +96,7 @@ Customer ANERP OVA
 
 Some OVA Finance submodules (journals, supplier bills and customer invoices) are panels within the shared Finance workspace, not distinct dashboard routes; the demo sidebar identifies them as workspace panels and the Finance view contains their corresponding tables. The versioned parity manifest is `lib/ova-demo-catalog.json` and is checked by `npm run check:ova-parity` in CI. All 52 OVA submodules must be represented by a role-authorised demo route or an explicitly labelled shared-workspace panel.
 
-The central evaluation database does not replicate every OVA operational table. Missing transactional sources are represented with clearly labelled synthetic read-only fixtures, never as live or synchronised customer records. Approvals and Notifications are extra Web-only evaluation helpers, not OVA modules. Read access, CRUD permissions and protected approval/posting actions are resolved by the OVA's CompanyModuleCatalog and server-side middleware. The Web demo never becomes the authority for live OVA access.
+The central evaluation database does not replicate every OVA operational table. Missing transactional sources are represented with clearly labelled synthetic read-only fixtures, never as live or synchronised customer records. Approvals and Notifications are extra Web-only evaluation helpers, not OVA modules. Read access is checked against the OVA-aligned role profile. A separate demo_action_records / demo_action_events ledger lets evaluation staff exercise selected draft, submit, approve, reject and post stages; it never writes to customer-style invoice, payroll, stock, procurement, GST or bank ledgers.
 
 
 
@@ -108,31 +108,73 @@ The central evaluation database does not replicate every OVA operational table. 
 | Platform super-admin (`super_admin`) | `/platform-login` | Central platform owner with full company, licensing, plans, payment, staff, settings, audit, support and evaluation administration. |
 | Platform support sub-admin | `/platform-login` | Delegated staff account. Access is restricted by explicit platform permissions; it is not a super-admin session. |
 | Company portal user | `/portal/signin` | Authenticated and company-scoped subscription, licence, payment, receipt, activation-key and support self-service. |
-| Demo owner (`owner`) | `/demo/signin` | Synthetic company owner; broad read-only module visibility and permitted sensitive demo fields. |
-| Demo employee (`employee`) | `/demo/signin` | Synthetic employee evaluation account; read-only module access. |
-| Demo viewer (`viewer`) | `/demo/signin` | Restricted read-only access to sales, inventory and reports. |
+| Test Company Administrator (`evaluation_admin`) | `/demo/signin` | Broad test-company visibility and sensitive demo fields; permanently read-only. |
+| Finance, Payroll, Sales, Procurement, HR and Inventory staff | `/demo/signin` | Each account receives its own OVA-aligned role and only the actions assigned to that role. |
+| Cross-module test profiles | `/demo/signin` | Payroll–Finance and Sales–Finance liaison accounts can view selected Finance submodules without receiving broad Finance access. |
 | Initial platform bootstrap invite | `/platform-bootstrap` | One-time, email-bound and expiring invitation for initial super-admin setup; not the regular login page. |
 
-### OVA-aligned read-only demo role hierarchy
+### OVA-aligned role and evaluation workflow hierarchy
 
-The test workspace uses a baseline role catalogue mirrored from the Laravel OVA's `CompanyPermissionMap`. It is used only to gate the synthetic web evaluation. It does not import a customer's customised OVA role records.
+The test workspace uses baseline role templates mirrored from the Laravel OVA's `CompanyPermissionMap`, plus two clearly named test-company cross-module profiles. It does not import a customer's customised OVA role records.
 
 | Function / profile | Demo role codes |
 |---|---|
-| Company administration | `owner`, `admin`, `it_manager` |
+| Evaluation company administrator (read-only) | `evaluation_admin` |
+| Company administration (OVA baseline) | `company_admin`, `it_manager` |
 | Finance and accounting | `finance_hod`, `finance_manager_gl`, `finance_manager_ap`, `finance_manager_ar`, `finance_manager`, `cost_controller`, `accountant` |
-| Human resources and payroll | `hr_hod`, `payroll_hod`, `hr_payroll_hod`, `hr_manager`, `hr_staff`, `payroll_manager`, `payroll_staff`, `employee` |
+| Human resources and payroll | `hr_hod`, `payroll_hod`, `hr_payroll_hod`, `hr_manager`, `hr_staff`, `payroll_manager`, `payroll_staff`, `payroll_finance_liaison`, `employee` |
 | Procurement and purchasing | `procurement_hod`, `procurement_manager`, `procurement_approver`, `purchasing_staff` |
 | Merchandising | `merchandising_hod`, `merchandising_manager`, `merchandising_staff` |
-| Sales | `sales_rsm`, `sales_manager`, `sales_staff`, `sales_cashier`, `sales_approver` |
+| Sales | `sales_rsm`, `sales_manager`, `sales_staff`, `sales_cashier`, `sales_approver`, `sales_finance_liaison` |
 | Warehouse and inventory | `warehouse_hod`, `warehouse_manager`, `warehouse_staff`, `dispatch_staff`, `receiving_staff`, `inventory_manager` |
 | General read-only | `viewer` |
 
 Each profile carries the OVA permission codes for its functional duties. Examples: Finance HOD has finance posting and authorised FX/AP approval, while Finance Manager profiles are split across GL, AP and AR and do not inherit Finance HOD approval privileges. HR HOD can manage HR and approve leave; Payroll HOD can approve payroll; Payroll Manager can prepare payroll but not approve it; IT Manager has company user/role/security administration without automatically receiving Finance or Payroll approvals. Procurement, Sales and Warehouse approver roles remain separate from ordinary transaction-entry roles.
 
-The demo checks each module/submodule's required view permissions before returning its page data. Sensitive data is also filtered by data area: finance values require finance access, payroll values require payroll access, and employee details require HR access. All demo requests remain read-only, including for owner/admin demo accounts.
+The demo checks each module/submodule's required view permissions before returning its page data. Sensitive data is also filtered by data area: finance values require Finance access, payroll values require Payroll access, and employee details require HR access. evaluation_admin is deliberately read-only. Other test-company roles can create and progress only the synthetic workflow records allowed by their assigned action permissions. Approval/posting remains restricted to HOD/approver profiles, and a user cannot approve or post their own record.
 
-**Custom role boundary:** company-specific role names and permission assignments are configured in each customer's OVA database through its `/company/roles` designer. Those custom definitions are not synchronised to this central demo tenant. The web demo shows the shared baseline role templates, not a live customer's custom roles or production data.
+**Custom role boundary:** company-specific role names and permission assignments are configured in each customer's OVA database through its `/company/roles` designer. Those custom definitions are not synchronised to this central demo tenant. The two named liaison profiles are examples configured only for this test company; they do not change the OVA baseline roles or grant access to customer environments.
+
+### Published evaluation accounts — Kumul Trade & Logistics
+
+The `/demo/signin` page displays these login email addresses and the shared evaluation-only password. Use the same password for every account:
+
+`ANERP-Eval-2026!`
+
+| Role | Login email |
+|---|---|
+| Test Company Administrator (read-only) | `demo.admin@anerp.test` |
+| Employee (leave request example) | `demo.employee@anerp.test` |
+| Finance HOD | `finance.hod@anerp.test` |
+| Finance Manager — General Ledger | `finance.manager.gl@anerp.test` |
+| Finance Manager — Accounts Payable | `finance.manager.ap@anerp.test` |
+| Accountant | `finance.accountant@anerp.test` |
+| Payroll HOD | `payroll.hod@anerp.test` |
+| Payroll Manager | `payroll.manager@anerp.test` |
+| Payroll Staff | `payroll.staff@anerp.test` |
+| Payroll & Finance Liaison | `payroll.finance@anerp.test` |
+| Sales Regional Manager | `sales.rsm@anerp.test` |
+| Sales Manager | `sales.manager@anerp.test` |
+| Sales Staff | `sales.staff@anerp.test` |
+| Sales & Finance Liaison | `sales.finance@anerp.test` |
+| Procurement HOD | `procurement.hod@anerp.test` |
+| Procurement Manager | `procurement.manager@anerp.test` |
+| Purchasing Staff | `purchasing.staff@anerp.test` |
+| HR HOD | `hr.hod@anerp.test` |
+| HR Manager | `hr.manager@anerp.test` |
+| HR Staff | `hr.staff@anerp.test` |
+| Inventory Manager | `inventory.manager@anerp.test` |
+| Warehouse Staff | `warehouse.staff@anerp.test` |
+
+These are public synthetic credentials intended only for this evaluation tenant. They must never be used for real company accounts. The staff seed is `sql/seeds/2026_12_11_demo_evaluation_staff.sql`; it creates example employee records and starter workflow items. Account access expires after 365 days and can be re-seeded for a reset.
+
+**Cross-module examples:** Payroll & Finance Liaison can view Payroll plus Finance overview, payments, receipts and statements. Sales & Finance Liaison can view Sales plus Finance overview, customer invoices, receipts and statements. Neither profile receives the full `finance.view` permission; action rights remain independently checked.
+
+### Evaluation workflow action model
+
+The module pages include an evaluation workflow panel. Roles with the corresponding permissions can create a draft, submit it, and—where authorised—approve/reject or post it to the isolated demo ledger. The test company administrator cannot execute any action. Approval and posting actions are role-bound; the original creator cannot approve or post their own record.
+
+The database-side function `anerp_demo_record_action` validates the active membership, fixed test-company slug, role/action permission, record ownership and valid state transition. The website runtime role has no direct insert/update/delete grant on the workflow tables; it can call only the scoped function and read the action ledger. None of these actions calls customer OVA APIs or changes operational demo tables such as `customer_invoices`, `supplier_bills`, `payroll_runs`, `inventory_balances` or `sales_orders`.
 
 ### Delegated platform permissions
 
@@ -148,7 +190,7 @@ Super-admins bypass the delegated permission checks. Sub-admin API calls are che
 | `team.manage` | Manage delegated platform staff and permission grants. |
 | `audit.read` | Access permitted platform audit records. |
 
-A valid session for one audience must not grant access to another audience's workspace. Demo users remain read-only, are restricted to an active synthetic-company membership and are subject to access-expiry checks. The legacy `/signin` route is a compatibility redirect, not a shared sign-in form.
+A valid session for one audience must not grant access to another audience's workspace. Demo users are restricted to an active synthetic-company membership and are subject to access-expiry checks. The evaluation administrator is read-only; staff mutations are limited to the separate role-authorised test action ledger. The legacy `/signin` route is a compatibility redirect, not a shared sign-in form.
 
 ## 3. Browser page routes
 
@@ -177,7 +219,7 @@ These are the Next.js App Router pages implemented under `app/`. Dynamic segment
 | `/portal/signin` | Company portal user | Client/company portal sign-in. |
 | `/portal` | Authenticated portal user | Company-scoped subscription, licence, payment and support overview. |
 | `/portal/request-license` | Authenticated portal user | Submit or renew the company-wide OVA licence request. |
-| `/dashboard` | Approved demo user | Synthetic, read-only ERP experience. |
+| `/dashboard` | Approved demo user | Synthetic ERP overview; source fixtures are read-only. |
 | `/dashboard/access` | Authenticated demo user | Explains role/module access restrictions. |
 | `/dashboard/{section}` | Demo user with module access | Render a top-level role-authorised module overview. |
 | `/dashboard/{section}/{submodule}` | Demo user with the submodule's view permission | Render one nested OVA-aligned synthetic submodule. The server checks its required permission before loading data. |
@@ -205,7 +247,7 @@ Only the following keys are accepted by `/dashboard/{section}`; unknown keys ret
 
 ### Full read-only ERP module and submodule hierarchy
 
-The module names and functional grouping below mirror the OVA's `CompanyModuleCatalog`; the route column lists only nested pages actually exposed by the current Web demo. The module landing route is `/dashboard/{module}`; each leaf route is `/dashboard/{module}/{submodule}`. The nested pages load synthetic read-only data only after every required view permission is satisfied. The OVA's shared Finance panels may be documented as separate submodules even where the demo has no separate leaf page.
+The module names and functional grouping below mirror the OVA's `CompanyModuleCatalog`; the route column lists only nested pages actually exposed by the current Web demo. The module landing route is `/dashboard/{module}`; each leaf route is `/dashboard/{module}/{submodule}`. The nested pages load synthetic fixtures only after every required view permission is satisfied; role-authorised workflow controls write only to the separate evaluation action ledger. The OVA's shared Finance panels may be documented as separate submodules even where the demo has no separate leaf page.
 
 | OVA module | Submodule | Web demo route | Sample data area |
 |---|---|---|---|
@@ -263,7 +305,7 @@ The module names and functional grouping below mirror the OVA's `CompanyModuleCa
 
 The same page component is used for each leaf, but its route definition points to a specific data section. The company approval-policy, system-settings and role pages are read-only reference views. The synthetic Company Admin audit page is a demo convenience; the OVA's formal Audit & Investigations module is a separate department-scoped area.
 
-The live OVA contains Finance submodules for general ledger journals, supplier bills and customer invoices, but those three are configured as `workspace: false` in the OVA catalogue and are presented within the shared Finance workspace rather than separate dashboard shortcuts. The demo's Finance overview is not a separate journal, supplier-bill or customer-invoice workflow. This Web demo cannot create, post, reverse, reconcile, approve, deliver or file a real transaction.
+The live OVA contains Finance submodules for general ledger journals, supplier bills and customer invoices, but those three are configured as `workspace: false` in the OVA catalogue and are presented within the shared Finance workspace rather than separate dashboard shortcuts. The demo's Finance overview is not a separate journal, supplier-bill or customer-invoice workflow. This Web demo cannot create, post, reverse, reconcile, approve, deliver or file a real OVA transaction. Its evaluation action panel only changes the isolated synthetic workflow ledger.
 
 Approvals and Notifications are additional read-only demo navigation areas. They contain synthetic preview records and are not a second production approval or notification system. A Web demo role is based on the shipped baseline permissions; customer-specific custom roles remain exclusively in the customer's OVA database.
 
@@ -280,6 +322,7 @@ The method list below reflects exported methods in the corresponding `app/api/**
 |---|---|---|
 | `/api/auth/[...nextauth]` | GET, POST | NextAuth sign-in, callback and session endpoints. |
 | `/api/demo/access-request` | POST | Public demo-access request; Turnstile verification applies when enabled. |
+| `/api/demo/actions` | GET / POST | Test-company-only workflow ledger; action permissions enforced by server and database. |
 | `/api/health` | GET | Application/database health probe. |
 | `/api/integrations/v1/installations` | GET | API-key-authenticated integration lookup for OVA installations. |
 | `/api/licensing/activate` | POST | OVA activation request and signed entitlement issuance. |
@@ -338,7 +381,7 @@ The method list below reflects exported methods in the corresponding `app/api/**
 | Licensing | `app/api/licensing/`, `app/api/platform/licenses/`, `lib/licensing.ts`, `lib/platform-crypto.ts` | Activation, validation, installation binding and RS256 entitlement generation. |
 | Payments | `app/api/portal/checkout/`, `app/api/platform/payments/`, `app/api/webhooks/`, `lib/payments.ts` | Checkout, receipts, webhook validation, payment decisions and idempotent licence issuance/renewal. |
 | Client portal | `app/portal/`, `components/PortalDashboard.tsx`, `components/PortalLicenseRequest.tsx` | Company-scoped subscription and support self-service. |
-| Evaluation | `app/demo/`, `app/dashboard/`, `lib/access-control.ts`, `lib/dashboard-data.ts` | OVA-aligned, nested module/submodule hierarchy; baseline roles and permission checks; synthetic, read-only test data. |
+| Evaluation | `app/demo/`, `app/dashboard/`, `app/api/demo/actions/`, `lib/access-control.ts`, `lib/dashboard-data.ts` | OVA-aligned hierarchy; baseline plus named test-only cross-module roles; synthetic fixtures and isolated role-action workflow ledger. |
 | Support | `app/api/support/`, `components/SupportAdminPanel.tsx` | Ticket lifecycle, messages, assignment and time records. |
 | Platform configuration | `app/platform/settings/`, `components/PlatformSettingsPanel.tsx`, `lib/platform-settings.ts` | Protected runtime, security, integrations, communications and OVA control policy. |
 | Analytics | `app/api/traffic/`, `components/TrafficOverview.tsx`, `components/VisitorTracker.tsx` | Public traffic ingestion and reporting. |
@@ -660,7 +703,7 @@ The structure tree below is generated from the recursive Git tree of the inspect
 - Preserve separation between central platform data and customer-local operational ERP data.
 - Enforce company scoping on every portal read and mutation; never trust a browser-supplied company identifier.
 - Keep delegated platform permissions least-privilege. Support roles must not implicitly become super-admin.
-- Demo data must remain synthetic, read-only and expiry-controlled.
+- Operational evaluation fixtures must remain synthetic and read-only. Any writable evaluation action must stay in `demo_action_records` / `demo_action_events`, be company/role-scoped, and never mutate operational ERP tables. Demo memberships remain expiry-controlled.
 - Store receipts and company documents in private, authenticated storage.
 - Verify provider signatures before changing payment state; make payment fulfilment idempotent and auditable.
 - Keep private signing/encryption keys and server credentials out of the OVA and browser bundles. Only the matching public entitlement-verification key belongs in the OVA.
@@ -671,7 +714,7 @@ For appliance setup and recovery, consult [ESXi deployment](https://github.com/c
 
 ## Staff onboarding and role-to-route access
 
-The evaluation dashboard shows the module/submodule visibility produced by the demo session's assigned baseline role. It is not the staff administration system and cannot create employees or change access.
+The evaluation dashboard shows the module/submodule visibility and selected workflow actions produced by the demo session's assigned role. It is not the staff administration system and cannot change real company access. The synthetic employee directory and evaluation memberships are seeded examples.
 
 In the live customer OVA, Company Administration is the source of truth for staff login access:
 
@@ -680,6 +723,6 @@ In the live customer OVA, Company Administration is the source of truth for staf
 3. HR creates the employment record and links it to the active company login. The employee record displays the current membership role; linking the record does not grant or change permissions.
 4. Department and job-title values are descriptive HR data, not authorization inputs. An employee record without a linked active login cannot sign in or open ERP modules.
 
-The Web demo intentionally uses a read-only synthetic tenant and baseline role profiles only. Customer-specific role names and permission changes remain local to each OVA and are not synchronised to this web test environment.
+The Web demo uses the isolated synthetic Kumul Trade & Logistics test tenant. The Test Company Administrator is read-only; staff roles can use only the separately stored test workflow actions granted to them. Payroll–Finance and Sales–Finance are explicit test-only custom profiles that demonstrate narrow cross-module visibility. Customer-specific role names and permission changes remain local to each OVA and are not synchronised to this web test environment.
 
 For company contacts and staff, see the [Web Platform User Guide](docs/WEB_USER_GUIDE.md). For actual ERP work, follow the OVA's [ERP User Guide](https://github.com/cndrihX/ANERP/blob/main/docs/ERP_USER_GUIDE.md).
