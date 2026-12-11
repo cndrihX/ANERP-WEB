@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Script from "next/script";
+import { Analytics } from "@vercel/analytics/next";
 import { DeveloperBanner } from "@/components/DeveloperBanner";
 import { RuntimeSiteBanner } from "@/components/RuntimeSiteBanner";
 import { VisitorTracker } from "@/components/VisitorTracker";
@@ -94,6 +95,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <RuntimeSiteBanner />
         <DeveloperBanner />
         {children}
+        <Analytics />
       </body>
     </html>
   );
