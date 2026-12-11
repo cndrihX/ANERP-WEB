@@ -78,7 +78,7 @@ export function SignInPageShell({audience,googleEnabled=false,linkedinEnabled=fa
      <div className="border-b border-slate-100 bg-slate-50 px-4 py-3">
       <p className="text-xs font-semibold text-slate-800">Evaluation test accounts</p>
       <p className="mt-1 text-[11px] text-slate-500">Kumul Trade &amp; Logistics · synthetic test company · 3 branches</p>
-      <div className="mt-3 flex flex-wrap items-center gap-2 text-xs"><span className="font-medium text-slate-600">Shared password</span><code className="rounded-lg bg-white px-2.5 py-1.5 font-semibold text-blue-700">ANERP-Eval-2026!</code><button type="button" onClick={()=>{void navigator.clipboard?.writeText("ANERP-Eval-2026!");}} className="rounded-full border border-slate-200 bg-white px-2.5 py-1.5 text-[10px] font-semibold text-slate-600">Copy</button></div>
+      <div className="mt-3 flex flex-wrap items-center gap-2 text-xs"><span className="font-medium text-slate-600">Shared password</span><code className="rounded-lg bg-white px-2.5 py-1.5 font-semibold text-blue-700">ANERP-Eval-2026!</code></div>
      </div>
      <div className="max-h-[420px] overflow-y-auto">
       <table className="w-full text-left text-[11px]">
