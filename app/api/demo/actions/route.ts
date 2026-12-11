@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
+import type { Session } from "next-auth";
 import { getDemoActionPermission, getDemoModule, getDemoSubmodule, hasDemoPermission, isDemoReadOnlyRole } from "@/lib/access-control";
 import { query } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 export const preferredRegion = "syd1";
 
-function sessionScope(session: Awaited<ReturnType<typeof auth>>) {
+function sessionScope(session: Session | null) {
   if (!session?.user?.isDemo || !session.user.companyId || !session.user.id) return null;
   const companyId = Number(session.user.companyId);
   const actorId = Number(session.user.id);
