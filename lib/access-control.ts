@@ -32,6 +32,7 @@ const ALL = ["*"] as const;
  * A customer-specific role definition remains in that customer's OVA database.
  */
 export const DEMO_ROLE_PROFILES: Record<string, { label: string; description: string; permissions: readonly string[] }> = {
+  evaluation_admin: { label: "Test Company Administrator", description: "Company-wide visibility for evaluation oversight. This account is deliberately read-only.", permissions: ALL },
   owner: { label: "Company Owner", description: "Full company authority.", permissions: ALL },
   admin: { label: "Company Administrator", description: "Company-wide administration.", permissions: ALL },
   company_admin: { label: "Scoped Company Administrator", description: "Company accounts, roles, configured system operations and assigned company-wide controls.", permissions: ["users.manage", "roles.manage", "company.settings.manage", "approval.policies.manage", "system.backup.run", "system.database.restore", "system.database.repair", "system.cache.clear", "system.network.diagnostics", "system.network.configure", "system.license.revalidate", "system.logs.view", "system.scheduler.view", "system.users.delete", "audit.view.system", "audit.view.users"] },
@@ -304,7 +305,7 @@ export function getDemoRoleLabel(roleCode: string): string {
 
 /** Only the evaluation company administrator and legacy owner/admin profiles are read-only. */
 export function isDemoReadOnlyRole(roleCode: string): boolean {
-  return ["company_admin", "owner", "admin"].includes(roleCode);
+  return ["evaluation_admin", "owner", "admin"].includes(roleCode);
 }
 
 const DEMO_ACTION_PERMISSIONS: Record<string, Record<string, string>> = {
@@ -329,7 +330,7 @@ export function getDemoAllowedActions(roleCode: string, moduleKey: string): stri
 
 /** The home-page executive summary is intentionally limited to owner/admin roles. */
 export function canViewSensitiveDemoData(roleCode: string): boolean {
-  return roleCode === "owner" || roleCode === "admin";
+  return roleCode === "evaluation_admin" || roleCode === "owner" || roleCode === "admin";
 }
 
 export function canViewDemoSectionSensitiveData(roleCode: string, section: DemoDataKey): boolean {
