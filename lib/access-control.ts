@@ -53,6 +53,7 @@ export const DEMO_ROLE_PROFILES: Record<string, { label: string; description: st
   hr_staff: { label: "HR Staff", description: "Employee-record read access in the OVA role matrix.", permissions: ["hr.people.view"] },
   payroll_manager: { label: "Payroll Manager", description: "Payroll preparation without final approval.", permissions: ["hr.view", "payroll.view", "payroll.create", "reports.view"] },
   payroll_staff: { label: "Payroll Staff", description: "Payroll viewing and preparation.", permissions: ["payroll.view", "payroll.create"] },
+  payroll_finance_liaison: { label: "Payroll & Finance Liaison (test custom role)", description: "Payroll preparation plus selected read-only Finance workspace panels: overview, supplier payments, customer receipts and statements.", permissions: ["payroll.view", "payroll.create", "finance.overview.view", "finance.payments.view", "finance.receipts.view", "finance.statements.view", "reports.view"] },
   employee: { label: "Employee", description: "Employee leave submission only in the live OVA.", permissions: ["hr.leave.submit"] },
   procurement_hod: { label: "Procurement HOD", description: "Purchasing, receiving, PO and invoice approvals.", permissions: ["approval.inbox", "approval.manage.procurement", "procurement.view", "procurement.create", "procurement.submit", "procurement.receive", "procurement.approve", "procurement.invoice.match", "procurement.invoice.approve", "inventory.view", "reports.view"] },
   procurement_manager: { label: "Procurement Manager", description: "Purchasing, submission, receiving and invoice matching.", permissions: ["procurement.view", "procurement.create", "procurement.submit", "procurement.receive", "procurement.invoice.match", "inventory.view", "reports.view"] },
@@ -64,6 +65,7 @@ export const DEMO_ROLE_PROFILES: Record<string, { label: string; description: st
   sales_rsm: { label: "Sales Regional Manager", description: "Sales approvals and reporting.", permissions: ["approval.inbox", "approval.manage.sales", "sales.view", "sales.approve", "reports.view", "reports.export"] },
   sales_manager: { label: "Sales Manager", description: "Sales creation, pricing and fulfilment.", permissions: ["sales.view", "sales.create", "sales.fulfill", "sales.pricing.manage", "inventory.view", "reports.view"] },
   sales_staff: { label: "Sales Staff", description: "Sales viewing, entry and fulfilment.", permissions: ["sales.view", "sales.create", "sales.fulfill"] },
+  sales_finance_liaison: { label: "Sales & Finance Liaison (test custom role)", description: "Sales operations plus selected read-only Finance panels: overview, customer invoices, receipts and statements.", permissions: ["sales.view", "sales.create", "sales.fulfill", "finance.overview.view", "finance.invoices.view", "finance.receipts.view", "finance.statements.view", "reports.view"] },
   sales_cashier: { label: "Sales Cashier", description: "Point-of-sale operations.", permissions: ["sales.view", "sales.create", "sales.fulfill"] },
   sales_approver: { label: "Sales Approver", description: "Sales approval authority.", permissions: ["approval.inbox", "approval.manage.sales", "sales.view", "sales.approve", "reports.view"] },
   warehouse_hod: { label: "Warehouse HOD", description: "Warehouse, inventory, receiving, dispatch and protected stock approval.", permissions: ["approval.inbox", "approval.manage.inventory", "warehouse.view", "warehouse.manage", "warehouse.receive", "warehouse.dispatch", "inventory.view", "inventory.manage", "inventory.receive", "inventory.transfer", "inventory.adjust.approve", "procurement.view", "procurement.receive", "sales.view", "sales.fulfill", "reports.view"] },
@@ -298,6 +300,31 @@ export function getDemoNavigation(roleCode: string): Array<DemoModule & { visibl
 
 export function getDemoRoleLabel(roleCode: string): string {
   return DEMO_ROLE_PROFILES[roleCode]?.label ?? (roleCode.replace(/^custom_/, "").replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase()) || "Demo user");
+}
+
+/** Only the evaluation company administrator and legacy owner/admin profiles are read-only. */
+export function isDemoReadOnlyRole(roleCode: string): boolean {
+  return ["company_admin", "owner", "admin"].includes(roleCode);
+}
+
+const DEMO_ACTION_PERMISSIONS: Record<string, Record<string, string>> = {
+  finance: { create: "finance.create", submit: "finance.create", approve: "approval.manage.finance", reject: "approval.manage.finance", post: "finance.post" },
+  payroll: { create: "payroll.create", submit: "payroll.create", approve: "payroll.approve", reject: "payroll.approve", post: "payroll.approve" },
+  sales: { create: "sales.create", submit: "sales.create", approve: "sales.approve", reject: "sales.approve", post: "sales.fulfill" },
+  procurement: { create: "procurement.create", submit: "procurement.submit", approve: "procurement.approve", reject: "procurement.approve", post: "procurement.receive" },
+  hr: { create: "hr.manage", submit: "hr.leave.submit", approve: "hr.leave.approve", reject: "hr.leave.approve", post: "hr.leave.approve" },
+  inventory: { create: "inventory.manage", submit: "inventory.manage", approve: "inventory.adjust.approve", reject: "inventory.adjust.approve", post: "inventory.manage" },
+};
+
+export function getDemoActionPermission(moduleKey: string, action: string): string | null {
+  return DEMO_ACTION_PERMISSIONS[moduleKey]?.[action] ?? null;
+}
+
+export function getDemoAllowedActions(roleCode: string, moduleKey: string): string[] {
+  if (isDemoReadOnlyRole(roleCode)) return [];
+  return Object.entries(DEMO_ACTION_PERMISSIONS[moduleKey] ?? {})
+    .filter(([, permission]) => hasDemoPermission(roleCode, permission))
+    .map(([action]) => action);
 }
 
 /** The home-page executive summary is intentionally limited to owner/admin roles. */
