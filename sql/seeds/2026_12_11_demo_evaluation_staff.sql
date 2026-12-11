@@ -5,27 +5,27 @@ BEGIN;
 
 WITH staff(email,display_name,role_code,branch_id,employee_number,department,position) AS (
   VALUES
-    ('finance.hod@anerp.test','Emma Kila','finance_hod',1,'EVAL-FIN-001','Finance','Finance HOD'),
-    ('finance.manager.gl@anerp.test','Daniel Wari','finance_manager_gl',1,'EVAL-FIN-002','Finance','Finance Manager - General Ledger'),
-    ('finance.manager.ap@anerp.test','Sarah Kome','finance_manager_ap',1,'EVAL-FIN-003','Finance','Finance Manager - Accounts Payable'),
-    ('finance.accountant@anerp.test','Peter Nali','accountant',1,'EVAL-FIN-004','Finance','Accountant'),
-    ('payroll.hod@anerp.test','Ruth Baining','payroll_hod',1,'EVAL-PAY-001','Payroll','Payroll HOD'),
-    ('payroll.manager@anerp.test','Jason Kopa','payroll_manager',1,'EVAL-PAY-002','Payroll','Payroll Manager'),
-    ('payroll.staff@anerp.test','Lina Iamo','payroll_staff',1,'EVAL-PAY-003','Payroll','Payroll Officer'),
-    ('payroll.finance@anerp.test','Michael Kila','payroll_finance_liaison',1,'EVAL-PAY-004','Payroll','Payroll & Finance Liaison'),
-    ('sales.rsm@anerp.test','David Yama','sales_rsm',2,'EVAL-SAL-001','Sales','Regional Sales Manager'),
-    ('sales.manager@anerp.test','Olivia Naru','sales_manager',2,'EVAL-SAL-002','Sales','Sales Manager'),
-    ('sales.staff@anerp.test','Noah Kila','sales_staff',3,'EVAL-SAL-003','Sales','Sales Officer'),
-    ('sales.finance@anerp.test','Grace Toma','sales_finance_liaison',2,'EVAL-SAL-004','Sales','Sales & Finance Liaison'),
-    ('procurement.hod@anerp.test','Andrew Pai','procurement_hod',1,'EVAL-PRO-001','Procurement','Procurement HOD'),
-    ('procurement.manager@anerp.test','Maria Tabi','procurement_manager',1,'EVAL-PRO-002','Procurement','Procurement Manager'),
-    ('purchasing.staff@anerp.test','Isaac Wopa','purchasing_staff',1,'EVAL-PRO-003','Procurement','Purchasing Officer'),
-    ('hr.hod@anerp.test','Janet Saki','hr_hod',1,'EVAL-HR-001','Human Resources','HR HOD'),
-    ('hr.manager@anerp.test','Alice Yama','hr_manager',1,'EVAL-HR-002','Human Resources','HR Manager'),
-    ('hr.staff@anerp.test','Joseph Kora','hr_staff',1,'EVAL-HR-003','Human Resources','HR Officer'),
-    ('inventory.manager@anerp.test','Thomas Pila','inventory_manager',3,'EVAL-INV-001','Inventory','Inventory Manager'),
-    ('warehouse.staff@anerp.test','Mary Wali','warehouse_staff',3,'EVAL-INV-002','Inventory','Warehouse Officer'),
-    ('employee.selfservice@anerp.test','Leah Kopa','employee_self_service',1,'EVAL-HR-004','Operations','Employee')
+    ('finance.hod@anerp.test','Emma Kila','finance_hod',NULL,'EVAL-FIN-001','Finance','Finance HOD'),
+    ('finance.manager.gl@anerp.test','Daniel Wari','finance_manager_gl',NULL,'EVAL-FIN-002','Finance','Finance Manager - General Ledger'),
+    ('finance.manager.ap@anerp.test','Sarah Kome','finance_manager_ap',NULL,'EVAL-FIN-003','Finance','Finance Manager - Accounts Payable'),
+    ('finance.accountant@anerp.test','Peter Nali','accountant',NULL,'EVAL-FIN-004','Finance','Accountant'),
+    ('payroll.hod@anerp.test','Ruth Baining','payroll_hod',NULL,'EVAL-PAY-001','Payroll','Payroll HOD'),
+    ('payroll.manager@anerp.test','Jason Kopa','payroll_manager',NULL,'EVAL-PAY-002','Payroll','Payroll Manager'),
+    ('payroll.staff@anerp.test','Lina Iamo','payroll_staff',NULL,'EVAL-PAY-003','Payroll','Payroll Officer'),
+    ('payroll.finance@anerp.test','Michael Kila','payroll_finance_liaison',NULL,'EVAL-PAY-004','Payroll','Payroll & Finance Liaison'),
+    ('sales.rsm@anerp.test','David Yama','sales_rsm',NULL,'EVAL-SAL-001','Sales','Regional Sales Manager'),
+    ('sales.manager@anerp.test','Olivia Naru','sales_manager',NULL,'EVAL-SAL-002','Sales','Sales Manager'),
+    ('sales.staff@anerp.test','Noah Kila','sales_staff',NULL,'EVAL-SAL-003','Sales','Sales Officer'),
+    ('sales.finance@anerp.test','Grace Toma','sales_finance_liaison',NULL,'EVAL-SAL-004','Sales','Sales & Finance Liaison'),
+    ('procurement.hod@anerp.test','Andrew Pai','procurement_hod',NULL,'EVAL-PRO-001','Procurement','Procurement HOD'),
+    ('procurement.manager@anerp.test','Maria Tabi','procurement_manager',NULL,'EVAL-PRO-002','Procurement','Procurement Manager'),
+    ('purchasing.staff@anerp.test','Isaac Wopa','purchasing_staff',NULL,'EVAL-PRO-003','Procurement','Purchasing Officer'),
+    ('hr.hod@anerp.test','Janet Saki','hr_hod',NULL,'EVAL-HR-001','Human Resources','HR HOD'),
+    ('hr.manager@anerp.test','Alice Yama','hr_manager',NULL,'EVAL-HR-002','Human Resources','HR Manager'),
+    ('hr.staff@anerp.test','Joseph Kora','hr_staff',NULL,'EVAL-HR-003','Human Resources','HR Officer'),
+    ('inventory.manager@anerp.test','Thomas Pila','inventory_manager',NULL,'EVAL-INV-001','Inventory','Inventory Manager'),
+    ('warehouse.staff@anerp.test','Mary Wali','warehouse_staff',NULL,'EVAL-INV-002','Inventory','Warehouse Officer'),
+    ('employee.selfservice@anerp.test','Leah Kopa','employee_self_service',NULL,'EVAL-HR-004','Operations','Employee')
 ),
 upserted_users AS (
   INSERT INTO public.users(name,email,password_hash,is_active)
@@ -43,19 +43,23 @@ staff_rows AS (
 ),
 membership AS (
   INSERT INTO public.company_user(company_id,user_id,branch_id,role_code,is_active,access_expires_at)
-  SELECT 1,s.user_id,s.branch_id,s.role_code,TRUE,now()+interval '365 days'
+  SELECT company.id,s.user_id,s.branch_id,s.role_code,TRUE,now()+interval '365 days'
     FROM staff_rows s
+    CROSS JOIN public.companies company
+   WHERE company.slug='kumul-trade-demo' AND company.is_demo=TRUE AND company.is_active=TRUE
   ON CONFLICT(company_id,user_id) DO UPDATE
     SET branch_id=EXCLUDED.branch_id,role_code=EXCLUDED.role_code,is_active=TRUE,
         access_expires_at=EXCLUDED.access_expires_at
   RETURNING user_id
 )
 INSERT INTO public.employees(company_id,branch_id,employee_number,first_name,last_name,email,department,position,status)
-SELECT 1,s.branch_id,s.employee_number,
+SELECT company.id,s.branch_id,s.employee_number,
        split_part(s.display_name,' ',1),
        substr(s.display_name,length(split_part(s.display_name,' ',1))+2),
        s.email,s.department,s.position,'active'
   FROM staff_rows s
+  CROSS JOIN public.companies company
+ WHERE company.slug='kumul-trade-demo' AND company.is_demo=TRUE AND company.is_active=TRUE
 ON CONFLICT(company_id,employee_number) DO UPDATE
   SET branch_id=EXCLUDED.branch_id,first_name=EXCLUDED.first_name,last_name=EXCLUDED.last_name,
       email=EXCLUDED.email,department=EXCLUDED.department,position=EXCLUDED.position,status='active';
@@ -74,9 +78,11 @@ WITH starter(module_key,submodule_key,reference,title,status,creator_email) AS (
 ),
 inserted AS (
   INSERT INTO public.demo_action_records(company_id,module_key,submodule_key,reference,title,status,details,created_by)
-  SELECT 1,s.module_key,s.submodule_key,s.reference,s.title,s.status,
+  SELECT company.id,s.module_key,s.submodule_key,s.reference,s.title,s.status,
          jsonb_build_object('note','Preloaded synthetic evaluation example'),u.id
     FROM starter s JOIN public.users u ON lower(u.email)=lower(s.creator_email)
+    CROSS JOIN public.companies company
+   WHERE company.slug='kumul-trade-demo' AND company.is_demo=TRUE AND company.is_active=TRUE
   ON CONFLICT(company_id,reference) DO NOTHING
   RETURNING id,company_id,created_by,status
 )
