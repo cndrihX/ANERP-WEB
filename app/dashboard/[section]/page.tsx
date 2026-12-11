@@ -19,6 +19,9 @@ export default async function DashboardSectionPage({ params }: { params: Promise
   const allowed = getDemoModuleAccess(roleCode);
   if (!allowed.includes(section)) redirect("/dashboard/access?restricted=1");
 
+  const actionSubmodule = section === "hr" && roleCode === "employee_self_service"
+    ? "leave"
+    : ({ finance: "overview", payroll: "runs", sales: "orders", procurement: "orders", hr: "people", inventory: "products" } as Record<string, string>)[section] || "overview";
   const data = await getDemoModuleData(session.user.companyId, section, roleCode);
   return (
     <DashboardShell
@@ -26,7 +29,7 @@ export default async function DashboardSectionPage({ params }: { params: Promise
       userName={session.user.name || session.user.email || "Demo user"}
       roleCode={roleCode}
     >
-      <DemoModuleView data={data} roleCode={roleCode} sensitiveFieldsVisible={canViewDemoSectionSensitiveData(roleCode, section)} moduleKey={section} submoduleKey={({ finance: "overview", payroll: "runs", sales: "orders", procurement: "orders", hr: "people", inventory: "products" } as Record<string, string>)[section] || "overview"} readOnly={isDemoReadOnlyRole(roleCode)} />
+      <DemoModuleView data={data} roleCode={roleCode} sensitiveFieldsVisible={canViewDemoSectionSensitiveData(roleCode, section)} moduleKey={section} submoduleKey={actionSubmodule} readOnly={isDemoReadOnlyRole(roleCode)} />
     </DashboardShell>
   );
 }
