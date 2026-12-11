@@ -22,10 +22,17 @@ These behaviors require the Laravel/PostgreSQL appliance runtime and cannot be c
 - Every submodule's independent CRUD Read/Create/Update/Delete checks, including route-level authorization and branch scope.
 - Approval staging, encrypted attachment replay, approver policy changes, self-approval prevention, MFA evidence, native workflow handoff, and failure/compensation behavior.
 - Audit capture of actual reads and mutations, before/after snapshots, role-at-time metadata, redaction, immutability and cross-tenant isolation.
-- Actual in-app notifications, SMTP and SMS gateway acceptance, provider message logs and device/mailbox delivery. OVA records per-channel accepted/failed/skipped attempts; automatic retry scheduling and provider delivery callbacks are not currently implemented.
+- Actual in-app notifications, SMTP and SMS gateway acceptance, provider message logs and device/mailbox delivery. The OVA source includes per-channel accepted/failed/skipped attempt records, bounded retry/backoff handling and provider delivery callback reconciliation. These code paths still require live SMTP/SMS credentials, provider-specific callback configuration and delivery acceptance tests; none run from this Web demo.
 - PostgreSQL backup creation, archive verification, restore, safety snapshot, repair, retention and the 00:00/00:20 scheduler execution.
 - Hostname, static IP, DNS, gateway, timezone and NTP application/rollback on an isolated VM.
 - Employee offboarding archive completeness, integrity verification, retention and recovery procedure.
 - OVA login provisioning, password recovery through the selected company's SMTP profile, and multiple-company membership edge cases.
 
 The Web branch is therefore a UI and permission-visibility test layer. A passing Web build does not establish that the OVA backend, Docker image, or ESXi appliance is release-ready.
+
+
+## OVA implementation and verification boundary
+
+The Web navigation, submodule descriptions and baseline role visibility are derived from the OVA `CompanyModuleCatalog` and `CompanyPermissionMap`. The Company Admin CRUD table lists all 52 catalogue scopes, including finance journal/bill/invoice workspaces that share the OVA Finance landing route. It shows conservative default rights inferred from the built-in role grants; company-customised roles remain authoritative only in each customer's OVA database.
+
+The Web workspace uses synthetic data and intentionally has no Create, Update, Delete, approval, restore, network configuration, email/SMS, scheduler, or licensing execution capability. A visible permission row is an explanation of baseline OVA behaviour, not a remote entitlement check and not evidence that a live appliance operation has succeeded.
