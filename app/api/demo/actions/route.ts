@@ -45,16 +45,16 @@ export async function GET(request: NextRequest) {
 
   const result = await query<{
     id: string; reference: string; title: string; status: string;
-    module_key: string; submodule_key: string; created_by_name: string; updated_at: string;
+    module_key: string; submodule_key: string; created_by_name: string; is_creator: boolean; updated_at: string;
   }>(
     `SELECT r.id::text,r.reference,r.title,r.status,r.module_key,r.submodule_key,
-            u.name AS created_by_name,r.updated_at::text
+            u.name AS created_by_name,r.created_by=$3 AS is_creator,r.updated_at::text
        FROM public.demo_action_records r
        JOIN public.companies c ON c.id=r.company_id AND c.slug='kumul-trade-demo' AND c.is_demo=TRUE
        JOIN public.users u ON u.id=r.created_by
       WHERE r.company_id=$1 AND r.module_key=$2
       ORDER BY r.updated_at DESC,r.id DESC LIMIT 60`,
-    [scope.companyId, moduleKey],
+    [scope.companyId, moduleKey, scope.actorId],
   );
   return NextResponse.json({ records: result.rows }, { headers: { "Cache-Control": "no-store" } });
 }
