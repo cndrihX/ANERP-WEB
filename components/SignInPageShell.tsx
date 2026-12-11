@@ -28,8 +28,8 @@ const copy:Record<SignInAudience,{eyebrow:string;title:string;subtitle:string;de
 };
 
 const evaluationAccounts = [
- { role: "Test Company Administrator · read only", email: "demo.admin@anerp.test" },
- { role: "Employee · leave request", email: "demo.employee@anerp.test" },
+ { role: "Test Company Administrator · read only", email: "evaluation.admin@anerp.test" },
+ { role: "Employee Self-Service · leave request", email: "employee.selfservice@anerp.test" },
  { role: "Finance HOD", email: "finance.hod@anerp.test" },
  { role: "Finance Manager · General Ledger", email: "finance.manager.gl@anerp.test" },
  { role: "Finance Manager · Accounts Payable", email: "finance.manager.ap@anerp.test" },
