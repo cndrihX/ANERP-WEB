@@ -24,7 +24,7 @@ export default async function DemoAccessPage({ searchParams }: { searchParams: P
   const navigation = getDemoNavigation(roleCode);
   const canViewSensitive = canViewSensitiveDemoData(roleCode);
   const readOnly = isDemoReadOnlyRole(roleCode);
-  const allowedActions = ["finance","payroll","sales","procurement","hr","inventory"].flatMap((module) => getDemoAllowedActions(roleCode,module));
+  const allowedActions = Array.from(new Set(["finance","payroll","sales","procurement","hr","inventory"].flatMap((module) => getDemoAllowedActions(roleCode,module)).concat(getDemoAllowedActions(roleCode,"hr","leave"))));
   const accessible = new Set(navigation.flatMap((module) => module.visibleSubmodules.map((submodule) => submodule.href)));
 
   return (
