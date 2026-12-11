@@ -19,6 +19,7 @@ export default async function DashboardPage() {
   if (!session?.user?.companyId) redirect("/signin");
   const roleCode = session.user.roleCode || "viewer";
   const canViewSensitive = canViewSensitiveDemoData(roleCode);
+  const readOnlyAdmin = session.user.readOnly;
   const data = await getDashboardData(session.user.companyId, roleCode);
   const { metrics } = data;
   const shortDate = new Intl.DateTimeFormat("en-PG", { dateStyle: "medium" }).format(new Date());
@@ -46,11 +47,11 @@ export default async function DashboardPage() {
         <div className="flex items-center gap-2.5">
           <span className="grid h-7 w-7 place-items-center rounded-lg bg-blue-100 text-blue-700"><LockKeyhole className="h-4 w-4" /></span>
           <div>
-            <div className="text-xs font-semibold text-blue-900">Read-only demonstration workspace</div>
+            <div className="text-xs font-semibold text-blue-900">{readOnlyAdmin ? "Read-only test company administration" : "Role-based evaluation workspace"}</div>
             <div className="mt-0.5 text-[10px] text-blue-700">
               {canViewSensitive
-                ? "All demo modules and their synthetic summary fields are available. No live company data or write operations are exposed."
-                : "Only the OVA-aligned modules and submodules assigned to this demo role are available. Sensitive fields are filtered by each module permission."}
+                ? "All test-company modules and synthetic summary fields are available for review. Workflow actions are disabled for this administrator account."
+                : "Only the OVA-aligned modules and submodules assigned to this test role are available. The workflow sandbox enables actions only where this role has permission; customer OVA records remain untouched."}
             </div>
           </div>
         </div>
@@ -91,7 +92,7 @@ export default async function DashboardPage() {
           <div className="rounded-2xl border border-blue-100 bg-blue-50/70 p-5 sm:p-6">
             <div className="flex items-center gap-2 text-blue-900"><LockKeyhole className="h-4 w-4" /><h2 className="text-sm font-semibold">Sensitive details are hidden</h2></div>
             <p className="mt-3 text-xs leading-6 text-blue-800">You can browse Sales, Inventory, Procurement, Finance, People & Payroll, Customers, Suppliers, Warehouses and Reports. Monetary totals, unit costs, stock valuation, payroll amounts and employee names are not returned to this employee view.</p>
-            <p className="mt-3 text-[11px] leading-5 text-blue-700">This is a read-only demonstration role. Live ERP permissions and employee access remain controlled separately by the Laravel application.</p>
+            <p className="mt-3 text-[11px] leading-5 text-blue-700">This is an evaluation-only role. Available actions are restricted to the isolated test workflow ledger; live ERP permissions and employee access remain controlled separately by the Laravel application.</p>
             <Link href="/dashboard/access" className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-blue-700 hover:text-blue-900">View module access <ArrowUpRight className="h-3 w-3" /></Link>
           </div>
         </section>

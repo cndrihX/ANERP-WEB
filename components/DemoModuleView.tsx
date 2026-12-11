@@ -1,7 +1,9 @@
 import { LockKeyhole, ShieldCheck } from "lucide-react";
 import type { DemoModuleData, DemoModuleTable } from "@/lib/dashboard-data";
 import { formatDemoCell } from "@/lib/format";
-import { canViewSensitiveDemoData } from "@/lib/access-control";
+import { DemoActionPanel } from "@/components/DemoActionPanel";
+import { getDemoAllowedActions } from "@/lib/access-control";
+
 
 function StatusPill({ value }: { value: string }) {
   const normalized = value.toLowerCase();
@@ -52,8 +54,18 @@ function DataTable({ table }: { table: DemoModuleTable }) {
   );
 }
 
-export function DemoModuleView({ data, roleCode }: { data: DemoModuleData; roleCode: string }) {
-  const canViewSensitive = canViewSensitiveDemoData(roleCode);
+const TABLES_BY_OVA_SUBMODULE: Record<string, string[]> = {
+  "inventory/products": ["Stock by product and location"],
+  "inventory/movements": ["Recent stock movements"],
+  "procurement/orders": ["Purchase orders"],
+  "sales/orders": ["Sales orders"],
+  "hr/people": ["Employee directory"],
+  "payroll/runs": ["Payroll run register"],
+};
+
+export function DemoModuleView({ data, roleCode, submodulePath, sensitiveFieldsVisible, moduleKey, submoduleKey, readOnly }: { data: DemoModuleData; roleCode: string; submodulePath?: string; sensitiveFieldsVisible: boolean; moduleKey: string; submoduleKey: string; readOnly: boolean }) {
+  const focusTitles = submodulePath ? TABLES_BY_OVA_SUBMODULE[submodulePath] : undefined;
+  const visibleTables = focusTitles ? data.tables.filter((table) => focusTitles.includes(table.title)) : data.tables;
   return (
     <div className="animate-float-in">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
@@ -62,14 +74,14 @@ export function DemoModuleView({ data, roleCode }: { data: DemoModuleData; roleC
           <h1 className="mt-2 text-2xl font-semibold tracking-tight text-slate-900 sm:text-[28px]">{data.title}</h1>
           <p className="mt-1 max-w-2xl text-sm text-slate-500">{data.description}</p>
         </div>
-        <span className="inline-flex items-center gap-2 rounded-full border border-blue-100 bg-blue-50 px-3 py-2 text-[10px] font-semibold text-blue-700"><LockKeyhole className="h-3.5 w-3.5" /> View only demo</span>
+        <span className="inline-flex items-center gap-2 rounded-full border border-blue-100 bg-blue-50 px-3 py-2 text-[10px] font-semibold text-blue-700"><LockKeyhole className="h-3.5 w-3.5" /> {readOnly ? "Read-only administrator" : "Role-based evaluation"}</span>
       </div>
 
       <div className="mb-6 flex flex-wrap items-center gap-2 rounded-xl border border-blue-100 bg-blue-50/70 px-4 py-3 text-xs text-blue-900">
         <ShieldCheck className="h-4 w-4 shrink-0 text-blue-600" />
         <span className="font-semibold">Synthetic test records</span>
-        <span className="text-blue-700">· This account cannot create, edit, approve or delete ERP records.</span>
-        {!canViewSensitive && <span className="font-semibold text-blue-800">Sensitive fields are hidden for this role.</span>}
+        <span className="text-blue-700">· {readOnly ? "This administrator account can review the test company but cannot change evaluation records." : "Available workflow actions depend on the permissions assigned to this staff role."}</span>
+        {!sensitiveFieldsVisible && <span className="font-semibold text-blue-800">Sensitive fields are hidden for this role.</span>}
       </div>
 
       <section className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -83,9 +95,10 @@ export function DemoModuleView({ data, roleCode }: { data: DemoModuleData; roleC
       </section>
 
       <div className="space-y-5">
-        {data.tables.map((table) => <DataTable key={table.title} table={table} />)}
+        {visibleTables.map((table) => <DataTable key={table.title} table={table} />)}
       </div>
-      <div className="mt-6 text-[10px] text-slate-400">Demo workspace data is stored separately from the ANERP production ERP database.</div>
+      <DemoActionPanel moduleKey={moduleKey} submoduleKey={submoduleKey} allowedActions={getDemoAllowedActions(roleCode, moduleKey, submoduleKey)} readOnly={readOnly} />
+      <div className="mt-6 text-[10px] text-slate-400">Demo workspace data and evaluation workflow actions are stored separately from the ANERP production ERP database.</div>
     </div>
   );
 }

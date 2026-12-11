@@ -1,0 +1,297 @@
+{
+  "sourceRepository": "cndrihX/ANERP",
+  "sourcePath": "app/Support/CompanyModuleCatalog.php",
+  "sourceCommit": "fb2f4c2ada0d142d22b884fd37b6b9d9b072348d",
+  "policy": "Mirror the OVA's business modules and exact submodule names. Finance journals, supplier bills and customer invoices are shared-workspace panels in the OVA; approvals and notifications are Web-only synthetic helper views.",
+  "modules": [
+    {
+      "key": "company",
+      "name": "Company Administration",
+      "submodules": [
+        {
+          "key": "users",
+          "view": "crud.company.users.read"
+        },
+        {
+          "key": "roles",
+          "view": "crud.company.roles.read"
+        },
+        {
+          "key": "system-settings",
+          "view": "crud.company.system-settings.read"
+        },
+        {
+          "key": "approval-policies",
+          "view": "crud.company.approval-policies.read"
+        }
+      ]
+    },
+    {
+      "key": "inventory",
+      "name": "Inventory & Warehousing",
+      "submodules": [
+        {
+          "key": "products",
+          "view": "inventory.products.view"
+        },
+        {
+          "key": "warehouses",
+          "view": "inventory.warehouses.view"
+        },
+        {
+          "key": "movements",
+          "view": "inventory.movements.view"
+        },
+        {
+          "key": "counts",
+          "view": "inventory.counts.view"
+        },
+        {
+          "key": "replenishment",
+          "view": "inventory.replenishment.view"
+        },
+        {
+          "key": "bins",
+          "view": "inventory.bins.view"
+        },
+        {
+          "key": "transfers",
+          "view": "inventory.transfers.view"
+        }
+      ]
+    },
+    {
+      "key": "procurement",
+      "name": "Procurement & Suppliers",
+      "submodules": [
+        {
+          "key": "suppliers",
+          "view": "procurement.suppliers.view"
+        },
+        {
+          "key": "orders",
+          "view": "procurement.orders.view"
+        },
+        {
+          "key": "matching",
+          "view": "procurement.matching.view"
+        },
+        {
+          "key": "imports",
+          "view": "procurement.imports.view"
+        },
+        {
+          "key": "returns",
+          "view": "procurement.returns.view"
+        }
+      ]
+    },
+    {
+      "key": "finance",
+      "name": "Finance & Accounting",
+      "submodules": [
+        {
+          "key": "overview",
+          "view": "finance.overview.view"
+        },
+        {
+          "key": "journals",
+          "view": "finance.journals.view",
+          "workspace": true
+        },
+        {
+          "key": "bills",
+          "view": "finance.bills.view",
+          "workspace": true
+        },
+        {
+          "key": "invoices",
+          "view": "finance.invoices.view",
+          "workspace": true
+        },
+        {
+          "key": "payments",
+          "view": "finance.payments.view"
+        },
+        {
+          "key": "receipts",
+          "view": "finance.receipts.view"
+        },
+        {
+          "key": "statements",
+          "view": "finance.statements.view"
+        },
+        {
+          "key": "credit-notes",
+          "view": "finance.credit-notes.view"
+        },
+        {
+          "key": "supplier-credit-notes",
+          "view": "finance.supplier-credit-notes.view"
+        },
+        {
+          "key": "banking",
+          "view": "finance.banking.view"
+        },
+        {
+          "key": "fx",
+          "view": "finance.fx.view"
+        },
+        {
+          "key": "gst-summary",
+          "view": "finance.gst-summary.view"
+        },
+        {
+          "key": "gst-returns",
+          "view": "finance.gst-returns.view"
+        },
+        {
+          "key": "gst-withholding",
+          "view": "finance.gst-withholding.view"
+        },
+        {
+          "key": "section-65a",
+          "view": "finance.section-65a.view"
+        }
+      ]
+    },
+    {
+      "key": "sales",
+      "name": "Sales & Point of Sale",
+      "submodules": [
+        {
+          "key": "orders",
+          "view": "sales.orders.view"
+        },
+        {
+          "key": "pricing",
+          "view": "sales.pricing.view"
+        },
+        {
+          "key": "pos",
+          "view": "sales.pos.view"
+        },
+        {
+          "key": "returns",
+          "view": "sales.returns.view"
+        },
+        {
+          "key": "delivery",
+          "view": "sales.delivery.view"
+        }
+      ]
+    },
+    {
+      "key": "hr",
+      "name": "Human Resources",
+      "submodules": [
+        {
+          "key": "people",
+          "view": "hr.people.view"
+        },
+        {
+          "key": "leave",
+          "view": "hr.leave.view"
+        },
+        {
+          "key": "attendance",
+          "view": "hr.attendance.view"
+        }
+      ]
+    },
+    {
+      "key": "payroll",
+      "name": "Payroll",
+      "submodules": [
+        {
+          "key": "runs",
+          "view": "payroll.runs.view"
+        },
+        {
+          "key": "payslips",
+          "view": "payroll.payslips.view"
+        }
+      ]
+    },
+    {
+      "key": "reports",
+      "name": "Reporting & Analytics",
+      "submodules": [
+        {
+          "key": "overview",
+          "view": "reports.overview.view"
+        }
+      ]
+    },
+    {
+      "key": "audit",
+      "name": "Audit & Investigations",
+      "submodules": [
+        {
+          "key": "finance",
+          "view": "audit.view.finance"
+        },
+        {
+          "key": "hr",
+          "view": "audit.view.hr"
+        },
+        {
+          "key": "payroll",
+          "view": "audit.view.payroll"
+        },
+        {
+          "key": "sales",
+          "view": "audit.view.sales"
+        },
+        {
+          "key": "inventory",
+          "view": "audit.view.inventory"
+        },
+        {
+          "key": "procurement",
+          "view": "audit.view.procurement"
+        },
+        {
+          "key": "users",
+          "view": "audit.view.users"
+        },
+        {
+          "key": "system",
+          "view": "audit.view.system"
+        },
+        {
+          "key": "reports",
+          "view": "audit.view.reports"
+        }
+      ]
+    },
+    {
+      "key": "integrations",
+      "name": "Integrations",
+      "submodules": [
+        {
+          "key": "eftpos",
+          "view": "integrations.eftpos.view"
+        }
+      ]
+    }
+  ],
+  "webOnlyHelpers": [
+    {
+      "key": "approvals",
+      "submodule": "inbox"
+    },
+    {
+      "key": "notifications",
+      "submodule": "inbox"
+    },
+    {
+      "key": "company",
+      "submodule": "system-operations"
+    },
+    {
+      "key": "company",
+      "submodule": "audit"
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 name: ANERP Web Platform
 on:
   pull_request:
-    paths: ["app/**","components/**","lib/**","sql/**","auth.ts","types/**","*.json","*.ts","*.mjs","postcss.config.mjs","public/**",".github/workflows/web-platform.yml"]
+    paths: ["app/**","components/**","lib/**","scripts/**","sql/**","auth.ts","types/**","*.json","*.ts","*.mjs","postcss.config.mjs","public/**",".github/workflows/web-platform.yml"]
   push:
     branches: [main, features/ova-readonly-parity]
     paths: ["app/**","components/**","lib/**","sql/**","auth.ts","types/**","*.json","*.ts","*.mjs","postcss.config.mjs","public/**",".github/workflows/web-platform.yml"]
@@ -16,6 +16,7 @@ jobs:
         with:
           node-version: 22
       - run: npm install --no-audit --no-fund
+      - run: npm run check:ova-parity
       - run: npm run typecheck
       - run: npm run build
         env:

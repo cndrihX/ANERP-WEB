@@ -1,6 +1,7 @@
 import { query } from "@/lib/db";
 import { canViewDemoSectionSensitiveData, canViewSensitiveDemoData, hasDemoPermission, type DemoDataKey } from "@/lib/access-control";
 import { formatCurrency } from "@/lib/format";
+import { OVA_DEMO_FIXTURES } from "@/lib/ova-demo-fixtures";
 
 export type PublicOverview = {
   companyName: string;
@@ -46,6 +47,29 @@ function dateText(value: string | Date | null | undefined) {
 function money(value: string | number | null | undefined) {
   return formatCurrency(number(value));
 }
+
+function getOvaDemoFixture(key: string, canViewSensitive: boolean): DemoModuleData | null {
+  const fixture = OVA_DEMO_FIXTURES[key];
+  if (!fixture) return null;
+  return {
+    title: fixture.title,
+    description: fixture.description,
+    stats: fixture.stats.filter((stat) => canViewSensitive || !stat.sensitive)
+      .map(({ sensitive: _sensitive, ...stat }) => stat),
+    tables: fixture.tables.map((table) => {
+      const columns = table.columns.filter((item) => canViewSensitive || !item.sensitive)
+        .map(({ sensitive: _sensitive, ...item }) => item);
+      const keys = columns.map((item) => item.key);
+      return {
+        title: table.title,
+        description: table.description,
+        columns,
+        rows: table.rows.map((row) => Object.fromEntries(keys.map((key) => [key, row[key] ?? null])) as ModuleRow),
+      };
+    }),
+  };
+}
+
 
 export async function getPublicOverview(): Promise<PublicOverview> {
   const slug = process.env.DEMO_COMPANY_SLUG || "kumul-trade-demo";
@@ -285,6 +309,12 @@ export async function getDemoModuleData(companyId: string, section: DemoDataKey,
   if (!company.rows[0]) throw new Error("Demo tenant not found.");
   const companyName = company.rows[0].name;
 
+  // Fixtures are synthetic and read-only; sensitive columns are filtered server-side.
+  if (submoduleKey) {
+    const fixture = getOvaDemoFixture(`${section}.${submoduleKey}`, canViewSensitive);
+    if (fixture) return fixture;
+  }
+
   switch (section) {
     case "company": {
       const [members, events] = await Promise.all([
@@ -297,54 +327,87 @@ export async function getDemoModuleData(companyId: string, section: DemoDataKey,
                       FROM activity_events a
                      WHERE a.company_id=$1 ORDER BY a.occurred_at DESC LIMIT 15`, [companyId]),
       ]);
+      if (submoduleKey === "users") {
+        const rows = await query<any>(`SELECT cu.user_id::text AS reference,u.name AS member,cu.role_code,
+                                                COALESCE(b.name,'Company-wide') AS branch,
+                                                CASE WHEN cu.is_active THEN 'Active' ELSE 'Inactive' END AS status,
+                                                COALESCE(to_char(cu.access_expires_at::date,'YYYY-MM-DD'),'No expiry') AS access_expiry
+                                           FROM company_user cu
+                                           JOIN users u ON u.id=cu.user_id
+                                           LEFT JOIN branches b ON b.id=cu.branch_id AND b.company_id=cu.company_id
+                                          WHERE cu.company_id=$1
+                                          ORDER BY u.name LIMIT 100`, [companyId]);
+        return {
+          title: "Users & memberships",
+          description: "Synthetic company membership records with role, branch scope and access-expiry status. Passwords, authentication secrets and personal contact fields are never shown.",
+          stats: [
+            { label: "Membership records", value: String(rows.rows.length), hint: "Company-scoped demo accounts" },
+            { label: "Active memberships", value: String(rows.rows.filter((row: any) => row.status === "Active").length), hint: "Current synthetic access" },
+            { label: "Recent admin events", value: String(events.rows.length), hint: "Recent demo administration events" },
+          ],
+          tables: [{
+            title: "Company user memberships",
+            description: "Read-only account and branch assignment reference. Role changes are performed only in the customer OVA.",
+            columns: [
+              { key: "reference", label: "User ref", emphasis: true },
+              { key: "member", label: "Member" },
+              { key: "role_code", label: "Company role" },
+              { key: "branch", label: "Operating location" },
+              { key: "access_expiry", label: "Access expiry" },
+              { key: "status", label: "Status" },
+            ],
+            rows: rows.rows,
+          }],
+        };
+      }
       if (submoduleKey === "roles") {
         const owner = roleCode === "owner" || roleCode === "admin";
         const permitted = (codes: string[]) => owner || codes.some((code) => hasDemoPermission(roleCode, code));
         // Mirrors CompanyModuleCatalog::all() and its conservative legacy-to-CRUD
         // default mapping. The web demo never applies these rights to a live OVA.
         const scopes = [
-          { module: "Company", submodule: "Users & memberships", read: ["users.manage"], create: ["users.manage"], update: ["users.manage"], audit: false },
-          { module: "Company", submodule: "Roles & CRUD permissions", read: ["roles.manage"], create: ["roles.manage"], update: ["roles.manage"], audit: false },
-          { module: "Company", submodule: "System & appliance settings", read: ["company.settings.manage"], create: [], update: ["company.settings.manage"], audit: false },
-          { module: "Company", submodule: "Approval workflows", read: ["approval.policies.manage"], create: ["approval.policies.manage"], update: ["approval.policies.manage"], audit: false },
-          { module: "Inventory", submodule: "Products & catalogue", read: ["inventory.view"], create: ["inventory.manage"], update: ["inventory.manage"], audit: false },
-          { module: "Inventory", submodule: "Warehouses", read: ["warehouse.view", "inventory.view"], create: ["warehouse.manage"], update: ["warehouse.manage", "warehouse.receive", "warehouse.dispatch"], audit: false },
-          { module: "Inventory", submodule: "Stock movements", read: ["inventory.view"], create: ["inventory.manage"], update: ["inventory.manage", "inventory.receive", "inventory.transfer"], audit: false },
-          { module: "Inventory", submodule: "Stock counts & adjustments", read: ["inventory.view"], create: [], update: ["inventory.adjust.approve"], audit: false },
-          { module: "Inventory", submodule: "Replenishment", read: ["inventory.view"], create: ["inventory.replenishment.manage"], update: ["inventory.replenishment.manage"], audit: false },
-          { module: "Inventory", submodule: "Warehouse bins & quarantine", read: ["warehouse.view", "inventory.view"], create: ["warehouse.manage"], update: ["warehouse.manage", "warehouse.receive", "warehouse.dispatch", "inventory.adjust.approve"], audit: false },
-          { module: "Inventory", submodule: "Transfer reconciliation", read: ["inventory.view"], create: [], update: ["inventory.transfer"], audit: false },
-          { module: "Procurement", submodule: "Suppliers", read: ["procurement.view"], create: ["procurement.create"], update: [], audit: false },
-          { module: "Procurement", submodule: "Purchase orders", read: ["procurement.view"], create: ["procurement.create", "procurement.submit"], update: ["procurement.approve", "procurement.receive"], audit: false },
-          { module: "Procurement", submodule: "Supplier invoice matching", read: ["procurement.view"], create: [], update: ["procurement.invoice.approve"], audit: false },
-          { module: "Procurement", submodule: "Import assessments", read: ["procurement.view"], create: ["procurement.create"], update: [], audit: false },
-          { module: "Procurement", submodule: "Supplier stock returns", read: ["procurement.view"], create: ["procurement.create"], update: ["procurement.receive"], audit: false },
-          { module: "Finance", submodule: "Finance overview", read: ["finance.view"], create: ["finance.create"], update: [], audit: false },
-          { module: "Finance", submodule: "General ledger journals", read: ["finance.view"], create: ["finance.create"], update: ["finance.post"], audit: false },
-          { module: "Finance", submodule: "Supplier bills", read: ["finance.view"], create: ["finance.create"], update: ["finance.post"], audit: false },
-          { module: "Finance", submodule: "Customer invoices", read: ["finance.view"], create: ["finance.create"], update: ["finance.post"], audit: false },
-          { module: "Finance", submodule: "Supplier payments", read: ["finance.view"], create: ["finance.create"], update: ["finance.post"], audit: false },
-          { module: "Finance", submodule: "Customer receipts", read: ["finance.view"], create: ["finance.create"], update: ["finance.post"], audit: false },
-          { module: "Finance", submodule: "Customer statements & reminders", read: ["finance.view"], create: ["finance.create"], update: [], audit: false },
-          { module: "Finance", submodule: "Credit, debit notes & refunds", read: ["finance.view"], create: ["finance.create"], update: ["finance.post"], audit: false },
-          { module: "Finance", submodule: "Supplier credit notes", read: ["finance.view"], create: ["finance.create"], update: ["finance.post"], audit: false },
-          { module: "Finance", submodule: "Banking & reconciliation", read: ["finance.view"], create: [], update: ["finance.reconcile"], audit: false },
-          { module: "Finance", submodule: "Foreign exchange rates", read: ["finance.view"], create: ["finance.fx.manage"], update: ["finance.fx.manage", "finance.fx.approve"], audit: false },
-          { module: "Finance", submodule: "GST summary", read: ["finance.view"], create: [], update: [], audit: false },
-          { module: "Finance", submodule: "GST returns", read: ["finance.view"], create: ["finance.create"], update: ["finance.post"], audit: false },
-          { module: "Finance", submodule: "GST withholding certificates", read: ["finance.view"], create: ["finance.create"], update: ["finance.post"], audit: false },
-          { module: "Finance", submodule: "Section 65A withholding", read: ["finance.view"], create: ["finance.create"], update: ["finance.post"], audit: false },
-          { module: "Sales", submodule: "Sales orders", read: ["sales.view"], create: ["sales.create"], update: ["sales.approve", "sales.fulfill"], audit: false },
-          { module: "Sales", submodule: "Customer price lists", read: ["sales.view"], create: ["sales.pricing.manage"], update: ["sales.pricing.manage", "sales.price.override"], audit: false },
-          { module: "Sales", submodule: "Point of Sale", read: ["sales.view"], create: ["sales.create"], update: ["sales.approve"], audit: false },
-          { module: "Sales", submodule: "Customer sales returns", read: ["sales.view"], create: ["sales.create"], update: ["sales.approve"], audit: false },
-          { module: "Sales", submodule: "Delivery runs", read: ["sales.view"], create: [], update: ["sales.fulfill"], audit: false },
-          { module: "Human Resources", submodule: "Employee records", read: ["hr.view"], create: ["hr.manage"], update: ["hr.manage"], audit: false },
-          { module: "Human Resources", submodule: "Leave management", read: ["hr.view"], create: ["hr.leave.submit"], update: ["hr.leave.approve"], audit: false },
-          { module: "Human Resources", submodule: "Attendance", read: ["hr.view"], create: ["hr.manage"], update: ["hr.manage"], audit: false },
-          { module: "Payroll", submodule: "Payroll runs", read: ["payroll.view"], create: ["payroll.create"], update: ["payroll.approve"], audit: false },
-          { module: "Payroll", submodule: "Payslips", read: ["payroll.view"], create: [], update: [], audit: false },
-          { module: "Reporting", submodule: "Reports", read: ["reports.view"], create: [], update: [], audit: false },
+          { module: "Company", submodule: "Users & memberships", read: ["crud.company.users.read"], create: ["users.manage"], update: ["users.manage"], audit: false },
+          { module: "Company", submodule: "Roles & CRUD permissions", read: ["crud.company.roles.read"], create: ["roles.manage"], update: ["roles.manage"], audit: false },
+          { module: "Company", submodule: "System & appliance settings", read: ["crud.company.system-settings.read"], create: [], update: ["company.settings.manage"], audit: false },
+          { module: "Company", submodule: "Approval workflows", read: ["crud.company.approval-policies.read"], create: ["approval.policies.manage"], update: ["approval.policies.manage"], audit: false },
+          { module: "Inventory", submodule: "Products & catalogue", read: ["inventory.products.view"], create: ["inventory.manage"], update: ["inventory.manage"], audit: false },
+          { module: "Inventory", submodule: "Warehouses", read: ["inventory.warehouses.view"], create: ["warehouse.manage"], update: ["warehouse.manage", "warehouse.receive", "warehouse.dispatch"], audit: false },
+          { module: "Inventory", submodule: "Stock movements", read: ["inventory.movements.view"], create: ["inventory.manage"], update: ["inventory.manage", "inventory.receive", "inventory.transfer"], audit: false },
+          { module: "Inventory", submodule: "Stock counts & adjustments", read: ["inventory.counts.view"], create: [], update: ["inventory.adjust.approve"], audit: false },
+          { module: "Inventory", submodule: "Replenishment", read: ["inventory.replenishment.view"], create: ["inventory.replenishment.manage"], update: ["inventory.replenishment.manage"], audit: false },
+          { module: "Inventory", submodule: "Warehouse bins & quarantine", read: ["inventory.bins.view"], create: ["warehouse.manage"], update: ["warehouse.manage", "warehouse.receive", "warehouse.dispatch", "inventory.adjust.approve"], audit: false },
+          { module: "Inventory", submodule: "Transfer reconciliation", read: ["inventory.transfers.view"], create: [], update: ["inventory.transfer"], audit: false },
+          { module: "Procurement", submodule: "Suppliers", read: ["procurement.suppliers.view"], create: ["procurement.create"], update: [], audit: false },
+          { module: "Procurement", submodule: "Purchase orders", read: ["procurement.orders.view"], create: ["procurement.create", "procurement.submit"], update: ["procurement.approve", "procurement.receive"], audit: false },
+          { module: "Procurement", submodule: "Supplier invoice matching", read: ["procurement.matching.view"], create: [], update: ["procurement.invoice.approve"], audit: false },
+          { module: "Procurement", submodule: "Import assessments", read: ["procurement.imports.view"], create: ["procurement.create"], update: [], audit: false },
+          { module: "Procurement", submodule: "Supplier stock returns", read: ["procurement.returns.view"], create: ["procurement.create"], update: ["procurement.receive"], audit: false },
+          { module: "Finance", submodule: "Finance overview", read: ["finance.overview.view"], create: ["finance.create"], update: [], audit: false },
+          { module: "Finance", submodule: "General ledger journals", read: ["finance.journals.view"], create: ["finance.create"], update: ["finance.post"], audit: false },
+          { module: "Finance", submodule: "Supplier bills", read: ["finance.bills.view"], create: ["finance.create"], update: ["finance.post"], audit: false },
+          { module: "Finance", submodule: "Customer invoices", read: ["finance.invoices.view"], create: ["finance.create"], update: ["finance.post"], audit: false },
+          { module: "Finance", submodule: "Supplier payments", read: ["finance.payments.view"], create: ["finance.create"], update: ["finance.post"], audit: false },
+          { module: "Finance", submodule: "Customer receipts", read: ["finance.receipts.view"], create: ["finance.create"], update: ["finance.post"], audit: false },
+          { module: "Finance", submodule: "Customer statements & reminders", read: ["finance.statements.view"], create: ["finance.create"], update: [], audit: false },
+          { module: "Finance", submodule: "Credit, debit notes & refunds", read: ["finance.credit-notes.view"], create: ["finance.create"], update: ["finance.post"], audit: false },
+          { module: "Finance", submodule: "Supplier credit notes", read: ["finance.supplier-credit-notes.view"], create: ["finance.create"], update: ["finance.post"], audit: false },
+          { module: "Finance", submodule: "Banking & reconciliation", read: ["finance.banking.view"], create: [], update: ["finance.reconcile"], audit: false },
+          { module: "Finance", submodule: "Foreign exchange rates", read: ["finance.fx.view"], create: ["finance.fx.manage"], update: ["finance.fx.manage", "finance.fx.approve"], audit: false },
+          { module: "Finance", submodule: "GST summary", read: ["finance.gst-summary.view"], create: [], update: [], audit: false },
+          { module: "Finance", submodule: "GST returns", read: ["finance.gst-returns.view"], create: ["finance.create"], update: ["finance.post"], audit: false },
+          { module: "Finance", submodule: "GST withholding certificates", read: ["finance.gst-withholding.view"], create: ["finance.create"], update: ["finance.post"], audit: false },
+          { module: "Finance", submodule: "Section 65A withholding", read: ["finance.section-65a.view"], create: ["finance.create"], update: ["finance.post"], audit: false },
+          { module: "Sales", submodule: "Sales orders", read: ["sales.orders.view"], create: ["sales.create"], update: ["sales.approve", "sales.fulfill"], audit: false },
+          { module: "Sales", submodule: "Customer price lists", read: ["sales.pricing.view"], create: ["sales.pricing.manage"], update: ["sales.pricing.manage", "sales.price.override"], audit: false },
+          { module: "Sales", submodule: "Point of Sale", read: ["sales.pos.view"], create: ["sales.create"], update: ["sales.approve"], audit: false },
+          { module: "Sales", submodule: "Customer sales returns", read: ["sales.returns.view"], create: ["sales.create"], update: ["sales.approve"], audit: false },
+          { module: "Sales", submodule: "Delivery runs", read: ["sales.delivery.view"], create: [], update: ["sales.fulfill"], audit: false },
+          { module: "Human Resources", submodule: "Employee records", read: ["hr.people.view"], create: ["hr.manage"], update: ["hr.manage"], audit: false },
+          { module: "Human Resources", submodule: "Leave management", read: ["hr.leave.view"], create: ["hr.leave.submit"], update: ["hr.leave.approve"], audit: false },
+          { module: "Human Resources", submodule: "Attendance", read: ["hr.attendance.view"], create: ["hr.manage"], update: ["hr.manage"], audit: false },
+          { module: "Payroll", submodule: "Payroll runs", read: ["payroll.runs.view"], create: ["payroll.create"], update: ["payroll.approve"], audit: false },
+          { module: "Payroll", submodule: "Payslips", read: ["payroll.payslips.view"], create: [], update: [], audit: false },
+          { module: "Reporting", submodule: "Reports", read: ["reports.overview.view"], create: [], update: [], audit: false },
           { module: "Audit", submodule: "Finance audit", read: ["audit.view.finance"], create: [], update: [], audit: true },
           { module: "Audit", submodule: "Human Resources audit", read: ["audit.view.hr"], create: [], update: [], audit: true },
           { module: "Audit", submodule: "Payroll audit", read: ["audit.view.payroll"], create: [], update: [], audit: true },
@@ -354,7 +417,7 @@ export async function getDemoModuleData(companyId: string, section: DemoDataKey,
           { module: "Audit", submodule: "User & membership audit", read: ["audit.view.users"], create: [], update: [], audit: true },
           { module: "Audit", submodule: "System & security audit", read: ["audit.view.system"], create: [], update: [], audit: true },
           { module: "Audit", submodule: "Reporting & export audit", read: ["audit.view.reports"], create: [], update: [], audit: true },
-          { module: "Integrations", submodule: "EFTPOS provider connections", read: ["company.settings.manage"], create: ["company.settings.manage"], update: ["company.settings.manage"], audit: false },
+          { module: "Integrations", submodule: "EFTPOS provider connections", read: ["integrations.eftpos.view"], create: ["company.settings.manage"], update: ["company.settings.manage"], audit: false },
         ];
         const crudRows = scopes.map((scope) => ({
           module: scope.module,
@@ -925,6 +988,9 @@ export async function getDemoModuleData(companyId: string, section: DemoDataKey,
           ] : [
             {key:"ref",label:"Bill",emphasis:true},{key:"counterparty",label:"Supplier"},{key:"date",label:"Date"},{key:"status",label:"Status"}
           ],rows:ap.rows},
+          ...["journals", "bills", "invoices"].flatMap((key) =>
+            getOvaDemoFixture(`finance.${key}`, canViewSensitive)?.tables ?? []
+          ),
         ],
       };
     }

@@ -8,7 +8,7 @@ const copy:Record<SignInAudience,{eyebrow:string;title:string;subtitle:string;de
   eyebrow:"Read-only product evaluation",
   title:"Explore the ANERP OVA experience.",
   subtitle:"Evaluation workspace sign-in",
-  description:"This online workspace is a guided preview using synthetic demonstration data. It is not a hosted or cloud ERP deployment and it cannot store or change customer operational records.",
+  description:"This online workspace is a guided evaluation using synthetic test-company data and role-scoped workflow actions. It is not a hosted production ERP and cannot change customer OVA records or ledgers.",
   icon:"demo",
  },
  portal:{
@@ -26,6 +26,31 @@ const copy:Record<SignInAudience,{eyebrow:string;title:string;subtitle:string;de
   icon:"platform",
  },
 };
+
+const evaluationAccounts = [
+ { role: "Test Company Administrator · read only", email: "evaluation.admin@anerp.test" },
+ { role: "Employee Self-Service · leave request", email: "employee.selfservice@anerp.test" },
+ { role: "Finance HOD", email: "finance.hod@anerp.test" },
+ { role: "Finance Manager · General Ledger", email: "finance.manager.gl@anerp.test" },
+ { role: "Finance Manager · Accounts Payable", email: "finance.manager.ap@anerp.test" },
+ { role: "Accountant", email: "finance.accountant@anerp.test" },
+ { role: "Payroll HOD", email: "payroll.hod@anerp.test" },
+ { role: "Payroll Manager", email: "payroll.manager@anerp.test" },
+ { role: "Payroll Staff", email: "payroll.staff@anerp.test" },
+ { role: "Payroll & Finance Liaison · selected Finance panels", email: "payroll.finance@anerp.test" },
+ { role: "Sales Regional Manager", email: "sales.rsm@anerp.test" },
+ { role: "Sales Manager", email: "sales.manager@anerp.test" },
+ { role: "Sales Staff", email: "sales.staff@anerp.test" },
+ { role: "Sales & Finance Liaison · selected Finance panels", email: "sales.finance@anerp.test" },
+ { role: "Procurement HOD", email: "procurement.hod@anerp.test" },
+ { role: "Procurement Manager", email: "procurement.manager@anerp.test" },
+ { role: "Purchasing Staff", email: "purchasing.staff@anerp.test" },
+ { role: "HR HOD", email: "hr.hod@anerp.test" },
+ { role: "HR Manager", email: "hr.manager@anerp.test" },
+ { role: "HR Staff", email: "hr.staff@anerp.test" },
+ { role: "Inventory Manager", email: "inventory.manager@anerp.test" },
+ { role: "Warehouse Staff", email: "warehouse.staff@anerp.test" },
+];
 
 export function SignInPageShell({audience,googleEnabled=false,linkedinEnabled=false,callbackUrl}:{audience:SignInAudience;googleEnabled?:boolean;linkedinEnabled?:boolean;callbackUrl?:string}){
  const c=copy[audience];
@@ -49,8 +74,24 @@ export function SignInPageShell({audience,googleEnabled=false,linkedinEnabled=fa
     <div className="mb-8 flex items-center gap-3 lg:hidden"><Image src="/anerplogo.svg" alt="ANERP" width={40} height={40} priority className="h-10 w-10 object-contain"/><div><div className="text-2xl font-bold tracking-tight text-slate-900">ANERP</div><p className="mt-0.5 text-xs text-slate-500">On-premises ERP · PNG</p></div></div>
     <div className="mb-7"><div className="text-xs font-semibold uppercase tracking-[.18em] text-blue-600">{c.eyebrow}</div><h2 className="mt-2 text-2xl font-semibold tracking-tight text-slate-900">{c.subtitle}</h2><p className="mt-2 text-sm leading-6 text-slate-500">{audience==="demo"?"Sign in with your issued evaluation account.":audience==="portal"?"Use the customer portal credentials created for your company.":"Use your restricted ANERP platform staff credentials."}</p></div>
     <SignInForm audience={audience} googleEnabled={googleEnabled} linkedinEnabled={linkedinEnabled} callbackUrl={callbackUrl}/>
-    {audience==="demo"&&<div className="mt-7 rounded-xl border border-blue-100 bg-blue-50/70 p-4"><p className="text-xs font-semibold text-slate-800">Evaluation access is invitation-only</p><p className="mt-2 text-xs leading-5 text-slate-600">Request a temporary account for your team. Approved users receive their own sign-in credentials and a time-limited, read-only view of the synthetic ANERP workspace.</p><Link href="/demo/request-access" className="mt-3 inline-flex text-xs font-semibold text-blue-700">Request evaluation access</Link></div>}
-    {audience==="portal"&&<div className="mt-7 rounded-xl border border-slate-200 bg-slate-50 p-4"><p className="text-xs leading-5 text-slate-600">Need an ANERP subscription? <Link href="/portal/request-license" className="font-semibold text-blue-700">Request a company licence</Link>. One subscription covers the whole company.</p><p className="mt-2 text-xs text-slate-500">Want to see the product before purchasing? <Link href="/demo/signin" className="font-semibold text-blue-700">Open the read-only evaluation</Link>.</p></div>}
+    {audience==="demo"&&<section className="mt-7 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+     <div className="border-b border-slate-100 bg-slate-50 px-4 py-3">
+      <p className="text-xs font-semibold text-slate-800">Evaluation test accounts</p>
+      <p className="mt-1 text-[11px] text-slate-500">Kumul Trade &amp; Logistics · synthetic test company · 3 branches</p>
+      <div className="mt-3 flex flex-wrap items-center gap-2 text-xs"><span className="font-medium text-slate-600">Shared password</span><code className="rounded-lg bg-white px-2.5 py-1.5 font-semibold text-blue-700">ANERP-Eval-2026!</code></div>
+     </div>
+     <div className="max-h-[420px] overflow-y-auto">
+      <table className="w-full text-left text-[11px]">
+       <thead className="sticky top-0 bg-white text-[9px] uppercase tracking-wider text-slate-400"><tr><th className="px-4 py-2.5 font-semibold">Role / access</th><th className="px-4 py-2.5 font-semibold">Login email</th></tr></thead>
+       <tbody className="divide-y divide-slate-100">
+        {evaluationAccounts.map((account)=><tr key={account.email}><td className="px-4 py-2.5 font-medium text-slate-700">{account.role}</td><td className="px-4 py-2.5 font-mono text-[10px] text-slate-500">{account.email}</td></tr>)}
+       </tbody>
+      </table>
+     </div>
+     <p className="border-t border-slate-100 px-4 py-3 text-[10px] leading-5 text-slate-500">The administrator account is read-only. Employee accounts can use only the synthetic workflow actions allowed by their assigned role. These public credentials are for evaluation only; do not reuse them for real accounts.</p>
+    </section>}
+    {audience==="demo"&&<div className="mt-7 rounded-xl border border-blue-100 bg-blue-50/70 p-4"><p className="text-xs font-semibold text-slate-800">Need a separate evaluation account?</p><p className="mt-2 text-xs leading-5 text-slate-600">The test accounts above are ready to use. Request a separate time-limited login for another team member or a different evaluation role.</p><Link href="/demo/request-access" className="mt-3 inline-flex text-xs font-semibold text-blue-700">Request evaluation access</Link></div>}
+    {audience==="portal"&&<div className="mt-7 rounded-xl border border-slate-200 bg-slate-50 p-4"><p className="text-xs leading-5 text-slate-600">Need an ANERP subscription? <Link href="/portal/request-license" className="font-semibold text-blue-700">Request a company licence</Link>. One subscription covers the whole company.</p><p className="mt-2 text-xs text-slate-500">Want to see the product before purchasing? <Link href="/demo/signin" className="font-semibold text-blue-700">Open the role-based evaluation</Link>.</p></div>}
     {audience==="platform"&&<p className="mt-7 text-center text-[10px] leading-5 text-slate-400">Platform access is not self-service. Contact the ANERP owner to be provisioned or receive delegated support permissions.</p>}
    </div>
   </section>

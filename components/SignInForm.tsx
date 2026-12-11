@@ -150,7 +150,7 @@ export function SignInForm({ googleEnabled, linkedinEnabled, audience, callbackU
         </label>
         <label className="block">
           <span className="mb-2 flex items-center justify-between text-sm font-medium text-slate-700">
-            Password <span className="text-xs font-normal text-slate-400">{audience === "demo" ? "Read-only evaluation" : audience === "portal" ? "Company account" : "Platform staff"}</span>
+            Password <span className="text-xs font-normal text-slate-400">{audience === "demo" ? "Role-based evaluation" : audience === "portal" ? "Company account" : "Platform staff"}</span>
           </span>
           <input value={password} onChange={(e) => setPassword(e.target.value)} type="password" required autoComplete="current-password"
             className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10" />
