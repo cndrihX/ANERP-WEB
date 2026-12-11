@@ -285,6 +285,42 @@ export const OVA_DEMO_FIXTURES: Record<string, OvaDemoFixture> = {
       ],
     }],
   },
+  "finance.bills": {
+    title: "Supplier bills",
+    description: "Read-only supplier invoice register and control totals within the shared OVA Finance workspace.",
+    stats: [
+      { label: "Supplier bills", value: "28", hint: "Synthetic AP documents" },
+      { label: "Awaiting matching", value: "2", hint: "Procurement three-way match" },
+      { label: "Open payables", value: "PGK 0.00", hint: "Fictional demonstration value", sensitive: true },
+    ],
+    tables: [{
+      title: "Supplier bill register",
+      description: "Fictional bill data; matching, approval and payment happen in the customer OVA.",
+      columns: [column("bill", "Bill", { emphasis: true }), column("supplier", "Supplier"), column("bill_date", "Bill date"), column("due_date", "Due date"), column("total", "Total", { align: "right", sensitive: true }), column("paid", "Paid", { align: "right", sensitive: true }), column("balance", "Balance", { align: "right", sensitive: true }), column("status", "Status")],
+      rows: [
+        { bill: "BILL-2026-118", supplier: "Highlands Industrial", bill_date: "2026-12-10", due_date: "2027-01-09", total: "4,250.00", paid: "0.00", balance: "4,250.00", status: "Posted" },
+        { bill: "BILL-2026-117", supplier: "Coastal Supplies", bill_date: "2026-12-08", due_date: "2027-01-07", total: "2,180.00", paid: "2,180.00", balance: "0.00", status: "Paid" },
+      ],
+    }],
+  },
+  "finance.invoices": {
+    title: "Customer invoices",
+    description: "Read-only customer sales invoice register within the shared OVA Finance workspace.",
+    stats: [
+      { label: "Customer invoices", value: "46", hint: "Synthetic AR documents" },
+      { label: "Overdue", value: "3", hint: "Sample collection workload" },
+      { label: "Open receivables", value: "PGK 0.00", hint: "Fictional demonstration value", sensitive: true },
+    ],
+    tables: [{
+      title: "Customer invoice register",
+      description: "Fictional invoice data; dispatch, posting, receipts and customer allocations remain in the customer OVA.",
+      columns: [column("invoice", "Invoice", { emphasis: true }), column("customer", "Customer"), column("invoice_date", "Invoice date"), column("due_date", "Due date"), column("total", "Total", { align: "right", sensitive: true }), column("paid", "Paid", { align: "right", sensitive: true }), column("balance", "Balance", { align: "right", sensitive: true }), column("status", "Status")],
+      rows: [
+        { invoice: "INV-2026-402", customer: "Kumul Retail", invoice_date: "2026-12-09", due_date: "2027-01-08", total: "3,900.00", paid: "1,000.00", balance: "2,900.00", status: "Posted" },
+        { invoice: "INV-2026-397", customer: "Highlands Projects", invoice_date: "2026-12-06", due_date: "2026-12-21", total: "1,260.00", paid: "1,260.00", balance: "0.00", status: "Paid" },
+      ],
+    }],
+  },
   "finance.journals": {
     title: "General ledger journals",
     description: "Read-only journal register and balanced debit/credit examples from the OVA finance workspace.",
