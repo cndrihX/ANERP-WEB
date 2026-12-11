@@ -60,22 +60,6 @@ ON CONFLICT(company_id,employee_number) DO UPDATE
   SET branch_id=EXCLUDED.branch_id,first_name=EXCLUDED.first_name,last_name=EXCLUDED.last_name,
       email=EXCLUDED.email,department=EXCLUDED.department,position=EXCLUDED.position,status='active';
 
--- Keep the existing administrator credential, but make its role explicitly read-only.
-UPDATE public.users
-   SET name='Test Company Administrator',
-       password_hash='pbkdf2$310000$anerpDemoEval2026salt$c7ec8e53fb6f2db53537aa26def4185a946e8fbf73d71371a9cad66ca7956c5ee787e151463274f4fddcb62ff6198e41047b03b3ae7835d2b28c078ce657451c'
- WHERE lower(email)='demo.admin@anerp.test';
-
-UPDATE public.company_user cu
-   SET role_code='evaluation_admin',is_active=TRUE,access_expires_at=now()+interval '365 days'
-  FROM public.users u
- WHERE cu.user_id=u.id AND cu.company_id=1 AND lower(u.email)='demo.admin@anerp.test';
-
--- Keep the original entry-level employee login on the same published test password.
-UPDATE public.users
-   SET password_hash='pbkdf2$310000$anerpDemoEval2026salt$c7ec8e53fb6f2db53537aa26def4185a946e8fbf73d71371a9cad66ca7956c5ee787e151463274f4fddcb62ff6198e41047b03b3ae7835d2b28c078ce657451c'
- WHERE lower(email)='employee.selfservice@anerp.test';
-
 -- Starter records provide work for HOD and manager approvals on first sign-in.
 WITH starter(module_key,submodule_key,reference,title,status,creator_email) AS (
   VALUES
@@ -85,7 +69,7 @@ WITH starter(module_key,submodule_key,reference,title,status,creator_email) AS (
     ('sales','orders','EV-SAL-99001','Regional customer order review','submitted','sales.staff@anerp.test'),
     ('sales','orders','EV-SAL-99002','Port Moresby wholesale order draft','draft','sales.manager@anerp.test'),
     ('procurement','orders','EV-PRO-99001','Warehouse replenishment purchase order','submitted','purchasing.staff@anerp.test'),
-    ('hr','leave','EV-HR-99001','Employee annual leave request','submitted','demo.employee@anerp.test'),
+    ('hr','leave','EV-HR-99001','Employee annual leave request','submitted','employee.selfservice@anerp.test'),
     ('inventory','counts','EV-INV-99001','Goroka cycle-count variance adjustment','submitted','warehouse.staff@anerp.test')
 ),
 inserted AS (
