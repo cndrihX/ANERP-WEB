@@ -1,5 +1,5 @@
 import { query } from "@/lib/db";
-import { canViewDemoSectionSensitiveData, canViewSensitiveDemoData, type DemoDataKey } from "@/lib/access-control";
+import { canViewDemoSectionSensitiveData, canViewSensitiveDemoData, hasDemoPermission, type DemoDataKey } from "@/lib/access-control";
 import { formatCurrency } from "@/lib/format";
 
 export type PublicOverview = {
@@ -276,7 +276,7 @@ export async function getDashboardData(companyId: string, roleCode: string) {
   };
 }
 
-export async function getDemoModuleData(companyId: string, section: DemoDataKey, roleCode: string): Promise<DemoModuleData> {
+export async function getDemoModuleData(companyId: string, section: DemoDataKey, roleCode: string, submoduleKey?: string): Promise<DemoModuleData> {
   const canViewSensitive = canViewDemoSectionSensitiveData(roleCode, section);
   const company = await query<{ id: string; name: string }>(
     "SELECT id::text,name FROM companies WHERE id=$1 AND is_demo=TRUE AND is_active=TRUE",
@@ -297,9 +297,201 @@ export async function getDemoModuleData(companyId: string, section: DemoDataKey,
                       FROM activity_events a
                      WHERE a.company_id=$1 ORDER BY a.occurred_at DESC LIMIT 15`, [companyId]),
       ]);
+      if (submoduleKey === "roles") {
+        const owner = roleCode === "owner" || roleCode === "admin";
+        const permitted = (codes: string[]) => owner || codes.some((code) => hasDemoPermission(roleCode, code));
+        // Mirrors CompanyModuleCatalog::all() and its conservative legacy-to-CRUD
+        // default mapping. The web demo never applies these rights to a live OVA.
+        const scopes = [
+          { module: "Company", submodule: "Users & memberships", read: ["users.manage"], create: ["users.manage"], update: ["users.manage"], audit: false },
+          { module: "Company", submodule: "Roles & CRUD permissions", read: ["roles.manage"], create: ["roles.manage"], update: ["roles.manage"], audit: false },
+          { module: "Company", submodule: "System & appliance settings", read: ["company.settings.manage"], create: [], update: ["company.settings.manage"], audit: false },
+          { module: "Company", submodule: "Approval workflows", read: ["approval.policies.manage"], create: ["approval.policies.manage"], update: ["approval.policies.manage"], audit: false },
+          { module: "Inventory", submodule: "Products & catalogue", read: ["inventory.view"], create: ["inventory.manage"], update: ["inventory.manage"], audit: false },
+          { module: "Inventory", submodule: "Warehouses", read: ["warehouse.view", "inventory.view"], create: ["warehouse.manage"], update: ["warehouse.manage", "warehouse.receive", "warehouse.dispatch"], audit: false },
+          { module: "Inventory", submodule: "Stock movements", read: ["inventory.view"], create: ["inventory.manage"], update: ["inventory.manage", "inventory.receive", "inventory.transfer"], audit: false },
+          { module: "Inventory", submodule: "Stock counts & adjustments", read: ["inventory.view"], create: [], update: ["inventory.adjust.approve"], audit: false },
+          { module: "Inventory", submodule: "Replenishment", read: ["inventory.view"], create: ["inventory.replenishment.manage"], update: ["inventory.replenishment.manage"], audit: false },
+          { module: "Inventory", submodule: "Warehouse bins & quarantine", read: ["warehouse.view", "inventory.view"], create: ["warehouse.manage"], update: ["warehouse.manage", "warehouse.receive", "warehouse.dispatch", "inventory.adjust.approve"], audit: false },
+          { module: "Inventory", submodule: "Transfer reconciliation", read: ["inventory.view"], create: [], update: ["inventory.transfer"], audit: false },
+          { module: "Procurement", submodule: "Suppliers", read: ["procurement.view"], create: ["procurement.create"], update: [], audit: false },
+          { module: "Procurement", submodule: "Purchase orders", read: ["procurement.view"], create: ["procurement.create", "procurement.submit"], update: ["procurement.approve", "procurement.receive"], audit: false },
+          { module: "Procurement", submodule: "Supplier invoice matching", read: ["procurement.view"], create: [], update: ["procurement.invoice.approve"], audit: false },
+          { module: "Procurement", submodule: "Import assessments", read: ["procurement.view"], create: ["procurement.create"], update: [], audit: false },
+          { module: "Procurement", submodule: "Supplier stock returns", read: ["procurement.view"], create: ["procurement.create"], update: ["procurement.receive"], audit: false },
+          { module: "Finance", submodule: "Finance overview", read: ["finance.view"], create: ["finance.create"], update: [], audit: false },
+          { module: "Finance", submodule: "General ledger journals", read: ["finance.view"], create: ["finance.create"], update: ["finance.post"], audit: false },
+          { module: "Finance", submodule: "Supplier bills", read: ["finance.view"], create: ["finance.create"], update: ["finance.post"], audit: false },
+          { module: "Finance", submodule: "Customer invoices", read: ["finance.view"], create: ["finance.create"], update: ["finance.post"], audit: false },
+          { module: "Finance", submodule: "Supplier payments", read: ["finance.view"], create: ["finance.create"], update: ["finance.post"], audit: false },
+          { module: "Finance", submodule: "Customer receipts", read: ["finance.view"], create: ["finance.create"], update: ["finance.post"], audit: false },
+          { module: "Finance", submodule: "Customer statements & reminders", read: ["finance.view"], create: ["finance.create"], update: [], audit: false },
+          { module: "Finance", submodule: "Credit, debit notes & refunds", read: ["finance.view"], create: ["finance.create"], update: ["finance.post"], audit: false },
+          { module: "Finance", submodule: "Supplier credit notes", read: ["finance.view"], create: ["finance.create"], update: ["finance.post"], audit: false },
+          { module: "Finance", submodule: "Banking & reconciliation", read: ["finance.view"], create: [], update: ["finance.reconcile"], audit: false },
+          { module: "Finance", submodule: "Foreign exchange rates", read: ["finance.view"], create: ["finance.fx.manage"], update: ["finance.fx.manage", "finance.fx.approve"], audit: false },
+          { module: "Finance", submodule: "GST summary", read: ["finance.view"], create: [], update: [], audit: false },
+          { module: "Finance", submodule: "GST returns", read: ["finance.view"], create: ["finance.create"], update: ["finance.post"], audit: false },
+          { module: "Finance", submodule: "GST withholding certificates", read: ["finance.view"], create: ["finance.create"], update: ["finance.post"], audit: false },
+          { module: "Finance", submodule: "Section 65A withholding", read: ["finance.view"], create: ["finance.create"], update: ["finance.post"], audit: false },
+          { module: "Sales", submodule: "Sales orders", read: ["sales.view"], create: ["sales.create"], update: ["sales.approve", "sales.fulfill"], audit: false },
+          { module: "Sales", submodule: "Customer price lists", read: ["sales.view"], create: ["sales.pricing.manage"], update: ["sales.pricing.manage", "sales.price.override"], audit: false },
+          { module: "Sales", submodule: "Point of Sale", read: ["sales.view"], create: ["sales.create"], update: ["sales.approve"], audit: false },
+          { module: "Sales", submodule: "Customer sales returns", read: ["sales.view"], create: ["sales.create"], update: ["sales.approve"], audit: false },
+          { module: "Sales", submodule: "Delivery runs", read: ["sales.view"], create: [], update: ["sales.fulfill"], audit: false },
+          { module: "Human Resources", submodule: "Employee records", read: ["hr.view"], create: ["hr.manage"], update: ["hr.manage"], audit: false },
+          { module: "Human Resources", submodule: "Leave management", read: ["hr.view"], create: ["hr.leave.submit"], update: ["hr.leave.approve"], audit: false },
+          { module: "Human Resources", submodule: "Attendance", read: ["hr.view"], create: ["hr.manage"], update: ["hr.manage"], audit: false },
+          { module: "Payroll", submodule: "Payroll runs", read: ["payroll.view"], create: ["payroll.create"], update: ["payroll.approve"], audit: false },
+          { module: "Payroll", submodule: "Payslips", read: ["payroll.view"], create: [], update: [], audit: false },
+          { module: "Reporting", submodule: "Reports", read: ["reports.view"], create: [], update: [], audit: false },
+          { module: "Audit", submodule: "Finance audit", read: ["audit.view.finance"], create: [], update: [], audit: true },
+          { module: "Audit", submodule: "Human Resources audit", read: ["audit.view.hr"], create: [], update: [], audit: true },
+          { module: "Audit", submodule: "Payroll audit", read: ["audit.view.payroll"], create: [], update: [], audit: true },
+          { module: "Audit", submodule: "Sales & POS audit", read: ["audit.view.sales"], create: [], update: [], audit: true },
+          { module: "Audit", submodule: "Inventory & warehouse audit", read: ["audit.view.inventory"], create: [], update: [], audit: true },
+          { module: "Audit", submodule: "Procurement audit", read: ["audit.view.procurement"], create: [], update: [], audit: true },
+          { module: "Audit", submodule: "User & membership audit", read: ["audit.view.users"], create: [], update: [], audit: true },
+          { module: "Audit", submodule: "System & security audit", read: ["audit.view.system"], create: [], update: [], audit: true },
+          { module: "Audit", submodule: "Reporting & export audit", read: ["audit.view.reports"], create: [], update: [], audit: true },
+          { module: "Integrations", submodule: "EFTPOS provider connections", read: ["company.settings.manage"], create: ["company.settings.manage"], update: ["company.settings.manage"], audit: false },
+        ];
+        const crudRows = scopes.map((scope) => ({
+          module: scope.module,
+          submodule: scope.submodule,
+          read: permitted(scope.read) ? "Allowed" : "Not granted",
+          create: scope.audit ? "Not applicable" : (permitted(scope.create) ? "Allowed" : "Not granted"),
+          update: scope.audit ? "Not applicable" : (permitted(scope.update) ? "Allowed" : "Not granted"),
+          delete: scope.audit ? "Not applicable" : (owner ? "Allowed" : "Not granted"),
+        }));
+        return {
+          title: "Roles & CRUD permissions",
+          description: "Full read-only view of the OVA CompanyModuleCatalog: every company, inventory, procurement, finance, sales, HR, payroll, reporting, audit and integration submodule. Rights are estimated from the shipped baseline CompanyPermissionMap and the OVA's default CRUD mapping; company-specific role customisations remain local to that appliance.",
+          stats: [
+            { label: "Selected role", value: roleCode.replaceAll("_", " "), hint: "Switch demo roles to compare access" },
+            { label: "Submodules listed", value: String(crudRows.length), hint: "Complete baseline catalogue, including finance workspace scopes" },
+            { label: "Delete default", value: owner ? "Owner/admin only" : "Not granted", hint: "Audit is always read-only; other deletes require an explicit OVA grant" },
+          ],
+          tables: [{
+            title: "Read / Create / Update / Delete by OVA submodule",
+            description: "This synthetic table is explanatory only. The live OVA evaluates tenant-configured CRUD codes on every request; this web demo cannot alter those rights or execute writes.",
+            columns: [
+              { key: "module", label: "Module" }, { key: "submodule", label: "Submodule", emphasis: true },
+              { key: "read", label: "Read" }, { key: "create", label: "Create" }, { key: "update", label: "Update" }, { key: "delete", label: "Delete" },
+            ],
+            rows: crudRows,
+          }],
+        };
+      }
+      if (submoduleKey === "approval-policies") {
+        const policies = [
+          { department: "Finance", scope: "Payments, journals and finance records", approver: "Finance HOD", policy: "Required for generic changes", direct: "Owner, Admin, Finance HOD", note: "Native posting actions keep their dedicated controls" },
+          { department: "Human Resources", scope: "Employee records and HR changes", approver: "HR HOD", policy: "Required for generic changes", direct: "Owner, Admin, HR HOD", note: "Leave decisions use the native leave workflow" },
+          { department: "Payroll", scope: "Payroll administration", approver: "Payroll HOD", policy: "Required for generic changes", direct: "Owner, Admin, Payroll HOD", note: "Final payroll approval remains a native control" },
+          { department: "Sales", scope: "Sales administration", approver: "Sales Approver / RSM", policy: "Required for generic changes", direct: "Owner, Admin, Sales Approver, RSM", note: "Order approval and dispatch retain native workflows" },
+          { department: "Inventory", scope: "Inventory administration", approver: "Warehouse HOD", policy: "Required for generic changes", direct: "Owner, Admin, Warehouse HOD", note: "Stock counts use independent native approval" },
+          { department: "Procurement", scope: "Procurement administration", approver: "Procurement HOD", policy: "Required for generic changes", direct: "Owner, Admin, Procurement HOD", note: "PO approval and goods receiving retain native workflows" },
+        ];
+        return {
+          title: "Approval policies",
+          description: "Read-only illustration of OVA approval defaults. Company administrators configure actions and approver/direct-action roles locally; this hosted sample cannot change a policy.",
+          stats: [
+            { label: "Departments", value: String(policies.length), hint: "Core operational approval scopes" },
+            { label: "Default approver", value: "Department HOD", hint: "Varies by module" },
+            { label: "Approval execution", value: "Disabled", hint: "Read-only web preview" },
+          ],
+          tables: [{
+            title: "Approval routing defaults",
+            description: "Native posting, payroll approval, PO approval and stock-count actions are not duplicated by the generic CRUD approval queue.",
+            columns: [
+              { key: "department", label: "Department", emphasis: true }, { key: "scope", label: "Scope" },
+              { key: "approver", label: "Approver role" }, { key: "policy", label: "Policy" },
+              { key: "direct", label: "May act directly" }, { key: "note", label: "Native workflow note" },
+            ],
+            rows: policies,
+          }],
+        };
+      }
+      if (submoduleKey === "system-settings") {
+        const settings = [
+          { setting: "SMTP profile", value: "Configured locally", purpose: "Company outbound mail and password recovery" },
+          { setting: "Host / IP / DNS", value: "OVA host settings", purpose: "Network interface, static IP, gateway and DNS" },
+          { setting: "Time / NTP", value: "OVA host settings", purpose: "Timezone and NTP server synchronisation" },
+          { setting: "Notifications", value: "Provider configured locally", purpose: "Email and optional HTTPS SMS gateway" },
+          { setting: "Backups", value: "PostgreSQL archive", purpose: "Scheduled backup, verification, restore and retention" },
+          { setting: "Licence", value: "Central entitlement", purpose: "Status, expiry and renewal; signed entitlement is not locally editable" },
+        ];
+        return {
+          title: "OVA system settings",
+          description: "Company Admin controls shipped in the OVA. SMTP credentials, IP values, tokens and licensing secrets are intentionally not mirrored into this Web demo.",
+          stats: [
+            { label: "Settings groups", value: String(settings.length), hint: "Local appliance configuration" },
+            { label: "Credentials", value: "Hidden", hint: "Never copied to the hosted demo" },
+            { label: "Apply host changes", value: "VM console", hint: "Operator-controlled appliance action" },
+          ],
+          tables: [{
+            title: "System settings coverage",
+            description: "The OVA applies SMTP and application settings in-app. Network, hostname and NTP changes require the generated operator script on the VM.",
+            columns: [
+              { key: "setting", label: "Setting", emphasis: true }, { key: "value", label: "Where configured" }, { key: "purpose", label: "Purpose" },
+            ],
+            rows: settings,
+          }],
+        };
+      }
+      if (submoduleKey === "system-operations") {
+        const operations = [
+          { operation: "Manual PostgreSQL backup", permission: "system.backup.run", behavior: "Create and verify a custom-format database archive", safety: "Private persistent storage; archive verification before listing" },
+          { operation: "Database restore", permission: "system.database.restore", behavior: "Restore selected archive after typed company confirmation", safety: "Selected archive re-verified; pre-restore safety snapshot retained" },
+          { operation: "Database repair", permission: "system.database.repair", behavior: "Safety backup, REINDEX and VACUUM ANALYZE", safety: "Maintenance window and typed confirmation required" },
+          { operation: "Clear application cache", permission: "system.cache.clear", behavior: "Clear Laravel optimized application caches", safety: "Does not delete ERP records or backup archives" },
+          { operation: "Network ping / DNS", permission: "system.network.diagnostics", behavior: "Bounded DNS resolution and ICMP ping from the guest", safety: "Host names validated; bounded process timeout" },
+          { operation: "Scheduler status", permission: "system.scheduler.view", behavior: "Registered job schedule plus last shared-volume heartbeat", safety: "Heartbeat freshness does not prove that the backup job succeeded" },
+          { operation: "Application logs", permission: "system.logs.view", behavior: "Read a bounded tail of application log files", safety: "Does not replace Docker or Ubuntu system journal review" },
+          { operation: "Host network / NTP plan", permission: "system.network.configure", behavior: "Generate a guest configuration script for operator execution", safety: "VM-console execution with Netplan and host setting rollback" },
+          { operation: "Licence revalidation", permission: "system.license.revalidate", behavior: "Ask the central licensing service to validate the signed entitlement", safety: "Local administrator cannot edit or bypass signed entitlements" },
+          { operation: "Employee login deletion", permission: "system.users.delete", behavior: "Delete only after role resignation and encrypted archive", safety: "Account is retained when archive creation fails or other company memberships remain" },
+        ].map((row) => ({ ...row, access: roleCode === "owner" || roleCode === "admin" || hasDemoPermission(roleCode, row.permission) ? "Assigned" : "Not assigned" }));
+        return {
+          title: "System operations",
+          description: "Read-only reference to local Company Admin operations in the OVA. The website does not access the appliance host, PostgreSQL database, files, scheduler or licensing runtime.",
+          stats: [
+            { label: "Operation groups", value: String(operations.length), hint: "OVA-local functions" },
+            { label: "Selected role", value: roleCode.replaceAll("_", " "), hint: "Baseline role permissions" },
+            { label: "Remote execution", value: "Disabled", hint: "Web demo cannot run host actions" },
+          ],
+          tables: [{
+            title: "Company Admin system operations",
+            description: "Access is permission-gated in the live OVA. The table is descriptive only and never executes an operation.",
+            columns: [
+              { key: "operation", label: "Operation", emphasis: true }, { key: "permission", label: "Required permission" },
+              { key: "access", label: "Role access" }, { key: "behavior", label: "Behavior" }, { key: "safety", label: "Safety / limitation" },
+            ],
+            rows: operations,
+          }],
+        };
+      }
+      if (submoduleKey === "audit") {
+        return {
+          title: "Company Admin audit",
+          description: "Company-wide administrative activity, separate from department-scoped Audit HOD, Audit Manager and Audit Staff investigations.",
+          stats: [
+            { label: "Company role groups", value: String(members.rows.length), hint: "Synthetic tenant memberships" },
+            { label: "Recent admin events", value: String(events.rows.length), hint: "Synthetic activity records" },
+          ],
+          tables: [
+            { title: "Company role distribution", description: "Baseline role groups in the synthetic tenant.", columns: [
+              { key: "role_code", label: "Role", emphasis: true }, { key: "members", label: "Members", align: "right" },
+            ], rows: members.rows },
+            { title: "Recent company-wide activity", description: "Synthetic administrative events only.", columns: [
+              { key: "date", label: "Date" }, { key: "event_type", label: "Event type" }, { key: "title", label: "Activity", emphasis: true },
+            ], rows: events.rows },
+          ],
+        };
+      }
       return {
         title: "Company Administration",
-        description: "Read-only company membership, role-template and activity summaries from the synthetic tenant. No users or permissions can be changed here.",
+        description: "Read-only company membership and administrative summaries from the synthetic tenant. The hosted demo does not provision or change live OVA users.",
         stats: [
           { label: "Active role groups", value: String(members.rows.length), hint: "Synthetic membership roles" },
           { label: "Active members", value: String(members.rows.reduce((sum: number, row: any) => sum + number(row.members), 0)), hint: "Synthetic company users" },
@@ -313,6 +505,98 @@ export async function getDemoModuleData(companyId: string, section: DemoDataKey,
             { key: "date", label: "Date" }, { key: "event_type", label: "Event type" }, { key: "title", label: "Activity", emphasis: true },
           ], rows: events.rows },
         ],
+      };
+    }
+    case "notifications": {
+      const rows = [
+        { date: "2026-12-09 09:15", type: "approval_required", title: "Employee update awaiting HR review", message: "A staff request is waiting for HR HOD review.", status: "Unread" },
+        { date: "2026-12-08 14:42", type: "system", title: "Scheduled backup verified", message: "The synthetic appliance reports a verified PostgreSQL archive.", status: "Read" },
+        { date: "2026-12-08 11:03", type: "approval_decision", title: "Purchase order approved", message: "A procurement request received an approval decision.", status: "Read" },
+      ];
+      return {
+        title: "Notification inbox",
+        description: "A sample of per-user in-app notifications generated by approval and system events. This web demo does not send email/SMS or read actual OVA notifications.",
+        stats: [
+          { label: "Notifications", value: String(rows.length), hint: "Synthetic inbox items" },
+          { label: "Unread", value: String(rows.filter((row) => row.status === "Unread").length), hint: "Demo state only" },
+          { label: "Email / SMS", value: "Not sent", hint: "No external provider calls" },
+        ],
+        tables: [{
+          title: "Your notifications",
+          description: "The live OVA stores company-scoped in-app notifications and attempts configured email and optional SMS delivery.",
+          columns: [
+            { key: "date", label: "Date" }, { key: "type", label: "Type" },
+            { key: "title", label: "Notification", emphasis: true }, { key: "message", label: "Message" },
+            { key: "status", label: "Inbox status" },
+          ],
+          rows,
+        }],
+      };
+    }
+    case "audit": {
+      const samples = [
+        { scope: "finance", date: "2026-12-08", actor: "Finance HOD", role_at_time: "finance_hod", action: "payment.post", target: "Supplier payment DEMO-PAY-104", outcome: "success", before: "Draft", after: "Posted" },
+        { scope: "hr", date: "2026-12-08", actor: "HR Manager", role_at_time: "hr_manager", action: "employee.update", target: "Employee DEMO-EMP-021", outcome: "approval_pending", before: "Department: Sales", after: "Department: Operations" },
+        { scope: "payroll", date: "2026-12-07", actor: "Payroll HOD", role_at_time: "payroll_hod", action: "payroll.approve", target: "Payroll DEMO-PAYRUN-06", outcome: "success", before: "Prepared", after: "Approved" },
+        { scope: "sales", date: "2026-12-07", actor: "Sales Staff", role_at_time: "sales_staff", action: "sales-order.create", target: "Sales order DEMO-SO-118", outcome: "success", before: "Not present", after: "Draft" },
+        { scope: "inventory", date: "2026-12-06", actor: "Warehouse HOD", role_at_time: "warehouse_hod", action: "stock-count.approve", target: "Stock count DEMO-SC-023", outcome: "success", before: "Variance: 4", after: "Posted variance: 4" },
+        { scope: "procurement", date: "2026-12-06", actor: "Procurement HOD", role_at_time: "procurement_hod", action: "purchase-order.approve", target: "Purchase order DEMO-PO-092", outcome: "success", before: "Submitted", after: "Approved" },
+        { scope: "users", date: "2026-12-05", actor: "Company Admin", role_at_time: "company_admin", action: "membership.role-change", target: "User DEMO-USER-014", outcome: "success", before: "warehouse_staff", after: "warehouse_manager" },
+        { scope: "system", date: "2026-12-05", actor: "IT Manager", role_at_time: "it_manager", action: "system.smtp-test", target: "Company mail profile", outcome: "success", before: "Not tested", after: "Connection verified" },
+        { scope: "reports", date: "2026-12-04", actor: "Finance Manager", role_at_time: "finance_manager", action: "report.export", target: "Report: Supplier ageing", outcome: "success", before: "No export", after: "CSV export requested" },
+      ];
+      const allowedScopes = ["finance", "hr", "payroll", "sales", "inventory", "procurement", "users", "system", "reports"]
+        .filter((scope) => hasDemoPermission(roleCode, `audit.view.${scope}`));
+      const scopedRows = samples.filter((row) => allowedScopes.includes(row.scope) && (!submoduleKey || row.scope === submoduleKey));
+      const label = submoduleKey ? submoduleKey[0].toUpperCase() + submoduleKey.slice(1) : "Assigned departments";
+      return {
+        title: submoduleKey ? `${label} audit` : "Department Audit",
+        description: "Synthetic audit records only. In the OVA, the audit module enforces the user's assigned department scope and records the actor's role at the time of each event.",
+        stats: [
+          { label: "Assigned audit scopes", value: String(allowedScopes.length), hint: "Derived from this demo role" },
+          { label: "Visible events", value: String(scopedRows.length), hint: "Synthetic, read-only records" },
+          { label: "Audit writes", value: "Disabled", hint: "Investigation only" },
+        ],
+        tables: [{
+          title: submoduleKey ? `${label} investigation trail` : "Assigned audit investigation trails",
+          description: "Before/after summaries, actor, role-at-time, target, action and outcome. Illustrative sample rows, not live company evidence.",
+          columns: [
+            { key: "date", label: "Date" }, { key: "actor", label: "Actor", emphasis: true },
+            { key: "role_at_time", label: "Role at time" }, { key: "action", label: "Action" },
+            { key: "target", label: "Target" }, { key: "outcome", label: "Outcome" },
+            { key: "before", label: "Before" }, { key: "after", label: "After" },
+          ],
+          rows: scopedRows,
+        }],
+      };
+    }
+    case "approvals": {
+      const requests = [
+        { reference: "APR-DEMO-041", department: "Human Resources", module: "HR", submodule: "Employee records", action: "Update", requester: "HR Manager", approver: "HR HOD", requested_at: "2026-12-09", status: "Pending", summary: "Update employee reporting line" },
+        { reference: "APR-DEMO-040", department: "Finance", module: "Finance", submodule: "Supplier payments", action: "Create", requester: "Accountant", approver: "Finance HOD", requested_at: "2026-12-09", status: "Pending", summary: "Prepare supplier payment record" },
+        { reference: "APR-DEMO-039", department: "Inventory", module: "Inventory", submodule: "Products", action: "Update", requester: "Inventory Manager", approver: "Warehouse HOD", requested_at: "2026-12-08", status: "Approved", summary: "Update reorder threshold" },
+        { reference: "APR-DEMO-038", department: "Procurement", module: "Procurement", submodule: "Suppliers", action: "Update", requester: "Procurement Manager", approver: "Procurement HOD", requested_at: "2026-12-08", status: "Rejected", summary: "Change supplier settlement details" },
+      ];
+      return {
+        title: "Approval inbox",
+        description: "Synthetic requests illustrating the OVA approval workflow. The live OVA stages changes, prevents self-approval, records the initiator's MFA state and replays approved work transactionally. This website cannot approve or execute requests.",
+        stats: [
+          { label: "Pending requests", value: String(requests.filter((row) => row.status === "Pending").length), hint: "Synthetic queue" },
+          { label: "Approved", value: String(requests.filter((row) => row.status === "Approved").length), hint: "Sample outcomes" },
+          { label: "Rejected", value: String(requests.filter((row) => row.status === "Rejected").length), hint: "Sample outcomes" },
+        ],
+        tables: [{
+          title: "Approval requests",
+          description: "Only roles with the OVA approval.inbox permission see this read-only demo route.",
+          columns: [
+            { key: "reference", label: "Reference", emphasis: true }, { key: "department", label: "Department" },
+            { key: "module", label: "Module" }, { key: "submodule", label: "Submodule" },
+            { key: "action", label: "Action" }, { key: "requester", label: "Requested by" },
+            { key: "approver", label: "Assigned approver" }, { key: "requested_at", label: "Requested" },
+            { key: "status", label: "Status" }, { key: "summary", label: "Summary" },
+          ],
+          rows: requests,
+        }],
       };
     }
     case "integrations": {

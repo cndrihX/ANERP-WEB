@@ -25,7 +25,7 @@ export default async function DashboardSubmodulePage({
   const allowed = submodule.viewPermissions.every((permission) => hasDemoPermission(roleCode, permission));
   if (!allowed) redirect("/dashboard/access?restricted=1");
 
-  const data = await getDemoModuleData(session.user.companyId, submodule.dataSection, roleCode);
+  const data = await getDemoModuleData(session.user.companyId, submodule.dataSection, roleCode, submodule.key);
   return (
     <DashboardShell
       companyName={session.user.companyName || "Synthetic demo company"}
