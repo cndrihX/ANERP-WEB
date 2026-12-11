@@ -4,7 +4,7 @@ import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
 import LinkedIn from "next-auth/providers/linkedin";
-import { getDemoModuleAccess, getDemoRoleLabel } from "@/lib/access-control";
+import { getDemoModuleAccess, getDemoRoleLabel, isDemoReadOnlyRole } from "@/lib/access-control";
 import { getDemoMemberByEmail, query } from "@/lib/db";
 import { verifyPassword } from "@/lib/password";
 import { verifyTurnstile } from "@/lib/turnstile";
@@ -241,7 +241,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           : userType === "portal" ? roleCode.replaceAll("_", " ") : getDemoRoleLabel(roleCode);
         session.user.moduleAccess = userType === "demo" ? getDemoModuleAccess(roleCode) : [];
         session.user.isDemo = userType === "demo";
-        session.user.readOnly = userType === "demo";
+        session.user.readOnly = userType === "demo" ? isDemoReadOnlyRole(roleCode) : false;
         session.user.isPlatformUser = userType === "platform";
         session.user.isPortalUser = userType === "portal";
         session.user.platformPermissions = Array.isArray(token.platformPermissions) ? token.platformPermissions as string[] : [];
