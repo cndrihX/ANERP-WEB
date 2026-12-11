@@ -39,6 +39,7 @@ export default async function DashboardSubmodulePage({
           description: submodule.description,
         }}
         roleCode={roleCode}
+        submodulePath={`${section}/${submodule.key}`}
       />
     </DashboardShell>
   );
