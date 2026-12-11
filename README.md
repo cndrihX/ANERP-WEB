@@ -245,7 +245,7 @@ Only the following keys are accepted by `/dashboard/{section}`; unknown keys ret
 | `reports` | `/dashboard/reports` | Reporting and analytics |
 | `integrations` | `/dashboard/integrations` | Integrations |
 
-### Full read-only ERP module and submodule hierarchy
+### Synthetic ERP module and submodule hierarchy
 
 The module names and functional grouping below mirror the OVA's `CompanyModuleCatalog`; the route column lists only nested pages actually exposed by the current Web demo. The module landing route is `/dashboard/{module}`; each leaf route is `/dashboard/{module}/{submodule}`. The nested pages load synthetic fixtures only after every required view permission is satisfied; role-authorised workflow controls write only to the separate evaluation action ledger. The OVA's shared Finance panels may be documented as separate submodules even where the demo has no separate leaf page.
 
@@ -307,7 +307,7 @@ The same page component is used for each leaf, but its route definition points t
 
 The live OVA contains Finance submodules for general ledger journals, supplier bills and customer invoices, but those three are configured as `workspace: false` in the OVA catalogue and are presented within the shared Finance workspace rather than separate dashboard shortcuts. The demo's Finance overview is not a separate journal, supplier-bill or customer-invoice workflow. This Web demo cannot create, post, reverse, reconcile, approve, deliver or file a real OVA transaction. Its evaluation action panel only changes the isolated synthetic workflow ledger.
 
-Approvals and Notifications are additional read-only demo navigation areas. They contain synthetic preview records and are not a second production approval or notification system. A Web demo role is based on the shipped baseline permissions; customer-specific custom roles remain exclusively in the customer's OVA database.
+Approvals and Notifications are additional read-only demo navigation areas. They contain synthetic preview records and are not a second production approval or notification system. The Web demo uses shipped baseline profiles plus the explicitly labelled test-only cross-module and self-service profiles; customer-specific custom roles remain exclusively in the customer's OVA database.
 
 | Demo-only utility | Submodule | Web demo route | Sample data area |
 |---|---|---|---|
@@ -432,7 +432,7 @@ The structure tree below is generated from the recursive Git tree of the inspect
 | `app/api/` | Server endpoints for identity, licensing, platform, portal, support, security, traffic and webhooks. |
 | `app/platform/` | Platform staff workspace and page-level role guards. |
 | `app/portal/` | Client/company portal. |
-| `app/dashboard/` | Read-only synthetic demo workspace, top-level module overviews, nested submodule pages and role/access summary. |
+| `app/dashboard/` | Synthetic demo workspace, top-level module overviews, nested submodule pages, role/access summary and isolated staff workflow panels. |
 | `components/` | Domain panels, form controls, navigation shells, cards and loading states. |
 | `lib/` | Authentication, authorization, baseline OVA role profiles, nested demo module/submodule catalogue, database, licensing, payment and demo-data services. |
 | `sql/migrations/` | Central platform schema migrations. |
