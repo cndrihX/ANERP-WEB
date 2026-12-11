@@ -1,7 +1,7 @@
 # ANERP Web — Merchandising evaluation module
 
 ## Purpose and boundary
-This is a synthetic evaluation view for the Kumul Trade & Logistics demo company. It does not write to the customer OVA, inventory, product base prices or operational ledgers.
+This is a synthetic evaluation view for the Kumul Trade & Logistics demo company. It does not write to the customer OVA, inventory, product base prices or operational ledgers. In the operational OVA, activated campaigns also price eligible sales orders and retain the campaign reference on customer-invoice lines; the Web demo demonstrates the role workflow and synthetic audit ledger only.
 
 ## Evaluation roles
 - merchandising.hod@anerp.test — Merchandising HOD; campaign approval/rejection and management.
@@ -11,7 +11,7 @@ This is a synthetic evaluation view for the Kumul Trade & Logistics demo company
 - evaluation.admin@anerp.test remains read-only.
 
 ## Workflow
-Synthetic campaigns use the shared demo action ledger with draft → submitted → approved/rejected → posted (active) → completed transitions. PostgreSQL rechecks the fixed demo-company slug, active membership, both `merchandising.approve` and protected `approval.manage.merchandising` grants, per-user deny overrides and separation of duties. Approval and activation are distinct actions; a creator cannot approve or activate their own campaign.
+Synthetic campaigns use the shared demo action ledger with draft → submitted → approved/rejected → posted (active) → completed transitions. The API takes company and actor IDs only from the signed server-side NextAuth session; it does not accept an actor ID in the request body. PostgreSQL rechecks the fixed demo-company slug, active membership, both `merchandising.approve` and protected `approval.manage.merchandising` grants, per-user deny overrides and separation of duties. The server connects with the read-only application role, which has SELECT plus EXECUTE on the narrowly scoped workflow function, not direct table-write privileges. Approval and activation are distinct actions; a creator cannot approve or activate their own campaign.
 
 The read-only campaign register fixture shows seasonal, promotion, clearance and product-launch examples with PGK budgets, discount percentages, date windows and assortment counts. New demo actions are synthetic ledger records and are visibly separate from the operational OVA tables.
 
