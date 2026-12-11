@@ -21,6 +21,7 @@ const ACTION_SUBMODULES: Record<string, string[]> = {
   procurement: ["orders", "matching"],
   hr: ["people", "leave"],
   inventory: ["products", "counts", "transfers", "movements"],
+  merchandising: ["campaigns"],
 };
 
 const statusStyle: Record<ActionRecord["status"], string> = {
@@ -85,7 +86,7 @@ export function DemoActionPanel({ moduleKey, submoduleKey, allowedActions, readO
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Evaluation action failed.");
-      setNotice(action === "create" ? "Draft created in the test-company workflow." : `Record ${data.record.reference} moved to ${data.record.status}.`);
+      setNotice(action === "create" ? "Campaign draft created in the test-company workflow." : `Campaign ${data.record.reference} moved to ${data.record.status}.`);
       if (action === "create") {
         setTitle("");
         setNote("");
@@ -122,9 +123,9 @@ export function DemoActionPanel({ moduleKey, submoduleKey, allowedActions, readO
 
       {canCreate && (
         <form onSubmit={create} className="grid gap-3 border-b border-slate-100 bg-slate-50/70 p-5">
-          <div className="text-xs font-semibold text-slate-700">Create a test record</div>
+          <div className="text-xs font-semibold text-slate-700">Create a campaign draft</div>
           <input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={180} minLength={3} required
-            placeholder="Record title / description"
+            placeholder="Campaign title / description"
             className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-xs text-slate-800 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10" />
           <textarea value={note} onChange={(event) => setNote(event.target.value)} maxLength={1000} rows={2}
             placeholder="Optional evaluation note"
@@ -159,7 +160,7 @@ export function DemoActionPanel({ moduleKey, submoduleKey, allowedActions, readO
                   {allowedActions.includes("approve") && <button onClick={() => void perform("approve", record)} disabled={Boolean(busy)} className="inline-flex items-center gap-1.5 rounded-full bg-blue-600 px-3 py-2 text-[10px] font-semibold text-white disabled:opacity-50"><Check className="h-3 w-3" /> Approve</button>}
                   {allowedActions.includes("reject") && <button onClick={() => void perform("reject", record)} disabled={Boolean(busy)} className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 px-3 py-2 text-[10px] font-semibold text-rose-700 disabled:opacity-50"><X className="h-3 w-3" /> Reject</button>}
                 </>}
-                {record.status === "approved" && canPost && <button onClick={() => void perform("post", record)} disabled={Boolean(busy)} className="inline-flex items-center gap-1.5 rounded-full bg-blue-600 px-3 py-2 text-[10px] font-semibold text-white disabled:opacity-50"><Check className="h-3 w-3" /> Post to demo ledger</button>}
+                {record.status === "approved" && canPost && <button onClick={() => void perform("post", record)} disabled={Boolean(busy)} className="inline-flex items-center gap-1.5 rounded-full bg-blue-600 px-3 py-2 text-[10px] font-semibold text-white disabled:opacity-50"><Check className="h-3 w-3" /> Activate campaign</button>}
                 {busy.startsWith(`${record.id}:`) && <LoaderCircle className="h-4 w-4 animate-spin text-blue-600" />}
               </div>
             </article>
