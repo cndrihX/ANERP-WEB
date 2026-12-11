@@ -14,6 +14,15 @@ type ActionRecord = {
   updated_at: string;
 };
 
+const ACTION_SUBMODULES: Record<string, string[]> = {
+  finance: ["overview", "journals", "bills", "invoices", "payments", "receipts"],
+  payroll: ["runs"],
+  sales: ["orders", "pos"],
+  procurement: ["orders", "matching"],
+  hr: ["people", "leave"],
+  inventory: ["products", "counts", "transfers", "movements"],
+};
+
 const statusStyle: Record<ActionRecord["status"], string> = {
   draft: "bg-slate-100 text-slate-700",
   submitted: "bg-amber-50 text-amber-700",
@@ -35,6 +44,7 @@ export function DemoActionPanel({ moduleKey, submoduleKey, allowedActions, readO
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const supportedScope = ACTION_SUBMODULES[moduleKey]?.includes(submoduleKey) ?? false;
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -52,9 +62,10 @@ export function DemoActionPanel({ moduleKey, submoduleKey, allowedActions, readO
     }
   }, [moduleKey, submoduleKey]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { if (supportedScope) void load(); }, [load, supportedScope]);
 
   async function perform(action: string, record?: ActionRecord, form?: { title: string; note: string }) {
+    if (!supportedScope) return;
     const key = record ? `${record.id}:${action}` : action;
     setBusy(key);
     setError("");
@@ -91,6 +102,8 @@ export function DemoActionPanel({ moduleKey, submoduleKey, allowedActions, readO
     event.preventDefault();
     if (!readOnly && allowedActions.includes("create")) void perform("create", undefined, { title, note });
   }
+
+  if (!supportedScope) return null;
 
   const canCreate = !readOnly && allowedActions.includes("create");
   const canSubmit = !readOnly && allowedActions.includes("submit");
