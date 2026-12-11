@@ -20,7 +20,7 @@
 
 The evaluation workflow API passes the authenticated session's company/user identifiers to the database function. The database function verifies that the supplied actor is an active member of the fixed demo company and re-evaluates role/action permissions. This is an application-controlled service-role boundary; it is not a customer OVA identity provider and must not be reused as one.
 
-Merchandising is now implemented and merged into ANERP OVA main (1cf2f1b49dcbc9037a36f2159c02086ecc4919a4) and mirrored here with a synthetic campaign register, role-authorised create/submit/approve/reject/activate actions, HOD/Manager/Staff demo accounts and a scoped audit view. The OVA is the operational implementation; this Web module uses only the isolated demo action ledger. The database migration and seed were exercised on a temporary Neon branch, including the read-only application role, independent approval and evaluation-admin write denial.
+Merchandising is now implemented and merged into ANERP OVA main (c3baad208863d19ffef3aaf09c07188bafacbc43) and mirrored here with a synthetic campaign register, role-authorised create/submit/approve/reject/activate actions, HOD/Manager/Staff demo accounts and a scoped audit view. The OVA is the operational implementation; this Web module uses only the isolated demo action ledger. The database migration and seed were exercised on a temporary Neon branch, including the read-only application role, independent approval and evaluation-admin write denial.
 
 ## Deployment state
 
