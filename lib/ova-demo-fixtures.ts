@@ -540,7 +540,7 @@ export const OVA_DEMO_FIXTURES: Record<string, OvaDemoFixture> = {
         { reference: "65A-NOT-001", scope: "Company notice", effective: "2026-07-01", supplier: "All suppliers in sample scope", form: "Confirm with IRC", batch: "65A-RMT-002", status: "Reference only" },
       ],
     }],
-  },,
+  },
   "merchandising.campaigns": {
     title: "Merchandising campaigns & assortment",
     description: "Synthetic promotion planning, product assortment, store placement and approval examples for Kumul Trade & Logistics. This preview does not change live product prices, stock or customer orders.",
