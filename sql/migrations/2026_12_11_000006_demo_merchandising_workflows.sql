@@ -92,7 +92,7 @@ BEGIN
       RAISE EXCEPTION 'Merchandising campaign record not found' USING ERRCODE='P0002';
     END IF;
     IF p_action_key IN ('approve','post') AND v_creator=p_actor_user_id THEN
-      RAISE EXCEPTION 'A staff member cannot approve or activate their own campaign' USING ERRCODE='42501';
+      RAISE EXCEPTION 'A campaign creator cannot approve or activate their own campaign' USING ERRCODE='42501';
     END IF;
     v_to_status := CASE
       WHEN p_action_key='submit' AND v_from_status='draft' THEN 'submitted'
