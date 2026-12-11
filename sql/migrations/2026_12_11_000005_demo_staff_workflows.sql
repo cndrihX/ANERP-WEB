@@ -119,7 +119,7 @@ BEGIN
     RAISE EXCEPTION 'An active test-company staff membership is required' USING ERRCODE='42501';
   END IF;
 
-  IF v_role_code IN ('company_admin','owner','admin') THEN
+  IF v_role_code IN ('evaluation_admin','company_admin','owner','admin') THEN
     RAISE EXCEPTION 'The test company administrator is read-only' USING ERRCODE='42501';
   END IF;
 
