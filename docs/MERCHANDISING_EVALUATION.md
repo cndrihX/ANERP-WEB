@@ -1,7 +1,7 @@
 # ANERP Web — Merchandising evaluation module
 
 ## Purpose and boundary
-This is a synthetic evaluation view for the Kumul Trade & Logistics demo company. It does not write to the customer OVA, inventory, product base prices or operational ledgers.
+This is a synthetic evaluation view for the Kumul Trade & Logistics demo company. It does not write to the customer OVA, inventory, product base prices or operational ledgers. In the operational OVA, activated campaigns also price eligible sales orders and retain the campaign reference on customer-invoice lines; the Web demo demonstrates the role workflow and synthetic audit ledger only.
 
 ## Evaluation roles
 - merchandising.hod@anerp.test — Merchandising HOD; campaign approval/rejection and management.
