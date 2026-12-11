@@ -988,6 +988,9 @@ export async function getDemoModuleData(companyId: string, section: DemoDataKey,
           ] : [
             {key:"ref",label:"Bill",emphasis:true},{key:"counterparty",label:"Supplier"},{key:"date",label:"Date"},{key:"status",label:"Status"}
           ],rows:ap.rows},
+          ...["journals", "bills", "invoices"].flatMap((key) =>
+            getOvaDemoFixture(`finance.${key}`, canViewSensitive)?.tables ?? []
+          ),
         ],
       };
     }
