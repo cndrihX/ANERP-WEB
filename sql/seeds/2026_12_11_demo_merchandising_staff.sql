@@ -44,7 +44,7 @@ WITH starter AS (
   SELECT c.id,'merchandising','campaigns','EV-MCH-99001',
          'December seasonal front-of-store campaign','submitted',
          jsonb_build_object('campaign_type','seasonal','starts_on','2026-12-12','ends_on','2026-12-31',
-           'budget_pgtk',12000,'discount_percent',10,'assortment',jsonb_build_array(
+           'budget_pgk',12000,'discount_percent',10,'assortment',jsonb_build_array(
              jsonb_build_object('sku','GEN-014','placement','Front display','target_quantity',40,'promotional_price',18.50),
              jsonb_build_object('sku','SAF-008','placement','End cap','target_quantity',25,'promotional_price',12.00)),
            'note','Synthetic starter campaign; no operational price or stock changes'),
