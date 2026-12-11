@@ -3,7 +3,7 @@ import { auth } from "@/auth";
 import { DashboardShell } from "@/components/DashboardShell";
 import { DemoModuleView } from "@/components/DemoModuleView";
 import { getDemoModuleData } from "@/lib/dashboard-data";
-import { getDemoModule, getDemoSubmodule, hasDemoPermission } from "@/lib/access-control";
+import { canViewDemoSectionSensitiveData, getDemoModule, getDemoSubmodule, hasDemoPermission } from "@/lib/access-control";
 
 export const dynamic = "force-dynamic";
 export const preferredRegion = "syd1";
@@ -40,6 +40,7 @@ export default async function DashboardSubmodulePage({
         }}
         roleCode={roleCode}
         submodulePath={`${section}/${submodule.key}`}
+        sensitiveFieldsVisible={canViewDemoSectionSensitiveData(roleCode, submodule.dataSection)}
       />
     </DashboardShell>
   );
