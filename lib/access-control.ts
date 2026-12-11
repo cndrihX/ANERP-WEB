@@ -306,7 +306,7 @@ export function getDemoRoleLabel(roleCode: string): string {
 
 /** Only the evaluation company administrator and legacy owner/admin profiles are read-only. */
 export function isDemoReadOnlyRole(roleCode: string): boolean {
-  return ["evaluation_admin", "owner", "admin"].includes(roleCode);
+  return roleCode === "evaluation_admin";
 }
 
 const DEMO_ACTION_PERMISSIONS: Record<string, Record<string, string>> = {
