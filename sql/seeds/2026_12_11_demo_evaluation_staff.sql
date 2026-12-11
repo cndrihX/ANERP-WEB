@@ -30,7 +30,7 @@ WITH staff(email,display_name,role_code,branch_id,employee_number,department,pos
 upserted_users AS (
   INSERT INTO public.users(name,email,password_hash,is_active)
   SELECT s.display_name,s.email,
-         'pbkdf2$310000$anerpDemoEval2026salt$c7ec8e53fb6f2db53537aa26def4185a946e8fbf73d71371a9cad66ca7956c5ee787e151463274f4fddcb62ff6198e41047b03b3ae7835d2b28c078ce657451c',
+         'pbkdf2$310000$YW5lcnBEZW1vRXZhbDIwMjZzYWx0$c7ec8e53fb6f2db53537aa26def4185a946e8fbf73d71371a9cad66ca7956c5ee787e151463274f4fddcb62ff6198e41047b03b3ae7835d2b28c078ce657451c',
          TRUE
     FROM staff s
   ON CONFLICT(email) DO UPDATE
