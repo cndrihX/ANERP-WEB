@@ -11,6 +11,7 @@ type ActionRecord = {
   module_key: string;
   submodule_key: string;
   created_by_name: string;
+  is_creator: boolean;
   updated_at: string;
 };
 
@@ -158,11 +159,11 @@ export function DemoActionPanel({ moduleKey, submoduleKey, allowedActions, readO
               </div>
               <div className="flex flex-wrap gap-2">
                 {record.status === "draft" && canSubmit && <button onClick={() => void perform("submit", record)} disabled={Boolean(busy)} className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 px-3 py-2 text-[10px] font-semibold text-slate-700 disabled:opacity-50"><Send className="h-3 w-3" /> Submit</button>}
-                {record.status === "submitted" && canApprove && <>
-                  {allowedActions.includes("approve") && <button onClick={() => void perform("approve", record)} disabled={Boolean(busy)} className="inline-flex items-center gap-1.5 rounded-full bg-blue-600 px-3 py-2 text-[10px] font-semibold text-white disabled:opacity-50"><Check className="h-3 w-3" /> Approve</button>}
+                {record.status === "submitted" && canApprove && ((allowedActions.includes("approve") && !record.is_creator) || allowedActions.includes("reject")) && <>
+                  {allowedActions.includes("approve") && !record.is_creator && <button onClick={() => void perform("approve", record)} disabled={Boolean(busy)} className="inline-flex items-center gap-1.5 rounded-full bg-blue-600 px-3 py-2 text-[10px] font-semibold text-white disabled:opacity-50"><Check className="h-3 w-3" /> Approve</button>}
                   {allowedActions.includes("reject") && <button onClick={() => void perform("reject", record)} disabled={Boolean(busy)} className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 px-3 py-2 text-[10px] font-semibold text-rose-700 disabled:opacity-50"><X className="h-3 w-3" /> Reject</button>}
                 </>}
-                {record.status === "approved" && canPost && <button onClick={() => void perform("post", record)} disabled={Boolean(busy)} className="inline-flex items-center gap-1.5 rounded-full bg-blue-600 px-3 py-2 text-[10px] font-semibold text-white disabled:opacity-50"><Check className="h-3 w-3" /> {moduleKey === "merchandising" ? "Activate campaign" : "Post to demo ledger"}</button>}
+                {record.status === "approved" && canPost && !record.is_creator && <button onClick={() => void perform("post", record)} disabled={Boolean(busy)} className="inline-flex items-center gap-1.5 rounded-full bg-blue-600 px-3 py-2 text-[10px] font-semibold text-white disabled:opacity-50"><Check className="h-3 w-3" /> {moduleKey === "merchandising" ? "Activate campaign" : "Post to demo ledger"}</button>}
                 {moduleKey === "merchandising" && record.status === "posted" && canComplete && <button onClick={() => void perform("complete", record)} disabled={Boolean(busy)} className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 px-3 py-2 text-[10px] font-semibold text-slate-700 disabled:opacity-50"><Check className="h-3 w-3" /> Complete campaign</button>}
                 {busy.startsWith(`${record.id}:`) && <LoaderCircle className="h-4 w-4 animate-spin text-blue-600" />}
               </div>
