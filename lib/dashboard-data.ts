@@ -749,6 +749,14 @@ export async function getDemoModuleData(companyId: string, section: DemoDataKey,
         }],
       };
     }
+    case "merchandising": {
+      return {
+        title: "Merchandising",
+        description: "Synthetic campaign planning, product assortment and promotional placement for the evaluation company.",
+        stats: [{ label: "Campaigns", value: "0", hint: "No campaign records loaded" }],
+        tables: [],
+      };
+    }
     case "sales": {
       const [invoices, orders, metrics] = await Promise.all([
         canViewSensitive
