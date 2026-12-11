@@ -1,6 +1,7 @@
 import { query } from "@/lib/db";
 import { canViewDemoSectionSensitiveData, canViewSensitiveDemoData, hasDemoPermission, type DemoDataKey } from "@/lib/access-control";
 import { formatCurrency } from "@/lib/format";
+import { OVA_DEMO_FIXTURES } from "@/lib/ova-demo-fixtures";
 
 export type PublicOverview = {
   companyName: string;
@@ -46,6 +47,29 @@ function dateText(value: string | Date | null | undefined) {
 function money(value: string | number | null | undefined) {
   return formatCurrency(number(value));
 }
+
+function getOvaDemoFixture(key: string, canViewSensitive: boolean): DemoModuleData | null {
+  const fixture = OVA_DEMO_FIXTURES[key];
+  if (!fixture) return null;
+  return {
+    title: fixture.title,
+    description: fixture.description,
+    stats: fixture.stats.filter((stat) => canViewSensitive || !stat.sensitive)
+      .map(({ sensitive: _sensitive, ...stat }) => stat),
+    tables: fixture.tables.map((table) => {
+      const columns = table.columns.filter((item) => canViewSensitive || !item.sensitive)
+        .map(({ sensitive: _sensitive, ...item }) => item);
+      const keys = columns.map((item) => item.key);
+      return {
+        title: table.title,
+        description: table.description,
+        columns,
+        rows: table.rows.map((row) => Object.fromEntries(keys.map((key) => [key, row[key] ?? null])) as ModuleRow),
+      };
+    }),
+  };
+}
+
 
 export async function getPublicOverview(): Promise<PublicOverview> {
   const slug = process.env.DEMO_COMPANY_SLUG || "kumul-trade-demo";
@@ -284,6 +308,12 @@ export async function getDemoModuleData(companyId: string, section: DemoDataKey,
   );
   if (!company.rows[0]) throw new Error("Demo tenant not found.");
   const companyName = company.rows[0].name;
+
+  // Fixtures are synthetic and read-only; sensitive columns are filtered server-side.
+  if (submoduleKey) {
+    const fixture = getOvaDemoFixture(`${section}.${submoduleKey}`, canViewSensitive);
+    if (fixture) return fixture;
+  }
 
   switch (section) {
     case "company": {
