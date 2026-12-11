@@ -156,6 +156,13 @@
       ]
     },
     {
+      "key": "merchandising",
+      "name": "Merchandising",
+      "submodules": [
+        { "key": "campaigns", "view": "merchandising.view" }
+      ]
+    },
+    {
       "key": "sales",
       "name": "Sales & Point of Sale",
       "submodules": [
