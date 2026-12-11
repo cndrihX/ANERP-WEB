@@ -1,585 +1,206 @@
 # ANERP Web Platform
 
-The ANERP Web Platform is the central online identity, company onboarding, subscription/licensing, payment-review, support and product-evaluation service for ANERP. It is a standalone Next.js application deployed on Vercel. It is **not** the production ERP and does not host customer operational ledgers or transactions.
+The ANERP Web Platform is the central online account, licensing, customer-service and product-evaluation layer for ANERP. It is a standalone **Next.js 16 / React 19 application deployed to Vercel**.
 
-- **Repository:** [cndrihN/ANERP-Web](https://github.com/cndrihN/ANERP-Web), branch `main`
-- **Production hostname:** https://anerp-preview.vercel.app
-- **Stack:** Next.js 16, React 19, TypeScript, NextAuth, PostgreSQL, Tailwind CSS and Flowbite.
-- **Related on-premises ERP/OVA:** [cndrihN/ANERP](https://github.com/cndrihN/ANERP)
+- **Production website:** https://anerp-preview.vercel.app
+- **Canonical source:** [casndrih/ANERP-Web](https://github.com/casndrih/ANERP-Web) — `main`
+- **On-premises ERP / OVA source:** [casndrih/ANERP](https://github.com/casndrih/ANERP)
+- **Current Vercel owner:** `cndrih3@gmail.com`
+- **Application stack:** Next.js, React, TypeScript, NextAuth credentials authentication, PostgreSQL (Neon for the central platform database), Tailwind CSS and Flowbite.
 
-> **Product boundary:** The customer's live ANERP ERP runs in a customer-owned VMware ESXi virtual machine delivered as an OVA. This website manages online accounts, company onboarding, subscriptions, licensing, payments and support. Its evaluation dashboard is synthetic and read-only, not a hosted trial ERP.
+> **Product boundary:** ANERP is currently an on-premises ERP product. Production ERP is installed on the customer's own VMware ESXi infrastructure from an OVA. The website is not a hosted ERP and the evaluation dashboard is not a cloud trial ERP. A hosted/cloud ERP edition is a future product direction only.
 
-## 1. Architecture and data ownership
+## 1. Two separate products and data planes
 
-~~~mermaid
-flowchart LR
- Browser[Customer, staff or prospect] --> Web[ANERP Web - Next.js/Vercel]
- Web --> Central[(Central platform PostgreSQL)]
- Central --> Online[Identity, onboarding metadata, licences, payments, support, notifications, evaluation and platform audit]
- Web -. "Signed activation and entitlement validation" .-> OVA[Customer OVA - Laravel]
- OVA --> Local[(Customer-local PostgreSQL)]
- Local --> ERP[GL, inventory, procurement, sales/POS, HR, payroll and operational records]
-~~~
+The web and OVA repositories share product terminology, navigation patterns, design tokens and representative workflows. They do **not** share a production ERP database or runtime.
 
-**Central platform data:** platform staff and client portal identities; company registration/contact and TIN/document-verification metadata; branches and operating-location metadata; company-wide subscription and licence state; payments, receipts and provider webhook state; support tickets, messages and time; notification preferences; evaluation approvals and synthetic demo membership; and platform audit records.
+```mermaid
+flowchart TB
+  subgraph Online["ANERP Web Platform — Vercel"]
+    Browser["Customer / staff browser"]
+    Next["Next.js web application"]
+    Central[("Central platform database")]
+    Browser --> Next
+    Next --> Central
+    Central --- Meta["Platform identities, company onboarding metadata, TIN/document verification metadata, company-wide subscriptions, payments, support, notifications, evaluation access and audit"]
+  end
+  subgraph OnPrem["Customer-owned infrastructure — VMware ESXi"]
+    OVA["ANERP OVA · Laravel application"]
+    Local[("Local PostgreSQL database")]
+    OVA --> Local
+    Local --- Ops["Finance, inventory, procurement, sales, HR, payroll and operational records"]
+  end
+  Next -. "Licence registration, activation and entitlement validation only" .-> OVA
+```
 
-**Customer OVA data:** chart of accounts, general ledger, AP/AR, inventory/valuation ledgers, procurement, goods receipts, sales/POS, customers, suppliers, employees, attendance, leave, payroll, payslips, warehouse/bin movements and operational reports. These records remain in the customer's appliance.
+**Online platform data:** platform user identities and permissions; customer/client portal identities; company registration and contact metadata; TIN and document verification metadata; operating branch metadata and company-wide licences (with historic branch-scoped licences retained until expiry); payment and receipt metadata; support tickets and service history; notifications; synthetic evaluation accounts; and platform audit records.
 
-The OVA calls the web platform for activation and signed entitlement validation. The entitlement identifies the company, subscription plan, operating-location coverage, installation/fingerprint and expiry. The issuer is the platform and the audience is `anerp-ova`. This integration does not make the central database the ERP operational database.
+**On-premises OVA data:** each customer's operational general ledger, inventory ledger, procurement, purchasing, sales/POS, accounts payable/receivable, employee records, HR, payroll, payslips and other company operating transactions. These remain in the customer's local database.
 
-## 2. Audiences and role descriptions
+The OVA contacts the central licensing service for registration/activation and periodic signed-entitlement validation. That integration does not make the OVA's operational database a cloud database.
 
-| Role / audience | Entry route | Purpose and access boundary |
+Read the detailed [product deployment boundaries](docs/PRODUCT_DEPLOYMENT_BOUNDARIES.md) and [platform architecture](docs/WEB_PLATFORM.md).
+
+## 2. Online route map and account audiences
+
+Every account type has a distinct sign-in surface and an audience-specific session. Do not treat these routes as one shared ERP login.
+
+| Route | Audience | Destination / purpose |
 |---|---|---|
-| Public visitor | Public pages | View product information, plans and capabilities; request onboarding or evaluation. |
-| Platform super-admin (`super_admin`) | `/platform-login` | Central platform owner with full company, licensing, plans, payment, staff, settings, audit, support and evaluation administration. |
-| Platform support sub-admin | `/platform-login` | Delegated staff account. Access is restricted by explicit platform permissions; it is not a super-admin session. |
-| Company portal user | `/portal/signin` | Authenticated and company-scoped subscription, licence, payment, receipt, activation-key and support self-service. |
-| Demo owner (`owner`) | `/demo/signin` | Synthetic company owner; broad read-only module visibility and permitted sensitive demo fields. |
-| Demo employee (`employee`) | `/demo/signin` | Synthetic employee evaluation account; read-only module access. |
-| Demo viewer (`viewer`) | `/demo/signin` | Restricted read-only access to sales, inventory and reports. |
-| Initial platform bootstrap invite | `/platform-bootstrap` | One-time, email-bound and expiring invitation for initial super-admin setup; not the regular login page. |
+| `/` | Public | Product information, licensing overview and navigation |
+| `/platform-login` | ANERP platform staff | Sign in to `/platform` |
+| `/platform` | Super-admin and authorised support sub-admins | Central company/company onboarding, company-wide subscriptions, plans, payment review, evaluation approval and support |
+| `/portal/signin` | Company buyer/client | Sign in to `/portal` |
+| `/portal` | Company portal administrator and authorised portal users | Company-wide subscription, licence status, activation key, payments, receipts, tickets and notification preferences |
+| `/demo/request-access` | Prospective evaluator | Request time-limited read-only demo access |
+| `/demo/signin` | Approved evaluator | Sign in to the synthetic `/dashboard` workspace |
+| `/dashboard` | Approved demo users only | Read-only demonstration of the OVA user experience and synthetic workflows |
+| `/request-access` | Prospective client | Request company onboarding and an OVA company subscription |
 
-### OVA-aligned read-only demo role hierarchy
+The legacy `/signin` route is a compatibility redirect. Platform administrators, client portal users and demo users must not be able to enter another audience's protected workspace simply because they hold a valid session for their own audience.
 
-The test workspace uses a baseline role catalogue mirrored from the Laravel OVA's `CompanyPermissionMap`. It is used only to gate the synthetic web evaluation. It does not import a customer's customised OVA role records.
+## 3. Production capability status (verified 9 December 2026)
 
-| Function / profile | Demo role codes |
+The following status was read from the production platform API during the documentation and browser verification:
+
+| Capability | Verified state |
 |---|---|
-| Company administration | `owner`, `admin`, `it_manager` |
-| Finance and accounting | `finance_hod`, `finance_manager_gl`, `finance_manager_ap`, `finance_manager_ar`, `finance_manager`, `cost_controller`, `accountant` |
-| Human resources and payroll | `hr_hod`, `payroll_hod`, `hr_payroll_hod`, `hr_manager`, `hr_staff`, `payroll_manager`, `payroll_staff`, `employee` |
-| Procurement and purchasing | `procurement_hod`, `procurement_manager`, `procurement_approver`, `purchasing_staff` |
-| Merchandising | `merchandising_hod`, `merchandising_manager`, `merchandising_staff` |
-| Sales | `sales_rsm`, `sales_manager`, `sales_staff`, `sales_cashier`, `sales_approver` |
-| Warehouse and inventory | `warehouse_hod`, `warehouse_manager`, `warehouse_staff`, `dispatch_staff`, `receiving_staff`, `inventory_manager` |
-| General read-only | `viewer` |
+| OVA licence terms | Public terms endpoint responds with version `2026-12-09`; EULA, privacy and service terms are required for activation |
+| Subscription plans | Quarterly (3 months), Half-Year (6 months) and Annual (12 months) are returned |
+| Published plan prices | **Not configured**; the API currently returns `price: null` for all three plans |
+| Bank deposit | Enabled; uploaded receipts require authorised manual review |
+| Stripe | Disabled until the merchant account and signed webhook configuration are supplied |
+| PayPal | Disabled until the merchant account and signed webhook configuration are supplied |
+| Platform administration API | Anonymous access rejected with HTTP 403 |
+| Client portal overview API | Anonymous access rejected with HTTP 401 |
 
-Each profile carries the OVA permission codes for its functional duties. Examples: Finance HOD has finance posting and authorised FX/AP approval, while Finance Manager profiles are split across GL, AP and AR and do not inherit Finance HOD approval privileges. HR HOD can manage HR and approve leave; Payroll HOD can approve payroll; Payroll Manager can prepare payroll but not approve it; IT Manager has company user/role/security administration without automatically receiving Finance or Payroll approvals. Procurement, Sales and Warehouse approver roles remain separate from ordinary transaction-entry roles.
+Do not advertise a numeric subscription price or tell a customer that Stripe/PayPal checkout is available until a platform super-admin has configured and verified the relevant settings. The plan endpoints and legal terms are reachable; this does not mean that a payment has been accepted or a licence has been issued. Payment approval must remain auditable and must come from an authorised administrator or a verified provider webhook.
 
-The demo checks each module/submodule's required view permissions before returning its page data. Sensitive data is also filtered by data area: finance values require finance access, payroll values require payroll access, and employee details require HR access. All demo requests remain read-only, including for owner/admin demo accounts.
+## 4. Test and QA accounts
 
-**Custom role boundary:** company-specific role names and permission assignments are configured in each customer's OVA database through its `/company/roles` designer. Those custom definitions are not synchronised to this central demo tenant. The web demo shows the shared baseline role templates, not a live customer's custom roles or production data.
+The credentials below are **synthetic QA accounts** for the private test environment. They are not customer accounts, do not identify registered PNG businesses and must not be used for real business transactions. Keep this section in the private repository; do not copy it into public marketing material.
 
-### Delegated platform permissions
+### Read-only evaluation company
 
-Super-admins bypass the delegated permission checks. Sub-admin API calls are checked against these permission codes:
-
-| Permission | Description |
+| Field | QA value |
 |---|---|
-| `companies.read`, `companies.manage` | Read and administer company onboarding records. |
-| `licenses.read`, `licenses.manage` | Read, issue, update and administer OVA licences. |
-| `plans.manage` | Maintain subscription plan terms and prices. |
-| `payments.read`, `payments.review` | Inspect payments/receipts and review payment decisions. |
-| `tickets.read`, `tickets.reply`, `tickets.assign`, `tickets.time` | Read, answer, assign and record support-service time. |
-| `team.manage` | Manage delegated platform staff and permission grants. |
-| `audit.read` | Access permitted platform audit records. |
+| Company | Kumul Trade & Logistics |
+| Legal name | Kumul Trade & Logistics Limited |
+| Demo slug | `kumul-trade-demo` |
+| Currency / country | PGK / PG |
+| Time zone | `Pacific/Port_Moresby` |
+| Data classification | Synthetic demo data; read-only |
 
-A valid session for one audience must not grant access to another audience's workspace. Demo users remain read-only, are restricted to an active synthetic-company membership and are subject to access-expiry checks. The legacy `/signin` route is a compatibility redirect, not a shared sign-in form.
+**Demo owner / administrator**
+- Sign-in: `/demo/signin`
+- Email: `demo.admin@anerp.test`
+- Password: `ANERP-QA-DemoAdmin-_s0#dDgv=B1EkC^izHF2ie`
+- Demo role: `owner` (read-only evaluation; not a platform super-admin)
 
-## 3. Browser page routes
+**Demo employee**
+- Sign-in: `/demo/signin`
+- Email: `demo.employee@anerp.test`
+- Password: `ANERP-QA-DemoEmployee-e-IFTfk$aaZ9+TBtBh5JbJ`
+- Demo role: `employee` (read-only evaluation)
 
-These are the Next.js App Router pages implemented under `app/`. Dynamic segments are shown with braces; their source folders use square brackets.
+The demo tenant and both users were checked in the central database. The application also re-checks that a demo user is still an active member of an active demo company before serving the dashboard. Evaluation accounts created through the request/review workflow have an approved expiry.
 
-| Route | Audience / guard | Purpose |
-|---|---|---|
-| `/` | Public | Product landing page and navigation. |
-| `/about` | Public | Product and company information. |
-| `/request-access` | Public prospect | Request company onboarding/access. |
-| `/demo/request-access` | Public prospect | Request time-limited synthetic evaluation access. |
-| `/demo/signin` | Approved demo account | Evaluation sign-in. |
-| `/signin` | Compatibility redirect | Routes an existing platform, portal or demo session to its own workspace; otherwise enters the demo sign-in flow. |
-| `/auth/redirect` | Auth callback | Resolve the audience-specific destination after authentication. |
-| `/platform-login` | Platform staff | Platform super-admin/sub-admin sign-in. |
-| `/platform-bootstrap` | One-time invitation holder | Complete initial platform super-admin setup using a valid invitation. |
-| `/platform` | Super-admin | Platform overview; sub-admins are directed to the support workspace. |
-| `/platform/companies` | Platform company permission | Central company onboarding and company records. |
-| `/platform/evaluation` | Platform company-management permission | Evaluation request review and approval. |
-| `/platform/licenses` | Platform licence permission | Company subscription and OVA licence administration. |
-| `/platform/payments` | Platform payment permission | Payment review and receipt inspection. |
-| `/platform/plans` | Platform plan permission | Subscription plan management. |
-| `/platform/settings` | Super-admin only | Protected platform, security, integration, email and OVA control settings. |
-| `/platform/support` | Platform support permissions | Customer support desk. |
-| `/platform/team` | Platform team-management permission | Delegated platform team administration. |
-| `/portal/signin` | Company portal user | Client/company portal sign-in. |
-| `/portal` | Authenticated portal user | Company-scoped subscription, licence, payment and support overview. |
-| `/portal/request-license` | Authenticated portal user | Submit or renew the company-wide OVA licence request. |
-| `/dashboard` | Approved demo user | Synthetic, read-only ERP experience. |
-| `/dashboard/access` | Authenticated demo user | Explains role/module access restrictions. |
-| `/dashboard/{section}` | Demo user with module access | Render a top-level role-authorised module overview. |
-| `/dashboard/{section}/{submodule}` | Demo user with the submodule's view permission | Render one nested OVA-aligned synthetic submodule. The server checks its required permission before loading data. |
-| `/robots.txt` | Public crawler | Generated crawler policy. |
-| `/sitemap.xml` | Public crawler | Generated sitemap. |
+### Synthetic customer / client portal account
 
-### Demo module route keys
+| Field | QA value |
+|---|---|
+| Synthetic company | ANERP QA Test Company |
+| Legal name | ANERP QA Test Company Limited |
+| Synthetic branch | QA Test Branch |
+| Branch code | `QA-LAE` |
+| Portal role | `company_admin` |
+| Data classification | Synthetic QA only |
 
-Only the following keys are accepted by `/dashboard/{section}`; unknown keys return not-found and disallowed keys redirect to the access page.
+- Sign-in: `/portal/signin`
+- Email: `qa.portal@anerp.test`
+- Password: `ANERP-QA-Portal-ofEkz7In_W*_9A#hGLsmqa`
 
-| Key | Browser route | Module shown |
-|---|---|---|
-| `company` | `/dashboard/company` | Company administration |
-| `inventory` | `/dashboard/inventory` | Inventory and warehousing |
-| `procurement` | `/dashboard/procurement` | Procurement and suppliers |
-| `finance` | `/dashboard/finance` | Finance and accounting |
-| `sales` | `/dashboard/sales` | Sales and point of sale |
-| `hr` | `/dashboard/hr` | Human resources |
-| `payroll` | `/dashboard/payroll` | Payroll |
-| `reports` | `/dashboard/reports` | Reporting and analytics |
-| `integrations` | `/dashboard/integrations` | Integrations
+The portal company uses explicit placeholder registration and TIN values marked as QA-only; they are **not** valid company registration details, a valid PNG TIN, or proof of registration. Do not submit real payments, receipts, customer documents or production data using this account.
 
-### Full read-only ERP module and submodule hierarchy
+### Platform super-admin and support sub-admin accounts
 
-The names and grouping below mirror the OVA's `CompanyModuleCatalog`. The module landing route is `/dashboard/{module}`; each leaf route is `/dashboard/{module}/{submodule}`. The nested pages load the relevant synthetic read-only data view only after every required view permission is satisfied.
+There is **no built-in or shared default platform super-admin password**. The platform administrator is not the demo owner and is not the client portal company administrator.
 
-| OVA module | Submodule | Web demo route | Sample data area |
-|---|---|---|---|
-| Company Administration | Users & memberships | `/dashboard/company/users` | Synthetic membership/role distribution |
-| Company Administration | Audit history | `/dashboard/company/audit` | Synthetic activity events |
-| Inventory & Warehousing | Products & catalogue | `/dashboard/inventory/products` | Products, balances and movements |
-| Inventory & Warehousing | Warehouses | `/dashboard/inventory/warehouses` | Warehouse/branch coverage |
-| Inventory & Warehousing | Stock movements | `/dashboard/inventory/movements` | Movement history |
-| Inventory & Warehousing | Stock counts & adjustments | `/dashboard/inventory/counts` | Count/adjustment status |
-| Inventory & Warehousing | Replenishment | `/dashboard/inventory/replenishment` | Reorder and replenishment overview |
-| Inventory & Warehousing | Warehouse bins & quarantine | `/dashboard/inventory/bins` | Bin/quarantine overview |
-| Inventory & Warehousing | Transfer reconciliation | `/dashboard/inventory/transfers` | Transfer status |
-| Procurement & Suppliers | Suppliers | `/dashboard/procurement/suppliers` | Synthetic supplier directory |
-| Procurement & Suppliers | Purchase orders | `/dashboard/procurement/orders` | Purchase-order register |
-| Procurement & Suppliers | Supplier invoice matching | `/dashboard/procurement/matching` | Invoice/order matching status |
-| Procurement & Suppliers | Import assessments | `/dashboard/procurement/imports` | Import-assessment queue |
-| Procurement & Suppliers | Supplier stock returns | `/dashboard/procurement/returns` | Supplier return status |
-| Finance & Accounting | Finance overview | `/dashboard/finance/overview` | AR/AP synthetic summary |
-| Finance & Accounting | Supplier payments | `/dashboard/finance/payments` | Supplier payment status |
-| Finance & Accounting | Customer receipts | `/dashboard/finance/receipts` | Customer receipt summary |
-| Finance & Accounting | Customer statements & reminders | `/dashboard/finance/statements` | Customer ledger references |
-| Finance & Accounting | Credit, debit notes & refunds | `/dashboard/finance/credit-notes` | Customer adjustments |
-| Finance & Accounting | Supplier credit notes | `/dashboard/finance/supplier-credit-notes` | Supplier adjustments |
-| Finance & Accounting | Banking & reconciliation | `/dashboard/finance/banking` | Bank/EFTPOS reconciliation |
-| Finance & Accounting | Foreign exchange rates | `/dashboard/finance/fx` | FX rate snapshots |
-| Finance & Accounting | GST summary | `/dashboard/finance/gst-summary` | PNG GST summary |
-| Finance & Accounting | GST returns | `/dashboard/finance/gst-returns` | GST return status |
-| Finance & Accounting | GST withholding certificates | `/dashboard/finance/gst-withholding` | Withholding certificates |
-| Finance & Accounting | Section 65A withholding | `/dashboard/finance/section-65a` | Notices/remittance summary |
-| Sales & Point of Sale | Sales orders | `/dashboard/sales/orders` | Sales-order register |
-| Sales & Point of Sale | Customer price lists | `/dashboard/sales/pricing` | Pricing structures |
-| Sales & Point of Sale | Point of Sale | `/dashboard/sales/pos` | POS activity summary |
-| Sales & Point of Sale | Customer sales returns | `/dashboard/sales/returns` | Return status |
-| Sales & Point of Sale | Delivery runs | `/dashboard/sales/delivery` | Delivery execution |
-| Human Resources | Employee records | `/dashboard/hr/people` | Synthetic employee directory |
-| Human Resources | Leave management | `/dashboard/hr/leave` | Leave workflow summary |
-| Human Resources | Attendance | `/dashboard/hr/attendance` | Attendance overview |
-| Payroll | Payroll runs | `/dashboard/payroll/runs` | Payroll-period summaries |
-| Payroll | Payslips | `/dashboard/payroll/payslips` | Payslip status summary |
-| Reporting & Analytics | Reports | `/dashboard/reports/overview` | Synthetic reports |
-| Integrations | EFTPOS provider connections | `/dashboard/integrations/eftpos` | Illustrative adapter metadata only |
+The initial super-admin is created through the one-time, email-bound `/platform-bootstrap` invitation flow. The invitation is single-use, expires, and is restricted to the authorised email address. The authorised platform owner is `cndrih3@gmail.com`; the owner must complete the issued invitation and choose a unique password of at least 14 characters. The password and invitation token are intentionally not stored in this README or in Git. Store the chosen password in an approved password manager.
 
-The same page component is used for each leaf, but its route definition points to a specific data section. Where the OVA reuses one Blade page for multiple submodules (for example HR or payroll), the web demo keeps the submodule names separate for navigation and test coverage. It does not pretend to expose separate production modules that the OVA does not implement.
+At the time this README was prepared, the database contained no active `platform_users` record. Therefore **do not treat a platform super-admin account as provisioned until the owner has completed the bootstrap flow and a successful sign-in has been verified**. The super-admin creates any additional support sub-admin accounts and grants only the specific ticket/support permissions required.
 
-## 4. HTTP API routes
+### Local OVA Company Admin
 
-The method list below reflects exported methods in the corresponding `app/api/**/route.ts` handler. Dynamic `{id}` parameters correspond to Next.js `[id]` folders.
+The on-premises OVA creates the first local Company Admin during the licensed installation bootstrap. The installer prompts the authorised operator to supply that user's identity and password. There is no shared default OVA administrator login and none of the website QA passwords above is an OVA login.
 
-| Endpoint | Methods | Audience / purpose |
-|---|---|---|
-| `/api/auth/[...nextauth]` | GET, POST | NextAuth sign-in, callback and session endpoints. |
-| `/api/demo/access-request` | POST | Public demo-access request; Turnstile verification applies when enabled. |
-| `/api/health` | GET | Application/database health probe. |
-| `/api/integrations/v1/installations` | GET | API-key-authenticated integration lookup for OVA installations. |
-| `/api/licensing/activate` | POST | OVA activation request and signed entitlement issuance. |
-| `/api/licensing/plans` | GET | Public subscription plan terms. |
-| `/api/licensing/terms` | GET | Current legal terms required by the OVA activation flow. |
-| `/api/licensing/validate` | POST | OVA entitlement validation/refresh bound to activation secret and installation fingerprint. |
-| `/api/platform/bootstrap` | POST | Complete the one-time initial platform administrator bootstrap. |
-| `/api/platform/companies` | GET, POST | List/create companies; delegated `companies.read`/`companies.manage`. |
-| `/api/platform/evaluation-requests` | GET | List evaluation requests; `companies.read`. |
-| `/api/platform/evaluation-requests/{id}` | PATCH | Review an evaluation request; `companies.manage`. |
-| `/api/platform/license-requests` | GET | List company licence requests; `licenses.read`. |
-| `/api/platform/license-requests/{id}` | PATCH | Review licence requests; `licenses.manage`. |
-| `/api/platform/licenses` | GET, POST | List/create licences; `licenses.read`/`licenses.manage`. |
-| `/api/platform/licenses/{id}` | PATCH | Administer a licence; `licenses.manage`. |
-| `/api/platform/payments` | GET | List payments; `payments.read`. |
-| `/api/platform/payments/{id}` | PATCH | Approve/review payment and fulfil company-wide licence; `payments.review`. |
-| `/api/platform/payments/{id}/receipt` | GET | Retrieve an authorised receipt for review; `payments.read`. |
-| `/api/platform/plans` | GET, PATCH | Read/update subscription plan definitions; plan updates require `plans.manage`. |
-| `/api/platform/settings` | GET, PUT | Protected platform settings. |
-| `/api/platform/settings/api-keys` | GET, POST | List/create platform integration API keys. |
-| `/api/platform/settings/api-keys/{id}` | PATCH | Update/revoke an API key. |
-| `/api/platform/settings/test-email` | POST | Send a platform email configuration test. |
-| `/api/platform/support/agents` | GET | List support agents; `tickets.assign`. |
-| `/api/platform/support/settings` | GET, PUT | Read/update support settings. |
-| `/api/platform/team` | GET, POST | List/create delegated platform staff; `team.manage`. |
-| `/api/platform/team/{id}` | PATCH | Update delegated platform staff; `team.manage`. |
-| `/api/portal/checkout` | POST | Create a company-scoped payment checkout. |
-| `/api/portal/checkout/paypal/capture` | POST | Capture and reconcile the authenticated company's PayPal checkout. |
-| `/api/portal/license-requests` | POST | Submit a company-wide licence request. |
-| `/api/portal/licenses` | GET | Read the authenticated company's licence state. |
-| `/api/portal/licenses/{id}/key` | POST | Retrieve the authorised activation key for a company licence. |
-| `/api/portal/overview` | GET | Company portal dashboard summary. |
-| `/api/portal/payments` | GET | List company payments. |
-| `/api/portal/payments/receipt` | POST | Submit a deposit/payment receipt for review. |
-| `/api/public/overview` | GET | Public product overview data. |
-| `/api/public/runtime-settings` | GET | Public-safe runtime settings; no server secrets. |
-| `/api/security/turnstile/verify` | POST | Verify a Turnstile challenge and issue short-lived form proof. |
-| `/api/support/tickets` | GET, POST | Read accessible support tickets or create a client ticket. |
-| `/api/support/tickets/{id}` | PATCH | Assign/update a ticket; `tickets.assign`. |
-| `/api/support/tickets/{id}/messages` | GET, POST | Read/reply to a ticket; portal ownership or platform ticket permissions required. |
-| `/api/support/tickets/{id}/time` | POST | Record ticket service time; `tickets.time`. |
-| `/api/traffic` | GET, POST | Ingest website traffic events and retrieve permitted traffic reporting. |
-| `/api/webhooks/paypal` | POST | Verify/process PayPal provider webhook events. |
-| `/api/webhooks/stripe` | POST | Verify/process Stripe signed webhook events. |
+## 5. Central configuration and secrets
 
-**Authorization conventions:** platform routes require a platform session and route-specific delegated permissions where applicable; portal routes use the authenticated company identity and must remain company-scoped; integration routes require a platform API key; provider webhooks must pass provider signature verification; licensing routes authenticate the OVA protocol and installation data rather than browser users. A payment redirect alone is not proof of a verified payment.
+Use `.env.example` as the variable-name template for local development. Production values are configured in Vercel Project Settings → Environment Variables. Do not commit `.env.local`, database URLs, access tokens, signing keys, receipt-encryption keys, authentication secrets or payment-provider secrets.
 
-## 5. Component and service responsibilities
-
-| Area | Main paths | Responsibility |
-|---|---|---|
-| Authentication | `auth.ts`, `app/api/auth/`, `lib/platform-auth.ts` | NextAuth providers, credentials validation, session claims and audience separation. |
-| Public site | `app/page.tsx`, `app/about/`, `components/LiveOverview.tsx`, `components/CapabilityCarousel.tsx`, `components/LiveHeroPreview.tsx` | Public product information and capability previews. |
-| Platform staff UI | `app/platform/`, `components/PlatformHome.tsx`, `components/PlatformShell.tsx` | Admin overview, navigation and platform screens. |
-| Company onboarding | `app/api/platform/companies/`, `components/CompanyAdminPanel.tsx`, `components/PlatformBootstrapForm.tsx` | Company metadata, operating locations and initial staff bootstrap. |
-| Licensing | `app/api/licensing/`, `app/api/platform/licenses/`, `lib/licensing.ts`, `lib/platform-crypto.ts` | Activation, validation, installation binding and RS256 entitlement generation. |
-| Payments | `app/api/portal/checkout/`, `app/api/platform/payments/`, `app/api/webhooks/`, `lib/payments.ts` | Checkout, receipts, webhook validation, payment decisions and idempotent licence issuance/renewal. |
-| Client portal | `app/portal/`, `components/PortalDashboard.tsx`, `components/PortalLicenseRequest.tsx` | Company-scoped subscription and support self-service. |
-| Evaluation | `app/demo/`, `app/dashboard/`, `lib/access-control.ts`, `lib/dashboard-data.ts` | OVA-aligned, nested module/submodule hierarchy; baseline roles and permission checks; synthetic, read-only test data. |
-| Support | `app/api/support/`, `components/SupportAdminPanel.tsx` | Ticket lifecycle, messages, assignment and time records. |
-| Platform configuration | `app/platform/settings/`, `components/PlatformSettingsPanel.tsx`, `lib/platform-settings.ts` | Protected runtime, security, integrations, communications and OVA control policy. |
-| Analytics | `app/api/traffic/`, `components/TrafficOverview.tsx`, `components/VisitorTracker.tsx` | Public traffic ingestion and reporting. |
-| Data access | `lib/db.ts`, `sql/migrations/` | Central PostgreSQL connection and schema evolution. |
-| Shared visual layer | `components/`, `app/globals.css`, `public/` | Reusable UI, styles, brand and preview assets. |
-
-## 6. Configuration and development
-
-Use `.env.example` as the variable-name template. Configure real production values using Vercel's encrypted environment settings. Never commit `.env.local`, credentials, bootstrap tokens, API keys, private signing keys, database URLs or customer data.
+Key configuration includes:
 
 | Variable | Purpose |
 |---|---|
-| `DATABASE_URL` | Central platform PostgreSQL connection. |
-| `AUTH_SECRET` | NextAuth session/JWT signing. |
-| `AUTH_TRUST_HOST` | Reverse-proxy host trust. |
-| `DEMO_COMPANY_SLUG` | Synthetic demo company selector. |
-| `DEMO_ADMIN_EMAIL` / `DEMO_PASSWORD_HASH` | Demo owner identity and password hash. |
-| `DEMO_EMPLOYEE_EMAIL` / `DEMO_EMPLOYEE_PASSWORD_HASH` | Demo employee identity and password hash. |
-| `ANERP_LICENSE_ENCRYPTION_KEY` | Encrypts activation material. |
-| `ANERP_LICENSE_PRIVATE_KEY` | RS256 signing key; server only. |
-| `ANERP_LICENSE_HASH_SECRET` | Server-side keyed hashing. |
-| `ANERP_RECEIPT_ENCRYPTION_KEY` | Payment receipt encryption. |
-| `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET` | Optional Google OAuth. |
-| `AUTH_LINKEDIN_ID` / `AUTH_LINKEDIN_SECRET` | Optional LinkedIn OAuth. |
+| `DATABASE_URL` | Central platform PostgreSQL connection string |
+| `AUTH_SECRET` | NextAuth session/JWT signing secret |
+| `AUTH_TRUST_HOST` | Trust the configured reverse-proxy host |
+| `DEMO_COMPANY_SLUG` | Synthetic demo tenant slug |
+| `DEMO_ADMIN_EMAIL` / `DEMO_PASSWORD_HASH` | Demo owner identity and password hash |
+| `DEMO_EMPLOYEE_EMAIL` / `DEMO_EMPLOYEE_PASSWORD_HASH` | Demo employee identity and password hash |
+| `ANERP_LICENSE_ENCRYPTION_KEY` | AES-256-GCM key for platform activation secrets |
+| `ANERP_LICENSE_PRIVATE_KEY` | RS256 signing key for OVA entitlements |
+| `ANERP_LICENSE_HASH_SECRET` | HMAC key for one-way lookup hashes |
+| `ANERP_RECEIPT_ENCRYPTION_KEY` | AES-256-GCM receipt encryption key |
+| `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET` | Optional Google OAuth for demo sign-in |
+| `AUTH_LINKEDIN_ID` / `AUTH_LINKEDIN_SECRET` | Optional LinkedIn OAuth for demo sign-in |
 
-Requirements: Node.js 22+, npm and PostgreSQL with the platform schema applied.
+The four ANERP licensing/receipt secrets and `AUTH_SECRET` must remain sensitive. The private signing key must never appear in the OVA repository; only the matching public verification key belongs in the OVA source. Rotating encryption, lookup or signing keys is a coordinated migration: it can make previously encrypted records, stored lookup hashes or existing OVA installations incompatible. Follow a documented migration and backup plan before rotating production values.
 
-~~~bash
+## 6. Development
+
+**Requirements:** Node.js 22, npm and a PostgreSQL database with the platform schema applied.
+
+```bash
 cp .env.example .env.local
-# Configure DATABASE_URL and AUTH_SECRET in .env.local.
+# Set DATABASE_URL and AUTH_SECRET in .env.local.
 npm install
 npm run dev
+```
+
+Useful checks:
+
+```bash
 npm run typecheck
 npm run build
-npm start
-~~~
+```
 
-The scripts in `package.json` are `dev` (development server), `build` (production build), `start` (production server) and `typecheck` (TypeScript validation). CI workflow definitions are in `.github/workflows/`.
+The project scripts are defined in `package.json`. GitHub Actions runs the platform type-check and production build on repository changes. The production source directory is the repository root.
 
-## 7. Repository structure and file responsibility guide
+## 7. Browser and release verification
 
-The structure tree below is generated from the recursive Git tree of the inspected `main` revision. It lists every tracked file and directory in that revision, including nested app/API routes, UI components, libraries, SQL migrations, assets, documentation, types and workflow configuration. It is an inventory of tracked source, not a runtime call graph.
+The public production smoke test performed in a real browser verified:
+- The homepage loads at the production hostname.
+- `/demo/signin`, `/demo/request-access`, `/platform-login`, `/portal/signin` and `/request-access` render with their expected headings and forms.
+- No broken public links, desktop horizontal overflow or visible console/network errors were observed in the smoke-test run.
+- The homepage's mobile navigation toggle is present with an accessible label and is hidden at desktop widths. The browser tool could not resize its viewport to 390px, so opening/closing the menu on a narrow physical viewport remains a manual responsive QA check.
 
-| Path | Responsibility |
-|---|---|
-| `.github/workflows/` | Automated web platform validation/build workflow. |
-| `app/` | Browser pages, API handlers, metadata and global styles. |
-| `app/api/` | Server endpoints for identity, licensing, platform, portal, support, security, traffic and webhooks. |
-| `app/platform/` | Platform staff workspace and page-level role guards. |
-| `app/portal/` | Client/company portal. |
-| `app/dashboard/` | Read-only synthetic demo workspace, top-level module overviews, nested submodule pages and role/access summary. |
-| `components/` | Domain panels, form controls, navigation shells, cards and loading states. |
-| `lib/` | Authentication, authorization, baseline OVA role profiles, nested demo module/submodule catalogue, database, licensing, payment and demo-data services. |
-| `sql/migrations/` | Central platform schema migrations. |
-| `public/` | Brand assets and product preview artwork. |
-| `docs/` | Architecture and product-boundary notes. |
-| `types/` | NextAuth user/session type augmentation. |
+No login form was submitted during the public smoke test. The synthetic QA password hashes were checked against the password verifier's PBKDF2-SHA512 format and the corresponding database accounts exist, but end-to-end credentialed sign-in has not yet been certified in the browser. The platform super-admin bootstrap also remains owner-completed; do not claim it is tested until a successful sign-in is recorded.
 
-### Complete tracked tree
+Before release, verify the protected route guards, role boundaries, demo read-only behavior, client portal company scoping, API permission checks, payment-webhook signature handling and signed OVA entitlement round-trip. CI passing is not a substitute for security review, real payment-provider certification or OVA installation testing.
 
-- Repository: `cndrihN/ANERP-Web`
-- Branch: `main`
-- Commit inspected: `4596b3073bb14492594a7264b8639ef251351278`
-- Inventory: 149 tracked files; 99 directory entries.
+## 8. Deployment and ownership
 
-~~~text
-├── .env.example
-├── .github/
-│   └── workflows/
-│       └── web-platform.yml
-├── .gitignore
-├── app/
-│   ├── about/
-│   │   └── page.tsx
-│   ├── api/
-│   │   ├── auth/
-│   │   │   └── [...nextauth]/
-│   │   │       └── route.ts
-│   │   ├── demo/
-│   │   │   └── access-request/
-│   │   │       └── route.ts
-│   │   ├── health/
-│   │   │   └── route.ts
-│   │   ├── integrations/
-│   │   │   └── v1/
-│   │   │       └── installations/
-│   │   │           └── route.ts
-│   │   ├── licensing/
-│   │   │   ├── activate/
-│   │   │   │   └── route.ts
-│   │   │   ├── plans/
-│   │   │   │   └── route.ts
-│   │   │   ├── terms/
-│   │   │   │   └── route.ts
-│   │   │   └── validate/
-│   │   │       └── route.ts
-│   │   ├── platform/
-│   │   │   ├── bootstrap/
-│   │   │   │   └── route.ts
-│   │   │   ├── companies/
-│   │   │   │   └── route.ts
-│   │   │   ├── evaluation-requests/
-│   │   │   │   ├── [id]/
-│   │   │   │   │   └── route.ts
-│   │   │   │   └── route.ts
-│   │   │   ├── license-requests/
-│   │   │   │   ├── [id]/
-│   │   │   │   │   └── route.ts
-│   │   │   │   └── route.ts
-│   │   │   ├── licenses/
-│   │   │   │   ├── [id]/
-│   │   │   │   │   └── route.ts
-│   │   │   │   └── route.ts
-│   │   │   ├── payments/
-│   │   │   │   ├── [id]/
-│   │   │   │   │   ├── receipt/
-│   │   │   │   │   │   └── route.ts
-│   │   │   │   │   └── route.ts
-│   │   │   │   └── route.ts
-│   │   │   ├── plans/
-│   │   │   │   └── route.ts
-│   │   │   ├── settings/
-│   │   │   │   ├── api-keys/
-│   │   │   │   │   ├── [id]/
-│   │   │   │   │   │   └── route.ts
-│   │   │   │   │   └── route.ts
-│   │   │   │   ├── route.ts
-│   │   │   │   └── test-email/
-│   │   │   │       └── route.ts
-│   │   │   ├── support/
-│   │   │   │   ├── agents/
-│   │   │   │   │   └── route.ts
-│   │   │   │   └── settings/
-│   │   │   │       └── route.ts
-│   │   │   └── team/
-│   │   │       ├── [id]/
-│   │   │       │   └── route.ts
-│   │   │       └── route.ts
-│   │   ├── portal/
-│   │   │   ├── checkout/
-│   │   │   │   ├── paypal/
-│   │   │   │   │   └── capture/
-│   │   │   │   │       └── route.ts
-│   │   │   │   └── route.ts
-│   │   │   ├── license-requests/
-│   │   │   │   └── route.ts
-│   │   │   ├── licenses/
-│   │   │   │   ├── [id]/
-│   │   │   │   │   └── key/
-│   │   │   │   │       └── route.ts
-│   │   │   │   └── route.ts
-│   │   │   ├── overview/
-│   │   │   │   └── route.ts
-│   │   │   └── payments/
-│   │   │       ├── receipt/
-│   │   │       │   └── route.ts
-│   │   │       └── route.ts
-│   │   ├── public/
-│   │   │   ├── overview/
-│   │   │   │   └── route.ts
-│   │   │   └── runtime-settings/
-│   │   │       └── route.ts
-│   │   ├── security/
-│   │   │   └── turnstile/
-│   │   │       └── verify/
-│   │   │           └── route.ts
-│   │   ├── support/
-│   │   │   └── tickets/
-│   │   │       ├── [id]/
-│   │   │       │   ├── messages/
-│   │   │       │   │   └── route.ts
-│   │   │       │   ├── route.ts
-│   │   │       │   └── time/
-│   │   │       │       └── route.ts
-│   │   │       └── route.ts
-│   │   ├── traffic/
-│   │   │   └── route.ts
-│   │   └── webhooks/
-│   │       ├── paypal/
-│   │       │   └── route.ts
-│   │       └── stripe/
-│   │           └── route.ts
-│   ├── auth/
-│   │   └── redirect/
-│   │       └── page.tsx
-│   ├── dashboard/
-│   │   ├── [section]/
-│   │   │   ├── [submodule]/
-│   │   │   │   └── page.tsx
-│   │   │   ├── loading.tsx
-│   │   │   └── page.tsx
-│   │   ├── access/
-│   │   │   ├── loading.tsx
-│   │   │   └── page.tsx
-│   │   ├── layout.tsx
-│   │   ├── loading.tsx
-│   │   └── page.tsx
-│   ├── demo/
-│   │   ├── request-access/
-│   │   │   └── page.tsx
-│   │   └── signin/
-│   │       └── page.tsx
-│   ├── globals.css
-│   ├── icon.svg
-│   ├── layout.tsx
-│   ├── page.tsx
-│   ├── platform/
-│   │   ├── companies/
-│   │   │   └── page.tsx
-│   │   ├── evaluation/
-│   │   │   └── page.tsx
-│   │   ├── layout.tsx
-│   │   ├── licenses/
-│   │   │   └── page.tsx
-│   │   ├── page.tsx
-│   │   ├── payments/
-│   │   │   └── page.tsx
-│   │   ├── plans/
-│   │   │   └── page.tsx
-│   │   ├── settings/
-│   │   │   └── page.tsx
-│   │   ├── support/
-│   │   │   └── page.tsx
-│   │   └── team/
-│   │       └── page.tsx
-│   ├── platform-bootstrap/
-│   │   └── page.tsx
-│   ├── platform-login/
-│   │   └── page.tsx
-│   ├── portal/
-│   │   ├── page.tsx
-│   │   ├── request-license/
-│   │   │   └── page.tsx
-│   │   └── signin/
-│   │       └── page.tsx
-│   ├── request-access/
-│   │   └── page.tsx
-│   ├── robots.ts
-│   ├── signin/
-│   │   └── page.tsx
-│   └── sitemap.ts
-├── auth.ts
-├── components/
-│   ├── CapabilityCarousel.tsx
-│   ├── CompanyAdminPanel.tsx
-│   ├── DashboardCharts.tsx
-│   ├── DashboardLoading.tsx
-│   ├── DashboardShell.tsx
-│   ├── DemoAccessRequestForm.tsx
-│   ├── DemoModuleView.tsx
-│   ├── DeveloperBanner.tsx
-│   ├── EvaluationAccessPanel.tsx
-│   ├── LicenseAdminPanel.tsx
-│   ├── LicensePlans.tsx
-│   ├── LiveHeroPreview.tsx
-│   ├── LiveOverview.tsx
-│   ├── PaymentReviewPanel.tsx
-│   ├── PlanAdminPanel.tsx
-│   ├── PlatformBootstrapForm.tsx
-│   ├── PlatformHome.tsx
-│   ├── PlatformSettingsPanel.tsx
-│   ├── PlatformShell.tsx
-│   ├── PlatformTeamPanel.tsx
-│   ├── PortalDashboard.tsx
-│   ├── PortalLicenseRequest.tsx
-│   ├── RuntimeSiteBanner.tsx
-│   ├── SignInForm.tsx
-│   ├── SignInPageShell.tsx
-│   ├── SupportAdminPanel.tsx
-│   ├── TrafficOverview.tsx
-│   ├── TurnstileWidget.tsx
-│   └── VisitorTracker.tsx
-├── docs/
-│   ├── PRODUCT_DEPLOYMENT_BOUNDARIES.md
-│   └── WEB_PLATFORM.md
-├── lib/
-│   ├── access-control.ts
-│   ├── dashboard-data.ts
-│   ├── db.ts
-│   ├── format.ts
-│   ├── licensing.ts
-│   ├── ova-control-policy.ts
-│   ├── password.ts
-│   ├── payments.ts
-│   ├── platform-api-keys.ts
-│   ├── platform-auth.ts
-│   ├── platform-crypto.ts
-│   ├── platform-mail.ts
-│   ├── platform-settings.ts
-│   └── turnstile.ts
-├── LICENSE
-├── next.config.ts
-├── package.json
-├── postcss.config.mjs
-├── public/
-│   ├── anerplogo.svg
-│   └── platform-previews/
-│       ├── finance-light.svg
-│       ├── inventory-light.svg
-│       ├── people-light.svg
-│       ├── procurement-light.svg
-│       └── sales-light.svg
-├── README.md
-├── sql/
-│   └── migrations/
-│       ├── 2026_12_09_000000_platform_schema_baseline.sql
-│       ├── 2026_12_09_000001_create_website_traffic_events.sql
-│       ├── 2026_12_09_000002_platform_initial_admin_bootstrap.sql
-│       ├── 2026_12_09_000003_company_wide_licensing.sql
-│       └── 2026_12_09_000004_company_license_requests_and_unscoped_licensing.sql
-├── tailwind.config.ts
-├── tsconfig.json
-└── types/
-    └── next-auth.d.ts
-~~~
+Vercel project `anerp-preview` is connected to `casndrih/ANERP-Web` and deploys from `main`. The original production hostname is `https://anerp-preview.vercel.app`. Review the Vercel production deployment after each main-branch change, then run the public and protected-route smoke tests before announcing the release.
 
-## 8. Security and release verification
+The OVA application and installer are maintained independently in [casndrih/ANERP](https://github.com/casndrih/ANERP). A web-platform release must not silently change the OVA's local schema or move customer operational records into the central platform.
 
-- Preserve separation between central platform data and customer-local operational ERP data.
-- Enforce company scoping on every portal read and mutation; never trust a browser-supplied company identifier.
-- Keep delegated platform permissions least-privilege. Support roles must not implicitly become super-admin.
-- Demo data must remain synthetic, read-only and expiry-controlled.
-- Store receipts and company documents in private, authenticated storage.
-- Verify provider signatures before changing payment state; make payment fulfilment idempotent and auditable.
-- Keep private signing/encryption keys and server credentials out of the OVA and browser bundles. Only the matching public entitlement-verification key belongs in the OVA.
-- Validate activation/refresh token signatures on the OVA and test the full round-trip before a release.
-- A successful TypeScript check/build does not certify role isolation, live payment-provider readiness, notification delivery or a real ESXi/OVA activation. Test each audience, protected permission boundary, webhook signature path and OVA verification before release.
+## 9. Security and QA hygiene
 
-For appliance setup and recovery, consult [ESXi deployment](https://github.com/cndrihN/ANERP/blob/main/docs/ESXI_DEPLOYMENT.md) and [backup/restore](https://github.com/cndrihN/ANERP/blob/main/docs/OPERATIONS_BACKUP_RESTORE.md).
-
-## Staff onboarding and role-to-route access
-
-The evaluation dashboard shows the module/submodule visibility produced by the demo session's assigned baseline role. It is not the staff administration system and cannot create employees or change access.
-
-In the live customer OVA, Company Administration is the source of truth for staff login access:
-
-1. A Company Owner or delegated Company Administrator invites a staff member and selects the required system access role before the invitation is sent.
-2. On acceptance, the company membership is created with that selected role. Registered permissions determine both navigation visibility and server-side route access. HR Staff, HR Manager, HR HOD, Payroll Manager and Payroll HOD therefore receive different route sets according to their role grants.
-3. HR creates the employment record and links it to the active company login. The employee record displays the current membership role; linking the record does not grant or change permissions.
-4. Department and job-title values are descriptive HR data, not authorization inputs. An employee record without a linked active login cannot sign in or open ERP modules.
-
-The Web demo intentionally uses a read-only synthetic tenant and baseline role profiles only. Customer-specific role names and permission changes remain local to each OVA and are not synchronised to this web test environment.
+- Use only the synthetic accounts above for demonstrations and test runs.
+- Rotate the documented QA passwords if this private repository is shared beyond its authorised maintainers or after a QA cycle.
+- Keep super-admin passwords and one-time bootstrap invitations out of Git, chat logs and application source.
+- Never use a demo or portal account to hold real company records or production payment data.
+- Keep central platform DB credentials server-side; never expose them through `NEXT_PUBLIC_*` variables or client bundles.
+- Review audit records and access logs during QA, and remove or expire test users/companies when the QA cycle ends.
+- Preserve the data-plane separation: only licences, company/branch metadata and necessary entitlement state cross the Vercel/OVA boundary.

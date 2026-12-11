@@ -50,7 +50,7 @@ export default async function DashboardPage() {
             <div className="mt-0.5 text-[10px] text-blue-700">
               {canViewSensitive
                 ? "All demo modules and their synthetic summary fields are available. No live company data or write operations are exposed."
-                : "Only the OVA-aligned modules and submodules assigned to this demo role are available. Sensitive fields are filtered by each module permission."}
+                : "All demo modules are available. Financial values, payroll figures, employee names and private HR details are hidden for this role."}
             </div>
           </div>
         </div>
