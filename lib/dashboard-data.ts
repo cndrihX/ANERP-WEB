@@ -327,6 +327,39 @@ export async function getDemoModuleData(companyId: string, section: DemoDataKey,
                       FROM activity_events a
                      WHERE a.company_id=$1 ORDER BY a.occurred_at DESC LIMIT 15`, [companyId]),
       ]);
+      if (submoduleKey === "users") {
+        const rows = await query<any>(\`SELECT cu.user_id::text AS reference,u.name AS member,cu.role_code,
+                                                COALESCE(b.name,'Company-wide') AS branch,
+                                                CASE WHEN cu.is_active THEN 'Active' ELSE 'Inactive' END AS status,
+                                                COALESCE(to_char(cu.access_expires_at::date,'YYYY-MM-DD'),'No expiry') AS access_expiry
+                                           FROM company_user cu
+                                           JOIN users u ON u.id=cu.user_id
+                                           LEFT JOIN branches b ON b.id=cu.branch_id AND b.company_id=cu.company_id
+                                          WHERE cu.company_id=$1
+                                          ORDER BY u.name LIMIT 100\`, [companyId]);
+        return {
+          title: "Users & memberships",
+          description: "Synthetic company membership records with role, branch scope and access-expiry status. Passwords, authentication secrets and personal contact fields are never shown.",
+          stats: [
+            { label: "Membership records", value: String(rows.rows.length), hint: "Company-scoped demo accounts" },
+            { label: "Active memberships", value: String(rows.rows.filter((row: any) => row.status === "Active").length), hint: "Current synthetic access" },
+            { label: "Recent admin events", value: String(events.rows.length), hint: "Recent demo administration events" },
+          ],
+          tables: [{
+            title: "Company user memberships",
+            description: "Read-only account and branch assignment reference. Role changes are performed only in the customer OVA.",
+            columns: [
+              { key: "reference", label: "User ref", emphasis: true },
+              { key: "member", label: "Member" },
+              { key: "role_code", label: "Company role" },
+              { key: "branch", label: "Operating location" },
+              { key: "access_expiry", label: "Access expiry" },
+              { key: "status", label: "Status" },
+            ],
+            rows: rows.rows,
+          }],
+        };
+      }
       if (submoduleKey === "roles") {
         const owner = roleCode === "owner" || roleCode === "admin";
         const permitted = (codes: string[]) => owner || codes.some((code) => hasDemoPermission(roleCode, code));
