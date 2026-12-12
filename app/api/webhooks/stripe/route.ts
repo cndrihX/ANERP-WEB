@@ -17,9 +17,34 @@ export async function POST(request:NextRequest) {
  try {event=JSON.parse(raw);} catch {return NextResponse.json({error:"Invalid event body."},{status:400});}
  if(!event?.id || typeof event.id!=="string") return NextResponse.json({error:"Stripe event identifier missing."},{status:400});
  const paidTypes=new Set(["checkout.session.completed","checkout.session.async_payment_succeeded"]);
- if(!paidTypes.has(event.type)) return NextResponse.json({received:true,ignored:true});
+ const unpaidTypes=new Set(["checkout.session.expired","checkout.session.async_payment_failed"]);
  const object=event.data?.object||{};
  const paymentId=String(object.metadata?.payment_id||object.client_reference_id||"");
+ if(unpaidTypes.has(event.type)) {
+  if(!/^[0-9a-f-]{36}$/i.test(paymentId)) return NextResponse.json({error:"Expired Stripe checkout metadata is invalid."},{status:422});
+  const client=await db.connect();
+  try {
+   await client.query("BEGIN");
+   const inserted=await client.query(
+    `INSERT INTO payment_events(provider,event_id,event_type,payload_hash)
+     VALUES('stripe',$1,$2,$3) ON CONFLICT(provider,event_id) DO NOTHING RETURNING id`,
+    [event.id,event.type,createHash("sha256").update(raw).digest("hex")],
+   );
+   if(!inserted.rowCount) {await client.query("COMMIT");return NextResponse.json({received:true,duplicate:true});}
+   await client.query(
+    `UPDATE payment_records SET status='failed',notes=concat_ws(E'\\n',notes,'Stripe checkout expired or payment failed.'),updated_at=NOW()
+      WHERE id=$1 AND provider='stripe' AND status='pending'`,
+    [paymentId],
+   );
+   await client.query("COMMIT");
+   return NextResponse.json({received:true,cancelled:true});
+  } catch(error) {
+   await client.query("ROLLBACK").catch(()=>undefined);
+   console.error("ANERP Stripe expiry processing failed:",error);
+   return NextResponse.json({error:"Stripe expiry event processing failed."},{status:500});
+  } finally {client.release();}
+ }
+ if(!paidTypes.has(event.type)) return NextResponse.json({received:true,ignored:true});
  if(!/^[0-9a-f-]{36}$/i.test(paymentId) || object.payment_status!=="paid" && event.type==="checkout.session.completed") {
    return NextResponse.json({error:"Paid Stripe checkout metadata is invalid."},{status:422});
  }
