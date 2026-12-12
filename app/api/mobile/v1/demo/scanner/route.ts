@@ -102,8 +102,18 @@ export async function POST(request: NextRequest) {
        ON CONFLICT (company_id,scanned_by,idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING
        RETURNING id::text,barcode,quantity::text,scanned_at::text`,
       [scope.companyId, sessionId, barcode, scope.actorId, quantity, key]);
-    if (!scan.rows[0]) return NextResponse.json({ error: "Barcode not found, session closed, or duplicate request." }, { status: 404 });
-    return NextResponse.json({ scan: scan.rows[0] }, { status: 201, headers: { "Cache-Control": "no-store" } });
+    if (!scan.rows[0]) {
+      const duplicate = await query(
+        `SELECT id::text,barcode,quantity::text,scanned_at::text
+           FROM public.demo_scanner_test_scans
+          WHERE company_id=$1 AND scanned_by=$2 AND idempotency_key=$3 LIMIT 1`,
+        [scope.companyId, scope.actorId, key]);
+      if (duplicate.rows[0]) {
+        return NextResponse.json({ scan: duplicate.rows[0], duplicate: true }, { headers: { "Cache-Control": "no-store" } });
+      }
+      return NextResponse.json({ error: "Barcode not found or session closed." }, { status: 404 });
+    }
+    return NextResponse.json({ scan: scan.rows[0], duplicate: false }, { status: 201, headers: { "Cache-Control": "no-store" } });
   }
   return NextResponse.json({ error: "Supported actions are start, scan and close." }, { status: 422 });
 }
