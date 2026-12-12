@@ -23,11 +23,19 @@ export async function PATCH(request:NextRequest,context:{params:Promise<{id:stri
   const valid=await query("SELECT id FROM platform_users WHERE id=$1 AND is_active=TRUE",[assignedTo]);
   if(!valid.rowCount) return NextResponse.json({error:"Selected support agent is unavailable."},{status:422});
  }
- const current=await query<{id:string;billable:boolean;hourly_rate:string|null;total_amount:string}>(
-  "SELECT id::text,billable,hourly_rate::text,total_amount::text FROM support_tickets WHERE id=$1",[id]);
+ const current=await query<{id:string;billable:boolean;hourly_rate:string|null;total_amount:string;company_id:string}>(
+  "SELECT id::text,billable,hourly_rate::text,total_amount::text,company_id::text FROM support_tickets WHERE id=$1",[id]);
  if(!current.rows[0]) return NextResponse.json({error:"Ticket not found."},{status:404});
  let rate=current.rows[0].hourly_rate;
  if(billable===true && !current.rows[0].billable) {
+  const consent=await query(
+   `SELECT id FROM platform_audit_log
+     WHERE action='SUPPORT_TICKET_BILLABLE_CONSENT'
+       AND resource_type='support_tickets' AND resource_id=$1
+     LIMIT 1`,
+   [id],
+  );
+  if(!consent.rowCount) return NextResponse.json({error:"The customer must explicitly approve billable support before this ticket can become chargeable."},{status:409});
   const setting=await query<{value:any}>("SELECT value FROM platform_settings WHERE key='support_hourly_rate'");
   const conf=setting.rows[0]?.value;
   const configured=Number(conf?.amount||0);
