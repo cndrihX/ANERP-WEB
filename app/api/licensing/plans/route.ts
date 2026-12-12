@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { query } from "@/lib/db";
+import { getPlatformRuntimeSettings } from "@/lib/platform-settings";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +14,8 @@ export async function GET() {
               paypal_price::text,paypal_currency
          FROM license_plans WHERE active=TRUE ORDER BY sort_order`,
     );
+    const runtimeSettings=await getPlatformRuntimeSettings();
+    const paymentSettings=runtimeSettings.payments;
     return NextResponse.json({
       plans: result.rows.map((item) => ({
         code: item.code, name: item.name, durationMonths: item.duration_months,
@@ -22,8 +25,8 @@ export async function GET() {
       })),
       payments: {
         bankDeposit: true,
-        stripe: Boolean(process.env.STRIPE_SECRET_KEY),
-        paypal: Boolean(process.env.PAYPAL_CLIENT_ID && process.env.PAYPAL_CLIENT_SECRET && process.env.PAYPAL_WEBHOOK_ID),
+        stripe: Boolean(paymentSettings.stripeEnabled && paymentSettings.stripeSecretKey && paymentSettings.stripeWebhookSecret),
+        paypal: Boolean(paymentSettings.paypalEnabled && paymentSettings.paypalClientId && paymentSettings.paypalClientSecret && paymentSettings.paypalWebhookId),
       },
     }, { headers: { "Cache-Control": "public, max-age=60, stale-while-revalidate=300" } });
   } catch (error) {
