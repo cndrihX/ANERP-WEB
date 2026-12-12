@@ -11,6 +11,7 @@ export async function GET() {
    `SELECT t.id::text,t.ticket_number,t.company_id::text,c.display_name AS company_name,
            b.name AS branch_name,t.subject,t.category,t.priority,t.status,t.billable,t.hourly_rate::text,
            t.currency,t.billable_minutes,t.total_amount::text,t.billing_status,t.created_at,t.updated_at,
+           EXISTS(SELECT 1 FROM platform_audit_log a WHERE a.action='SUPPORT_TICKET_BILLABLE_CONSENT' AND a.resource_type='support_tickets' AND a.resource_id=t.id::text) AS billable_consent,
            pu.display_name AS assignee
       FROM support_tickets t JOIN platform_companies c ON c.id=t.company_id
       LEFT JOIN platform_branches b ON b.id=t.branch_id
@@ -25,12 +26,17 @@ export async function GET() {
  const result=await query(
   `SELECT t.id::text,t.ticket_number,t.subject,t.category,t.priority,t.status,t.billable,
           t.hourly_rate::text,t.currency,t.billable_minutes,t.total_amount::text,t.billing_status,
-          t.created_at,t.updated_at,pu.display_name AS assignee
+          t.created_at,t.updated_at,
+          EXISTS(SELECT 1 FROM platform_audit_log a WHERE a.action='SUPPORT_TICKET_BILLABLE_CONSENT' AND a.resource_type='support_tickets' AND a.resource_id=t.id::text) AS billable_consent,
+          pu.display_name AS assignee
      FROM support_tickets t LEFT JOIN platform_users pu ON pu.id=t.assigned_to
     WHERE t.company_id=$1 ORDER BY t.created_at DESC LIMIT 200`,
   [portal.companyId],
  );
- return NextResponse.json({tickets:result.rows},{headers:{"Cache-Control":"no-store"}});
+ const rateResult=await query<{value:any}>("SELECT value FROM platform_settings WHERE key='support_hourly_rate' LIMIT 1");
+ const rateConfig=rateResult.rows[0]?.value;
+ const billableRate=Number(rateConfig?.amount||0);
+ return NextResponse.json({tickets:result.rows,billableRate:{amount:Number.isFinite(billableRate)&&billableRate>0?billableRate:null,currency:String(rateConfig?.currency||"PGK")}},{headers:{"Cache-Control":"no-store"}});
 }
 
 export async function POST(request:NextRequest) {
@@ -79,5 +85,12 @@ export async function POST(request:NextRequest) {
   "INSERT INTO support_ticket_messages (ticket_id,author_type,author_id,message) VALUES ($1,'portal',$2,$3)",
   [created.rows[0].id,portal.id,description],
  );
+ if(billableRequested) {
+  await query(
+   `INSERT INTO platform_audit_log(actor_portal_user_id,action,resource_type,resource_id,details)
+    VALUES($1,'SUPPORT_TICKET_BILLABLE_CONSENT','support_tickets',$2,$3::jsonb)`,
+   [portal.id,created.rows[0].id,JSON.stringify({companyId:portal.companyId,hourlyRate:rate,currency,consentText:"I agree to billable support at the published hourly rate, rounded up to the next full hour."})],
+  );
+ }
  return NextResponse.json({ok:true,ticket:created.rows[0],hourlyRate:rate,currency},{status:201,headers:{"Cache-Control":"no-store"}});
 }
