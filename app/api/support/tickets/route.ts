@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { query } from "@/lib/db";
+import { db,query } from "@/lib/db";
 import { getPlatformUser, getPortalUser } from "@/lib/platform-auth";
 
 export const dynamic="force-dynamic";
@@ -11,6 +11,7 @@ export async function GET() {
    `SELECT t.id::text,t.ticket_number,t.company_id::text,c.display_name AS company_name,
            b.name AS branch_name,t.subject,t.category,t.priority,t.status,t.billable,t.hourly_rate::text,
            t.currency,t.billable_minutes,t.total_amount::text,t.billing_status,t.created_at,t.updated_at,
+           EXISTS(SELECT 1 FROM platform_audit_log a WHERE a.action='SUPPORT_TICKET_BILLABLE_CONSENT' AND a.resource_type='support_tickets' AND a.resource_id=t.id::text) AS billable_consent,
            pu.display_name AS assignee
       FROM support_tickets t JOIN platform_companies c ON c.id=t.company_id
       LEFT JOIN platform_branches b ON b.id=t.branch_id
@@ -25,12 +26,17 @@ export async function GET() {
  const result=await query(
   `SELECT t.id::text,t.ticket_number,t.subject,t.category,t.priority,t.status,t.billable,
           t.hourly_rate::text,t.currency,t.billable_minutes,t.total_amount::text,t.billing_status,
-          t.created_at,t.updated_at,pu.display_name AS assignee
+          t.created_at,t.updated_at,
+          EXISTS(SELECT 1 FROM platform_audit_log a WHERE a.action='SUPPORT_TICKET_BILLABLE_CONSENT' AND a.resource_type='support_tickets' AND a.resource_id=t.id::text) AS billable_consent,
+          pu.display_name AS assignee
      FROM support_tickets t LEFT JOIN platform_users pu ON pu.id=t.assigned_to
     WHERE t.company_id=$1 ORDER BY t.created_at DESC LIMIT 200`,
   [portal.companyId],
  );
- return NextResponse.json({tickets:result.rows},{headers:{"Cache-Control":"no-store"}});
+ const rateResult=await query<{value:any}>("SELECT value FROM platform_settings WHERE key='support_hourly_rate' LIMIT 1");
+ const rateConfig=rateResult.rows[0]?.value;
+ const billableRate=Number(rateConfig?.amount||0);
+ return NextResponse.json({tickets:result.rows,billableRate:{amount:Number.isFinite(billableRate)&&billableRate>0?billableRate:null,currency:String(rateConfig?.currency||"PGK")}},{headers:{"Cache-Control":"no-store"}});
 }
 
 export async function POST(request:NextRequest) {
@@ -68,16 +74,32 @@ export async function POST(request:NextRequest) {
   currency=String(config?.currency||"PGK");
   if(!Number.isFinite(rate)||rate<=0) return NextResponse.json({error:"Hourly support pricing has not yet been configured. Submit the ticket as non-billable or contact ANERP."},{status:409});
  }
- const created=await query<{id:string;ticket_number:string;status:string}>(
-  `INSERT INTO support_tickets
-    (company_id,branch_id,opened_by_portal_user,subject,category,priority,status,description,billable,hourly_rate,currency,billing_status)
-   VALUES ($1,$2,$3,$4,$5,$6,'open',$7,$8,$9,$10,$11)
-   RETURNING id::text,ticket_number::text,status`,
-  [portal.companyId,branchId,portal.id,subject,category,priority,description,billableRequested,rate,currency,billableRequested?"not_ready":"not_billable"],
- );
- await query(
-  "INSERT INTO support_ticket_messages (ticket_id,author_type,author_id,message) VALUES ($1,'portal',$2,$3)",
-  [created.rows[0].id,portal.id,description],
- );
- return NextResponse.json({ok:true,ticket:created.rows[0],hourlyRate:rate,currency},{status:201,headers:{"Cache-Control":"no-store"}});
+ const client=await db.connect();
+ try{
+  await client.query("BEGIN");
+  const created=await client.query<{id:string;ticket_number:string;status:string}>(
+   `INSERT INTO support_tickets
+     (company_id,branch_id,opened_by_portal_user,subject,category,priority,status,description,billable,hourly_rate,currency,billing_status)
+    VALUES ($1,$2,$3,$4,$5,$6,'open',$7,$8,$9,$10,$11)
+    RETURNING id::text,ticket_number::text,status`,
+   [portal.companyId,branchId,portal.id,subject,category,priority,description,billableRequested,rate,currency,billableRequested?"not_ready":"not_billable"],
+  );
+  await client.query(
+   "INSERT INTO support_ticket_messages (ticket_id,author_type,author_id,message) VALUES ($1,'portal',$2,$3)",
+   [created.rows[0].id,portal.id,description],
+  );
+  if(billableRequested) {
+   await client.query(
+    `INSERT INTO platform_audit_log(actor_portal_user_id,action,resource_type,resource_id,details)
+     VALUES($1,'SUPPORT_TICKET_BILLABLE_CONSENT','support_tickets',$2,$3::jsonb)`,
+    [portal.id,created.rows[0].id,JSON.stringify({companyId:portal.companyId,hourlyRate:rate,currency,consentText:"I agree to billable support at the published hourly rate, rounded up to the next full hour."})],
+   );
+  }
+  await client.query("COMMIT");
+  return NextResponse.json({ok:true,ticket:created.rows[0],hourlyRate:rate,currency},{status:201,headers:{"Cache-Control":"no-store"}});
+ }catch(error){
+  await client.query("ROLLBACK").catch(()=>undefined);
+  console.error("ANERP support ticket creation failed:",error);
+  return NextResponse.json({error:"Support ticket could not be created."},{status:500});
+ }finally{client.release();}
 }

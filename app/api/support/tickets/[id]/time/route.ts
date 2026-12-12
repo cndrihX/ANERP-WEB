@@ -18,11 +18,12 @@ export async function POST(request:NextRequest,context:{params:Promise<{id:strin
  try {
   await client.query("BEGIN");
   const ticket=await client.query(
-   "SELECT id::text,billable,hourly_rate::numeric AS hourly_rate,currency,billable_minutes FROM support_tickets WHERE id=$1 FOR UPDATE",
+   "SELECT id::text,status,billable,hourly_rate::numeric AS hourly_rate,currency,billable_minutes FROM support_tickets WHERE id=$1 FOR UPDATE",
    [id],
   );
   const record=ticket.rows[0];
   if(!record) {await client.query("ROLLBACK");return NextResponse.json({error:"Ticket not found."},{status:404});}
+  if(["resolved","closed"].includes(record.status)) {await client.query("ROLLBACK");return NextResponse.json({error:"Reopen this ticket before recording additional support time."},{status:409});}
   if(billable && (!record.billable || Number(record.hourly_rate)<=0)) {await client.query("ROLLBACK");return NextResponse.json({error:"This ticket is not approved for billable support time."},{status:409});}
   await client.query(
    `INSERT INTO support_time_entries (ticket_id,platform_user_id,minutes,hourly_rate,currency,note,billable)

@@ -58,7 +58,7 @@ export async function POST(request:NextRequest) {
       const params=new URLSearchParams();
       params.set("mode","payment");
       params.set("success_url",origin+"/portal?checkout=stripe-success&payment_id="+paymentId);
-      params.set("cancel_url",origin+"/portal?checkout=cancelled");
+      params.set("cancel_url",origin+"/portal?checkout=cancelled&payment_id="+paymentId);
       params.set("client_reference_id",paymentId);
       params.set("customer_email",user.email||"");
       params.set("line_items[0][quantity]","1");
@@ -83,7 +83,7 @@ export async function POST(request:NextRequest) {
       body:JSON.stringify({
         intent:"CAPTURE",
         purchase_units:[{reference_id:paymentId,custom_id:paymentId,description:selected.name+" — company-wide subscription",amount:{currency_code:currency.toUpperCase(),value:total.toFixed(2)}}],
-        application_context:{brand_name:"ANERP",user_action:"PAY_NOW",return_url:origin+"/portal/paypal-return?payment_id="+paymentId,cancel_url:origin+"/portal?checkout=cancelled"}
+        application_context:{brand_name:"ANERP",user_action:"PAY_NOW",return_url:origin+"/portal/paypal-return?payment_id="+paymentId,cancel_url:origin+"/portal?checkout=cancelled&payment_id="+paymentId}
       }),
       cache:"no-store"
     });

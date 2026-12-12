@@ -4,10 +4,11 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "npm run typecheck && npm run check:ova-parity && next build",
+    "build": "npm run typecheck && npm run check:ova-parity && npm run check:buyer-portal && next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "check:ova-parity": "node scripts/check-ova-demo-parity.mjs"
+    "check:ova-parity": "node scripts/check-ova-demo-parity.mjs",
+    "check:buyer-portal": "node scripts/check-buyer-portal-regressions.mjs"
   },
   "dependencies": {
     "flowbite": "3.1.2",
