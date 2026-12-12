@@ -71,19 +71,7 @@ const evaluationAccounts = [
  { role: "Senior Cashier", email: "pos.senior.cashier@anerp.test" },
  { role: "POS Cashier", email: "pos.cashier@anerp.test" },
  { role: "POS Auditor · read only", email: "pos.auditor@anerp.test" },
- { role: "Retail HOD", email: "retail.hod@anerp.test" },
- { role: "Retail Manager", email: "retail.manager@anerp.test" },
- { role: "Retail Assistant Manager", email: "retail.assistant.manager@anerp.test" },
- { role: "Retail Supervisor", email: "retail.supervisor@anerp.test" },
- { role: "Retail Staff", email: "retail.staff@anerp.test" },
- { role: "Retail Merchandising Staff", email: "retail.merchandising.staff@anerp.test" },
- { role: "Retail Stock Controller", email: "retail.stock.controller@anerp.test" },
- { role: "Retail Returns Officer", email: "retail.returns@anerp.test" },
- { role: "POS Manager", email: "pos.manager@anerp.test" },
- { role: "POS Supervisor", email: "pos.supervisor@anerp.test" },
- { role: "Senior Cashier", email: "pos.senior.cashier@anerp.test" },
- { role: "POS Cashier", email: "pos.cashier@anerp.test" },
- { role: "POS Auditor · read only", email: "pos.auditor@anerp.test" },
+
  { role: "Warehouse Staff", email: "warehouse.staff@anerp.test" },
 ];
 
