@@ -9,7 +9,8 @@ type Branch={id:string;branch_code:string;name:string;location:string|null};
 type Plan={code:string;name:string;durationMonths:number;price:number|null;currency:string;paypalPrice:number|null;paypalCurrency:string|null};
 type License={id:string;status:string;expires_at:string;operating_locations:{code:string;name:string;location:string|null}[];plan_name:string;plan_code:string;duration_months:number;key_available:boolean};
 type Payment={id:string;provider:string;status:string;amount:string;currency:string;reference:string|null;plan_name:string;created_at:string;receipt_uploaded:boolean};
-type Ticket={id:string;ticket_number:string;subject:string;category:string;priority:string;status:string;billable:boolean;total_amount:string;currency:string;billing_status:string;created_at:string};
+type Ticket={id:string;ticket_number:string;subject:string;category:string;priority:string;status:string;billable:boolean;billable_consent:boolean;total_amount:string;currency:string;billing_status:string;created_at:string};
+type TicketMessage={id:number;author_type:"portal"|"platform";author_name:string|null;message:string;created_at:string};
 type Overview={company:{display_name:string;legal_name:string;contact_email:string;status:string};branches:Branch[];user:{name:string;email:string;roleCode:string}};
 const date=(value:string)=>new Date(value).toLocaleDateString("en-PG",{day:"numeric",month:"short",year:"numeric"});
 const money=(amount:string,currency:string)=>new Intl.NumberFormat("en-PG",{style:"currency",currency:currency.trim()}).format(Number(amount||0));
@@ -32,6 +33,14 @@ export function PortalDashboard(){
  const [ticketForm,setTicketForm]=useState({subject:"",category:"general",priority:"normal",branchId:"",description:"",billable:false,consent:false});
  const [ticketBusy,setTicketBusy]=useState(false);
  const [ticketMessage,setTicketMessage]=useState("");
+ const [paymentAvailability,setPaymentAvailability]=useState({bankDeposit:true,stripe:false,paypal:false});
+ const [billableRate,setBillableRate]=useState<{amount:number|null;currency:string}>({amount:null,currency:"PGK"});
+ const [expandedTicketId,setExpandedTicketId]=useState("");
+ const [ticketMessages,setTicketMessages]=useState<TicketMessage[]>([]);
+ const [ticketMessagesLoading,setTicketMessagesLoading]=useState(false);
+ const [ticketReply,setTicketReply]=useState("");
+ const [ticketReplyBusy,setTicketReplyBusy]=useState(false);
+ const [ticketConsentBusy,setTicketConsentBusy]=useState("");
 
  async function refresh(){
   setError("");
@@ -46,10 +55,30 @@ export function PortalDashboard(){
    for(const r of [o,l,p,t,pl])if(!r.ok)throw new Error("Some customer portal information could not be loaded.");
    const [od,ld,pd,td,pld]=await Promise.all([o.json(),l.json(),p.json(),t.json(),pl.json()]);
    setOverview(od);setLicenses(ld.licenses||[]);setPayments(pd.payments||[]);setTickets(td.tickets||[]);setPlans(pld.plans||[]);
+   const methods=pld.payments||{bankDeposit:true,stripe:false,paypal:false};
+   setPaymentAvailability(methods);
+   setProvider(current=>(current==="stripe"&&!methods.stripe)||(current==="paypal"&&!methods.paypal)?"bank_deposit":current);
+   setBillableRate(td.billableRate||{amount:null,currency:"PGK"});
   }catch(e){setError(e instanceof Error?e.message:"Portal data unavailable.");}
   finally{setLoading(false);}
  }
  useEffect(()=>{void refresh();},[]);
+ useEffect(()=>{
+  const params=new URLSearchParams(window.location.search);
+  if(params.get("checkout")!=="cancelled") return;
+  const paymentId=params.get("payment_id")||"";
+  if(!paymentId){setPaymentMessage("The provider returned a cancelled checkout. No charge was made; refresh your company payment history.");return;}
+  void (async()=>{
+   try{
+    const response=await fetch("/api/portal/checkout/cancel",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({paymentId})});
+    const data=await response.json();
+    if(!response.ok) throw new Error(data.error||"The cancelled checkout could not be reconciled.");
+    setPaymentMessage(data.status==="paid"?"The payment was already confirmed by the provider. Your subscription status is being refreshed.":"The checkout was cancelled. You can safely start another purchase.");
+    await refresh();
+   }catch(error){setError(error instanceof Error?error.message:"The cancelled checkout could not be reconciled.");}
+   finally{window.history.replaceState(null,"",window.location.pathname);}
+  })();
+ },[]);
 
  async function revealKey(id:string){
   try{
@@ -63,6 +92,7 @@ export function PortalDashboard(){
  async function submitPayment(event:React.FormEvent<HTMLFormElement>){
   event.preventDefault();setPaymentBusy(true);setPaymentMessage("");setError("");
   try{
+   if(selectedPrice===null || !Number.isFinite(selectedPrice) || selectedPrice<=0) throw new Error("The selected plan has no valid price for this payment method.");
    if(provider==="bank_deposit"){
     if(!receipt)throw new Error("Select the deposit receipt file first.");
     const form=new FormData();form.set("planCode",planCode);form.set("receipt",receipt);form.set("reference",reference);
@@ -77,6 +107,40 @@ export function PortalDashboard(){
    }
   }catch(e){setError(e instanceof Error?e.message:"Payment request failed.");}
   finally{setPaymentBusy(false);}
+ }
+ async function loadTicketMessages(ticketId:string){
+  setTicketMessagesLoading(true);setError("");
+  try{
+   const response=await fetch("/api/support/tickets/"+ticketId+"/messages",{cache:"no-store"});
+   const data=await response.json();if(!response.ok)throw new Error(data.error||"Ticket conversation could not be loaded.");
+   setTicketMessages(data.messages||[]);
+  }catch(error){setError(error instanceof Error?error.message:"Ticket conversation could not be loaded.");}
+  finally{setTicketMessagesLoading(false);}
+ }
+ async function toggleTicketMessages(ticketId:string){
+  if(expandedTicketId===ticketId){setExpandedTicketId("");setTicketReply("");return;}
+  setExpandedTicketId(ticketId);setTicketReply("");await loadTicketMessages(ticketId);
+ }
+ async function sendTicketReply(event:React.FormEvent<HTMLFormElement>,ticketId:string){
+  event.preventDefault();const message=ticketReply.trim();if(message.length<2)return;
+  setTicketReplyBusy(true);setError("");
+  try{
+   const response=await fetch("/api/support/tickets/"+ticketId+"/messages",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message})});
+   const data=await response.json();if(!response.ok)throw new Error(data.error||"Reply could not be sent.");
+   setTicketReply("");await loadTicketMessages(ticketId);await refresh();
+  }catch(error){setError(error instanceof Error?error.message:"Reply could not be sent.");}
+  finally{setTicketReplyBusy(false);}
+ }
+ async function approveBillableSupport(ticketId:string){
+  const rateText=billableRate.amount?money(String(billableRate.amount),billableRate.currency)+" per hour":"the published hourly rate";
+  if(!window.confirm("Approve chargeable support for this ticket at "+rateText+"? Billable time is rounded up to the next full hour."))return;
+  setTicketConsentBusy(ticketId);setError("");
+  try{
+   const response=await fetch("/api/support/tickets/"+ticketId+"/billing-consent",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({agreeToBillable:true})});
+   const data=await response.json();if(!response.ok)throw new Error(data.error||"Customer consent could not be recorded.");
+   setTicketMessage(data.message||"Your billable support consent has been recorded.");await refresh();
+  }catch(error){setError(error instanceof Error?error.message:"Customer consent could not be recorded.");}
+  finally{setTicketConsentBusy("");}
  }
  async function submitTicket(event:React.FormEvent<HTMLFormElement>){
   event.preventDefault();setTicketBusy(true);setTicketMessage("");setError("");
@@ -93,6 +157,9 @@ export function PortalDashboard(){
   finally{setTicketBusy(false);}
  }
  const selectedPlan=plans.find(p=>p.code===planCode);
+ const selectedPrice=selectedPlan?(provider==="paypal"?selectedPlan.paypalPrice:selectedPlan.price):null;
+ const selectedCurrency=selectedPlan?(provider==="paypal"?(selectedPlan.paypalCurrency||""):selectedPlan.currency):"";
+ const priceReady=selectedPrice!==null&&Number.isFinite(selectedPrice)&&selectedPrice>0&&/^[a-z]{3}$/i.test(selectedCurrency);
  const canPay=overview?.user.roleCode==="company_admin"||overview?.user.roleCode==="billing";
  const canSupport=overview?.user.roleCode==="company_admin"||overview?.user.roleCode==="support";
  return <main className="portal-root min-h-screen bg-[#070809] text-white">
@@ -121,13 +188,13 @@ export function PortalDashboard(){
       <div className="mb-5 flex items-center justify-between"><div><h2 className="text-[16px] font-semibold">Purchase or renew company subscription</h2><p className="mt-1 text-[11px] text-slate-500">Choose a subscription term for the whole company, including all operating locations.</p></div><Wallet className="h-5 w-5 text-blue-400"/></div>
       <form onSubmit={submitPayment} className="grid gap-4 lg:grid-cols-2">
        <label className="block text-[11px] font-semibold text-slate-300">Subscription plan<select value={planCode} onChange={e=>setPlanCode(e.target.value)} className="portal-input mt-2">{plans.map(p=><option key={p.code} value={p.code}>{p.name} · {p.durationMonths} months</option>)}</select></label>
-       <label className="block text-[11px] font-semibold text-slate-300">Payment method<select value={provider} onChange={e=>setProvider(e.target.value)} className="portal-input mt-2"><option value="bank_deposit">Bank deposit — upload receipt</option><option value="stripe">Stripe checkout</option><option value="paypal">PayPal checkout</option></select></label>
-       {selectedPlan?.price!==null&&selectedPlan&&<p className="text-[12px] font-semibold text-white lg:col-span-2">Estimated total: {money(String(Number(selectedPlan.price)),selectedPlan.currency)}</p>}
+       <label className="block text-[11px] font-semibold text-slate-300">Payment method<select value={provider} onChange={e=>setProvider(e.target.value)} className="portal-input mt-2"><option value="bank_deposit">Bank deposit — upload receipt</option><option value="stripe" disabled={!paymentAvailability.stripe}>Stripe checkout{paymentAvailability.stripe?"":" (not configured)"}</option><option value="paypal" disabled={!paymentAvailability.paypal}>PayPal checkout{paymentAvailability.paypal?"":" (not configured)"}</option></select></label>
+       {selectedPlan&&<p className="text-[12px] font-semibold text-white lg:col-span-2">{priceReady?"Estimated total: "+money(String(selectedPrice),selectedCurrency):"This plan is not priced for the selected payment method. Choose another method or contact ANERP."}</p>}
        {provider==="bank_deposit"?<div className="grid gap-3 sm:grid-cols-2 lg:col-span-2">
         <label className="block text-[11px] font-semibold text-slate-300">Deposit receipt (PDF, JPG or PNG, max 5 MB)<input required type="file" accept="application/pdf,image/jpeg,image/png" onChange={e=>setReceipt(e.target.files?.[0]||null)} className="mt-2 block w-full text-xs text-slate-400"/></label>
         <label className="block text-[11px] font-semibold text-slate-300">Bank reference (optional)<input value={reference} onChange={e=>setReference(e.target.value)} className="portal-input mt-2"/></label>
        </div>:<p className="text-[11px] text-slate-500 lg:col-span-2">You will be redirected to the selected payment provider. Your company subscription changes only after ANERP receives confirmed payment.</p>}
-       <div className="lg:col-span-2"><button disabled={paymentBusy} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-blue-600 px-5 text-[11px] font-semibold text-white disabled:opacity-50"><Upload className="h-4 w-4"/>{paymentBusy?"Processing…":provider==="bank_deposit"?"Submit deposit receipt":"Continue to secure checkout"}<ArrowRight className="h-4 w-4"/></button></div>
+       <div className="lg:col-span-2"><button disabled={paymentBusy||!priceReady} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-blue-600 px-5 text-[11px] font-semibold text-white disabled:opacity-50"><Upload className="h-4 w-4"/>{paymentBusy?"Processing…":provider==="bank_deposit"?"Submit deposit receipt":"Continue to secure checkout"}<ArrowRight className="h-4 w-4"/></button></div>
        {paymentMessage&&<p role="status" className="text-[11px] text-blue-300 lg:col-span-2">{paymentMessage}</p>}
       </form>
     </section>}
@@ -150,7 +217,22 @@ export function PortalDashboard(){
     </section>}
     <section className="portal-panel">
      <div className="mb-4 flex items-center justify-between"><div><h2 className="text-[16px] font-semibold">Support tickets</h2><p className="mt-1 text-[11px] text-slate-500">Track progress and review billable time.</p></div><FileText className="h-5 w-5 text-blue-400"/></div>
-     {tickets.length?<div className="space-y-2">{tickets.map(t=><div key={t.id} className="portal-row"><div className="min-w-0 flex-1"><strong className="text-[12px]">#{t.ticket_number} · {t.subject}</strong><p className="mt-1 text-[10px] text-slate-500">{t.category} · {date(t.created_at)} · {t.billable?"Billable":"Non-billable"}</p></div><div className="text-right"><span className="portal-status">{t.status.replace("_"," ")}</span>{t.billable&&<p className="mt-1 text-[10px] text-slate-400">{money(t.total_amount,t.currency)}</p>}</div></div>)}</div>:<p className="text-[12px] text-slate-500">No support tickets yet.</p>}
+     {tickets.length?<div className="space-y-3">{tickets.map(t=><article key={t.id} className="portal-row flex-col items-stretch">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+       <div className="min-w-0 flex-1"><strong className="text-[12px]">#{t.ticket_number} · {t.subject}</strong><p className="mt-1 text-[10px] text-slate-500">{t.category} · {date(t.created_at)} · {t.billable?"Billable":"Non-billable"}</p></div>
+       <div className="text-right"><span className="portal-status">{t.status.replace("_"," ")}</span>{t.billable&&<p className="mt-1 text-[10px] text-slate-400">{money(t.total_amount,t.currency)}</p>}</div>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+       <button type="button" onClick={()=>void toggleTicketMessages(t.id)} className="text-[11px] font-semibold text-blue-400">{expandedTicketId===t.id?"Hide conversation":"View conversation / reply"}</button>
+       {canSupport&&!t.billable&&!t.billable_consent&&<button type="button" disabled={ticketConsentBusy===t.id||!billableRate.amount} onClick={()=>void approveBillableSupport(t.id)} className="rounded-full border border-white/10 px-3 py-2 text-[10px] font-semibold text-slate-300 disabled:opacity-40">{ticketConsentBusy===t.id?"Saving consent…":"Approve billable support"}</button>}
+       {canSupport&&!t.billable&&t.billable_consent&&<span className="text-[10px] text-blue-300">Customer consent recorded</span>}
+      </div>
+      {expandedTicketId===t.id&&<div className="space-y-3 rounded-xl border border-white/10 bg-black/20 p-3">
+       {ticketMessagesLoading?<p className="text-[11px] text-slate-500">Loading conversation…</p>:ticketMessages.length?<div className="max-h-72 space-y-3 overflow-y-auto">{ticketMessages.map(m=><div key={m.id} className={"max-w-[90%] rounded-xl p-3 "+(m.author_type==="portal"?"ml-auto bg-blue-600/15":"bg-white/[.05]")}><p className="text-[10px] font-semibold text-slate-300">{m.author_name|| (m.author_type==="portal"?"Your company":"ANERP support")} · {date(m.created_at)}</p><p className="mt-1 whitespace-pre-wrap text-[11px] leading-5 text-slate-200">{m.message}</p></div>)}</div>:<p className="text-[11px] text-slate-500">No conversation messages yet.</p>}
+       {t.status!=="closed"&&<form onSubmit={event=>void sendTicketReply(event,t.id)} className="flex flex-col gap-2 sm:flex-row"><input value={ticketReply} onChange={event=>setTicketReply(event.target.value)} minLength={2} maxLength={8000} placeholder="Write a reply to ANERP support…" className="portal-input min-w-0 flex-1"/><button disabled={ticketReplyBusy||ticketReply.trim().length<2} className="min-h-10 rounded-full bg-blue-600 px-4 text-[10px] font-semibold text-white disabled:opacity-40">{ticketReplyBusy?"Sending…":"Send reply"}</button></form>}
+       {t.status==="closed"&&<p className="text-[10px] text-slate-500">This ticket is closed. Create a new ticket for further assistance.</p>}
+      </div>}
+     </article>)}</div>:<p className="text-[12px] text-slate-500">No support tickets yet.</p>}
     </section>
    </>}
   </div>
