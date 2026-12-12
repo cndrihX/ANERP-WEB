@@ -19,6 +19,9 @@ const seed = await readFile(resolve(root, "sql/seeds/2026_12_11_demo_evaluation_
 const retailPosSeed = await readFile(resolve(root, "sql/seeds/2026_12_12_demo_retail_pos_staff.sql"), "utf8");
 const scannerMigration = await readFile(resolve(root, "sql/migrations/2026_12_12_000008_demo_scanner_test_environment.sql"), "utf8");
 const scannerApi = await readFile(resolve(root, "app/api/demo/scanner-test/route.ts"), "utf8");
+const mobileScannerLogin = await readFile(resolve(root, "app/api/mobile/v1/demo/scanner/login/route.ts"), "utf8");
+const mobileScannerApi = await readFile(resolve(root, "app/api/mobile/v1/demo/scanner/route.ts"), "utf8");
+const mobileScannerMigration = await readFile(resolve(root, "sql/migrations/2026_12_12_000009_demo_scanner_mobile_auth.sql"), "utf8");
 
 const failures = [];
 let checkedSubmodules = 0;
