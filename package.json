@@ -4,11 +4,12 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "npm run typecheck && npm run check:ova-parity && npm run check:buyer-portal && next build",
+    "build": "npm run typecheck && npm run check:ova-parity && npm run check:buyer-portal && npm run check:mobile-scanner && next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "check:ova-parity": "node scripts/check-ova-demo-parity.mjs",
-    "check:buyer-portal": "node scripts/check-buyer-portal-regressions.mjs"
+    "check:buyer-portal": "node scripts/check-buyer-portal-regressions.mjs",
+    "check:mobile-scanner": "node scripts/check-mobile-scanner-contract.mjs"
   },
   "dependencies": {
     "flowbite": "3.1.2",
