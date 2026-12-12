@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { query } from "@/lib/db";
 import { hasDemoPermission } from "@/lib/access-control";
 
@@ -62,7 +62,7 @@ export async function POST(request: NextRequest) {
   if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "Invalid scanner request." }, { status: 400 });
   const action = typeof body.action === "string" ? body.action : "";
   if (action === "start") {
-    const reference = `MOB-${new Date().toISOString().slice(0,10).replaceAll("-","")}-${crypto.randomUUID().slice(0,8).toUpperCase()}`;
+    const reference = `MOB-${new Date().toISOString().slice(0,10).replaceAll("-","")}-${randomUUID().slice(0,8).toUpperCase()}`;
     const created = await query<{ id: string; reference: string }>(
       `INSERT INTO public.demo_scanner_test_sessions(company_id,reference,created_by)
        SELECT $1,$2,$3 FROM public.companies c
