@@ -33,6 +33,9 @@ const evaluationAccounts = [
  { role: "Finance HOD", email: "finance.hod@anerp.test" },
  { role: "Finance Manager · General Ledger", email: "finance.manager.gl@anerp.test" },
  { role: "Finance Manager · Accounts Payable", email: "finance.manager.ap@anerp.test" },
+ { role: "Finance AR Staff", email: "finance.ar.staff@anerp.test" },
+ { role: "Finance AP Staff", email: "finance.ap.staff@anerp.test" },
+ { role: "Finance GL Staff", email: "finance.gl.staff@anerp.test" },
  { role: "Accountant", email: "finance.accountant@anerp.test" },
  { role: "Payroll HOD", email: "payroll.hod@anerp.test" },
  { role: "Payroll Manager", email: "payroll.manager@anerp.test" },
@@ -49,6 +52,12 @@ const evaluationAccounts = [
  { role: "HR Manager", email: "hr.manager@anerp.test" },
  { role: "HR Staff", email: "hr.staff@anerp.test" },
  { role: "Inventory Manager", email: "inventory.manager@anerp.test" },
+ { role: "Logistics HOD", email: "logistics.hod@anerp.test" },
+ { role: "Logistics Manager", email: "logistics.manager@anerp.test" },
+ { role: "Logistics Staff", email: "logistics.staff@anerp.test" },
+ { role: "Marketing HOD", email: "marketing.hod@anerp.test" },
+ { role: "Marketing Manager", email: "marketing.manager@anerp.test" },
+ { role: "Marketing Staff", email: "marketing.staff@anerp.test" },
  { role: "Warehouse Staff", email: "warehouse.staff@anerp.test" },
 ];
 
