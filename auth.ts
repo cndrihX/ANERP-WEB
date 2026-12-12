@@ -233,6 +233,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const roleCode = String(token.roleCode ?? "viewer");
         const userType = String(token.userType ?? "demo");
         session.user.id = String(token.sub ?? "");
+        session.user.sessionIssuedAt = Number(token.iat ?? 0);
         session.user.companyId = String(token.companyId ?? "");
         session.user.companyName = String(token.companyName ?? "");
         session.user.roleCode = roleCode;
