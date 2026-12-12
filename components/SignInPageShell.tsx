@@ -29,10 +29,10 @@ const copy:Record<SignInAudience,{eyebrow:string;title:string;subtitle:string;de
 
 const evaluationAccounts = [
  { role: "Test Company Administrator · read only", email: "evaluation.admin@anerp.test" },
- { role: "Employee Self-Service · leave request", email: "employee.selfservice@anerp.test" },
+ { role: "Employee Self-Service", access: "Leave requests", email: "employee.selfservice@anerp.test" },
  { role: "Finance HOD", email: "finance.hod@anerp.test" },
- { role: "Finance Manager · General Ledger", email: "finance.manager.gl@anerp.test" },
- { role: "Finance Manager · Accounts Payable", email: "finance.manager.ap@anerp.test" },
+ { role: "Finance Manager", access: "General Ledger", email: "finance.manager.gl@anerp.test" },
+ { role: "Finance Manager", access: "Accounts Payable", email: "finance.manager.ap@anerp.test" },
  { role: "Finance AR Staff", email: "finance.ar.staff@anerp.test" },
  { role: "Finance AP Staff", email: "finance.ap.staff@anerp.test" },
  { role: "Finance GL Staff", email: "finance.gl.staff@anerp.test" },
@@ -40,11 +40,11 @@ const evaluationAccounts = [
  { role: "Payroll HOD", email: "payroll.hod@anerp.test" },
  { role: "Payroll Manager", email: "payroll.manager@anerp.test" },
  { role: "Payroll Staff", email: "payroll.staff@anerp.test" },
- { role: "Payroll Staff · Finance read-only panels", email: "payroll.finance@anerp.test" },
+ { role: "Payroll Staff", access: "Finance read-only panels", email: "payroll.finance@anerp.test" },
  { role: "Sales Regional Manager", email: "sales.rsm@anerp.test" },
  { role: "Sales Manager", email: "sales.manager@anerp.test" },
  { role: "Sales Staff", email: "sales.staff@anerp.test" },
- { role: "Sales Staff · Finance read-only panels", email: "sales.finance@anerp.test" },
+ { role: "Sales Staff", access: "Finance read-only panels", email: "sales.finance@anerp.test" },
  { role: "Procurement HOD", email: "procurement.hod@anerp.test" },
  { role: "Procurement Manager", email: "procurement.manager@anerp.test" },
  { role: "Purchasing Staff", email: "purchasing.staff@anerp.test" },
@@ -105,9 +105,9 @@ export function SignInPageShell({audience,googleEnabled=false,linkedinEnabled=fa
      </div>
      <div className="max-h-[420px] overflow-y-auto">
       <table className="w-full text-left text-[11px]">
-       <thead className="sticky top-0 bg-white text-[9px] uppercase tracking-wider text-slate-400"><tr><th className="px-4 py-2.5 font-semibold">Role / access</th><th className="px-4 py-2.5 font-semibold">Login email</th></tr></thead>
+       <thead className="sticky top-0 bg-white text-[9px] uppercase tracking-wider text-slate-400"><tr><th className="px-4 py-2.5 font-semibold">Role / position</th><th className="px-4 py-2.5 font-semibold">Access scope</th><th className="px-4 py-2.5 font-semibold">Login email</th></tr></thead>
        <tbody className="divide-y divide-slate-100">
-        {evaluationAccounts.map((account)=><tr key={account.email}><td className="px-4 py-2.5 font-medium text-slate-700">{account.role}</td><td className="px-4 py-2.5 font-mono text-[10px] text-slate-500">{account.email}</td></tr>)}
+        {evaluationAccounts.map((account)=><tr key={account.email}><td className="px-4 py-2.5 font-medium text-slate-700">{account.role}</td><td className="px-4 py-2.5 text-slate-500">{account.access ?? "Standard role permissions"}</td><td className="px-4 py-2.5 font-mono text-[10px] text-slate-500">{account.email}</td></tr>)}
        </tbody>
       </table>
      </div>
