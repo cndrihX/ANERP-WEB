@@ -729,6 +729,31 @@ The Web demo uses the isolated synthetic Kumul Trade & Logistics test tenant. Th
 
 For company contacts and staff, see the [Web Platform User Guide](docs/WEB_USER_GUIDE.md). For actual ERP work, follow the OVA's [ERP User Guide](https://github.com/cndrihX/ANERP/blob/main/docs/ERP_USER_GUIDE.md).
 
+## Current delivery ledger (checked 12 December 2026)
+
+Read this README before starting work in this repository. Update this ledger whenever implementation or verification changes; keep source completion separate from deployed/database/test completion.
+
+### Completed in source
+- [x] Existing role-gated synthetic scanner catalogue and browser-session test API.
+- [x] Mobile evaluation login endpoint and six-hour signed bearer token.
+- [x] Mobile GET catalogue/session endpoint and POST start/scan/close workflow.
+- [x] Permission and membership revalidation for each mobile request.
+- [x] Idempotency key schema migration and duplicate scan protection in source.
+- [x] Mobile scanner API documented above.
+
+### Outstanding
+- [ ] Apply migrations 000008 and 000009 to the evaluation PostgreSQL database and verify the synthetic scanner settings/items.
+- [ ] Verify AUTH_SECRET and database grants in the deployed Vercel environment.
+- [ ] Confirm the Vercel production deployment includes these route handlers.
+- [ ] Run end-to-end mobile login, denied-role, start, scan, duplicate, close, token expiry, membership expiry/revocation and tenant-isolation tests.
+- [ ] Fix and rerun the repository CI workflow; recent jobs terminate with zero steps (runner ID 0), so they provide no TypeScript/build evidence.
+- [ ] Keep the demo scanner ledger isolated from all production OVA records; perform a database-level isolation review.
+
+### Verification record
+- Source commits: migration 000009, mobile login route, mobile scanner route and this README update.
+- Latest WEB workflow runs observed for the scanner commits failed before executing steps (steps: []); no successful build/test result is claimed.
+- Production deployment and live database migration are not yet confirmed.
+
 ## Retail, POS and barcode-scanner evaluation
 
 The isolated evaluation tenant includes separate Retail and Point of Sale profiles: Retail HOD, Retail Manager, Assistant Manager, Supervisor, Retail Staff, Merchandising Staff, Stock Controller and Returns Officer; POS Manager, Supervisor, Senior Cashier, Cashier and read-only POS Auditor. The test account list contains one entry per email address (no duplicate Retail/POS entries). All evaluation users use the password displayed on the sign-in page.
@@ -743,5 +768,13 @@ The scanner API is restricted to the demo tenant and requires a signed-in evalua
 - `POST /api/demo/scanner-test` with `{"action":"scan","sessionId":1,"barcode":"9300000000001","quantity":1}` records a scan.
 - `POST /api/demo/scanner-test` with `{"action":"close","sessionId":1}` closes the session.
 
-This is a web evaluation API using the normal ANERP-WEB login session. It is not a device bearer-token API and cannot connect to the customer's OVA. The production Android scanner integration still requires an OVA-local device registration and revocable, company/branch/warehouse-scoped credentials, API authentication middleware, scan idempotency/offline synchronization and stocktake approval integration. No live stock quantities or inventory ledger rows are changed by this demo API.
+The browser API above uses the normal ANERP-WEB session. A separate mobile-only bearer API has now been added for the Android evaluation build:
+- Apply sql/migrations/2026_12_12_000009_demo_scanner_mobile_auth.sql after migration 000008.
+- POST /api/mobile/v1/demo/scanner/login accepts a synthetic evaluation staff email/password and issues a six-hour signed bearer token. The role must have inventory.barcode.manage. The AUTH_SECRET environment variable must be configured.
+- GET /api/mobile/v1/demo/scanner returns the synthetic test catalogue and session list.
+- POST /api/mobile/v1/demo/scanner accepts start, scan and close actions. Scan requests require an idempotencyKey; repeated keys for the same company and actor return the existing scan instead of recording it twice.
+- Every bearer request rechecks active user, active membership, evaluation-company scope, membership expiry and current barcode permission. The token is not valid for OVA endpoints.
+- This API writes only to the evaluation scanner session and scan tables. It never writes customer OVA inventory or stock ledgers.
+
+Source implementation is committed. The SQL migration still needs to be applied to the intended evaluation database, and the Vercel deployment plus live API contract tests must be verified before marking the mobile evaluation service operational. The production Android scanner integration still requires OVA-local device enrolment, revocable company/branch/warehouse-scoped credentials, encrypted offline synchronization and stocktake approval integration. No live stock quantities or inventory ledger rows are changed by the WEB demo API.
 
