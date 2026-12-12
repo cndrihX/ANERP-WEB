@@ -155,10 +155,10 @@ export function SignInForm({ googleEnabled, linkedinEnabled, audience, callbackU
           <input value={password} onChange={(e) => setPassword(e.target.value)} type="password" required autoComplete="current-password"
             className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10" />
         </label>
-        <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+        {captchaRequired && <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
           <p className="mb-2 text-[11px] font-semibold text-slate-600">Security verification</p>
           <TurnstileWidget onToken={setCaptchaToken} onEnabledChange={setCaptchaRequired} resetKey={captchaResetKey} />
-        </div>
+        </div>}
         {error && <p role="alert" className="rounded-xl bg-rose-50 px-3 py-2.5 text-sm text-rose-700">{error}</p>}
         <button disabled={busy || (audience !== "platform" && !authPolicy.credentialsEnabled) || (captchaRequired && !captchaToken)} className="flex w-full items-center justify-center gap-2 rounded-full bg-blue-600 px-5 py-3.5 text-sm font-semibold text-white shadow-lg shadow-blue-600/20 transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60">
           {busy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <LockKeyhole className="h-4 w-4" />}
@@ -175,12 +175,12 @@ export function SignInForm({ googleEnabled, linkedinEnabled, audience, callbackU
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <button type="button" disabled={!authPolicy.googleEnabled || busy || (captchaRequired && !captchaToken)} onClick={() => void startSocialLogin("google")}
           title={authPolicy.googleEnabled ? "Continue with Google" : "Google sign-in is disabled or not configured"}
-          className="flex min-h-12 items-center justify-center gap-2.5 rounded-full border border-[#111827] bg-[#111827] px-4 py-3 text-sm font-semibold text-white transition hover:bg-black disabled:cursor-not-allowed disabled:opacity-80">
+          className="flex min-h-11 items-center justify-center gap-2.5 rounded-full border border-[#111827] bg-[#111827] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-black disabled:cursor-not-allowed disabled:opacity-80">
           <GoogleMark /> Google
         </button>
         <button type="button" disabled={!authPolicy.linkedinEnabled || busy || (captchaRequired && !captchaToken)} onClick={() => void startSocialLogin("linkedin")}
           title={authPolicy.linkedinEnabled ? "Continue with LinkedIn" : "LinkedIn sign-in is disabled or not configured"}
-          className="flex min-h-12 items-center justify-center gap-2.5 rounded-full border border-[#0A66C2] bg-[#0A66C2] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#004182] disabled:cursor-not-allowed disabled:opacity-80">
+          className="flex min-h-11 items-center justify-center gap-2.5 rounded-full border border-[#0A66C2] bg-[#0A66C2] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#004182] disabled:cursor-not-allowed disabled:opacity-80">
           <LinkedInMark /> LinkedIn
         </button>
       </div>
