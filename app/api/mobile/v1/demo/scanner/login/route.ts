@@ -7,10 +7,14 @@ import { hasDemoPermission } from "@/lib/access-control";
 export const dynamic = "force-dynamic";
 export const preferredRegion = "syd1";
 
+function secret() {
+  const value = process.env.AUTH_SECRET;
+  if (!value || value.length < 32) throw new Error("Mobile scanner authentication is not configured.");
+  return value;
+}
+
 function sign(value: string) {
-  const secret = process.env.AUTH_SECRET;
-  if (!secret || secret.length < 32) throw new Error("Mobile scanner authentication is not configured.");
-  return createHmac("sha256", secret).update(value).digest("base64url");
+  return createHmac("sha256", secret()).update(value).digest("base64url");
 }
 
 export async function POST(request: NextRequest) {
@@ -19,6 +23,25 @@ export async function POST(request: NextRequest) {
   const password = typeof body?.password === "string" ? body.password : "";
   if (!email || !password || password.length > 200) {
     return NextResponse.json({ error: "Enter your evaluation staff email and password." }, { status: 422 });
+  }
+  let signingSecret: string;
+  try { signingSecret = secret(); } catch {
+    return NextResponse.json({ error: "Mobile scanner authentication is not configured." }, { status: 503 });
+  }
+  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  const throttleKey = createHmac("sha256", signingSecret).update(`${email}|${forwarded}`).digest("hex");
+  const attempt = await query<{ attempts: number }>(
+    `INSERT INTO public.demo_mobile_scanner_login_attempts(throttle_key,attempts,window_started_at,updated_at)
+     VALUES($1,1,NOW(),NOW())
+     ON CONFLICT(throttle_key) DO UPDATE SET
+       attempts=CASE WHEN public.demo_mobile_scanner_login_attempts.window_started_at < NOW()-INTERVAL '15 minutes' THEN 1 ELSE public.demo_mobile_scanner_login_attempts.attempts+1 END,
+       window_started_at=CASE WHEN public.demo_mobile_scanner_login_attempts.window_started_at < NOW()-INTERVAL '15 minutes' THEN NOW() ELSE public.demo_mobile_scanner_login_attempts.window_started_at END,
+       updated_at=NOW()
+     RETURNING attempts`,
+    [throttleKey],
+  );
+  if ((attempt.rows[0]?.attempts ?? 99) > 8) {
+    return NextResponse.json({ error: "Too many sign-in attempts. Try again in 15 minutes." }, { status: 429, headers: { "Retry-After": "900", "Cache-Control": "no-store" } });
   }
   const result = await query<{
     user_id: string; name: string; email: string; password_hash: string;
@@ -39,6 +62,7 @@ export async function POST(request: NextRequest) {
   if (!member || !verifyPassword(password, member.password_hash)) {
     return NextResponse.json({ error: "Invalid evaluation account credentials." }, { status: 401 });
   }
+  await query("DELETE FROM public.demo_mobile_scanner_login_attempts WHERE throttle_key=$1", [throttleKey]);
   if (!hasDemoPermission(member.role_code, "inventory.barcode.manage")) {
     return NextResponse.json({ error: "This evaluation role does not have barcode scanning permission." }, { status: 403 });
   }
