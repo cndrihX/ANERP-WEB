@@ -29,6 +29,7 @@ const [auth, checkout, stripe, portal, ticketList, ticketPatch, messages, time, 
 ]);
 
 assert.match(auth, /pu\.is_active=TRUE AND pc\.status='active'/, "Buyer sessions must revalidate active portal user and company");
+assert.match(auth, /sessionIssuedAt/, "Password or role changes must invalidate previously issued portal sessions");
 assert.match(checkout, /portal\/paypal-return\?payment_id=/, "PayPal checkout must return to the buyer capture page");
 assert.match(checkout, /checkout=cancelled&payment_id=/, "Checkout cancel returns must carry their local payment ID");
 assert.match(stripe, /checkout\.session\.expired/, "Expired Stripe checkout must release the pending-payment lock");
