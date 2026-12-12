@@ -132,7 +132,7 @@ const retailPosEmails = [
 for (const email of retailPosEmails) {
   if (!retailPosSeed.includes(email) || !signIn.includes(email)) failures.push(`Missing Retail/POS evaluation account: ${email}`);
 }
-const listedEvaluationEmails = [...signIn.matchAll(/email:\\s*"([^"]+@anerp\\.test)"/g)].map((match) => match[1]);
+const listedEvaluationEmails = [...signIn.matchAll(/email:\s*"([^"]+@anerp\.test)"/g)].map((match) => match[1]);
 if (new Set(listedEvaluationEmails).size !== listedEvaluationEmails.length) {
   failures.push("Evaluation sign-in list contains duplicate account emails");
 }
