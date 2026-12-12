@@ -740,6 +740,7 @@ Read this README before starting work in this repository. Update this ledger whe
 - [x] Permission and membership revalidation for each mobile request.
 - [x] Idempotency key schema migration and duplicate scan protection in source.
 - [x] Mobile scanner API documented above.
+- [x] OVA/Web parity checker now statically checks mobile login security, bearer validation, membership/permission checks and idempotency migration.
 
 ### Outstanding
 - [ ] Apply migrations 000008 and 000009 to the evaluation PostgreSQL database and verify the synthetic scanner settings/items.
@@ -750,8 +751,8 @@ Read this README before starting work in this repository. Update this ledger whe
 - [ ] Keep the demo scanner ledger isolated from all production OVA records; perform a database-level isolation review.
 
 ### Verification record
-- Source commits: migration 000009, mobile login route, mobile scanner route and this README update.
-- Latest WEB workflow runs observed for the scanner commits failed before executing steps (steps: []); no successful build/test result is claimed.
+- Source commits: migration 000009, mobile login route, mobile scanner route, parity-check extension and this README update.
+- Latest WEB workflow run observed: 48939900425 failed before executing steps (steps: [], runner ID 0); no successful build/test result is claimed.
 - Production deployment and live database migration are not yet confirmed.
 
 ## Retail, POS and barcode-scanner evaluation
