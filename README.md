@@ -728,3 +728,20 @@ In the live customer OVA, Company Administration is the source of truth for staf
 The Web demo uses the isolated synthetic Kumul Trade & Logistics test tenant. The Test Company Administrator is read-only; staff roles can use only the separately stored test workflow actions granted to them. Payroll–Finance and Sales–Finance are explicit test-only custom profiles that demonstrate narrow cross-module visibility. Customer-specific role names and permission changes remain local to each OVA and are not synchronised to this web test environment.
 
 For company contacts and staff, see the [Web Platform User Guide](docs/WEB_USER_GUIDE.md). For actual ERP work, follow the OVA's [ERP User Guide](https://github.com/cndrihX/ANERP/blob/main/docs/ERP_USER_GUIDE.md).
+
+## Retail, POS and barcode-scanner evaluation
+
+The isolated evaluation tenant includes separate Retail and Point of Sale profiles: Retail HOD, Retail Manager, Assistant Manager, Supervisor, Retail Staff, Merchandising Staff, Stock Controller and Returns Officer; POS Manager, Supervisor, Senior Cashier, Cashier and read-only POS Auditor. The test account list contains one entry per email address (no duplicate Retail/POS entries). All evaluation users use the password displayed on the sign-in page.
+
+Apply `sql/seeds/2026_12_12_demo_retail_pos_staff.sql` to provision the synthetic staff and memberships. Apply `sql/migrations/2026_12_12_000008_demo_scanner_test_environment.sql` to create the separate scanner test catalogue, settings and scan-session ledger.
+
+### Scanner test API
+
+The scanner API is restricted to the demo tenant and requires a signed-in evaluation account with `inventory.barcode.manage`:
+- `GET /api/demo/scanner-test` lists the synthetic test catalogue and recent scan sessions.
+- `POST /api/demo/scanner-test` with `{"action":"start"}` creates a scan session.
+- `POST /api/demo/scanner-test` with `{"action":"scan","sessionId":1,"barcode":"9300000000001","quantity":1}` records a scan.
+- `POST /api/demo/scanner-test` with `{"action":"close","sessionId":1}` closes the session.
+
+This is a web evaluation API using the normal ANERP-WEB login session. It is not a device bearer-token API and cannot connect to the customer's OVA. The production Android scanner integration still requires an OVA-local device registration and revocable, company/branch/warehouse-scoped credentials, API authentication middleware, scan idempotency/offline synchronization and stocktake approval integration. No live stock quantities or inventory ledger rows are changed by this demo API.
+
