@@ -792,3 +792,13 @@ The browser API above uses the normal ANERP-WEB session. A separate mobile-only 
 
 Source implementation is committed. The SQL migration still needs to be applied to the intended evaluation database, and the Vercel deployment plus live API contract tests must be verified before marking the mobile evaluation service operational. The production Android scanner integration still requires OVA-local device enrolment, revocable company/branch/warehouse-scoped credentials, encrypted offline synchronization and stocktake approval integration. No live stock quantities or inventory ledger rows are changed by the WEB demo API.
 
+
+
+## Mobile scanner delivery and verification update — 12 December 2026
+
+- The three evaluation scanner migrations are present on the Neon `anerp-demo` production branch: `2026_12_12_000008_demo_scanner_test_environment.sql`, `000009_demo_scanner_mobile_auth.sql` and `000010_demo_mobile_scanner_login_throttle.sql`.
+- Production schema read-back returned one `demo_scanner_settings` row, eight synthetic scanner catalogue items, the mobile login-throttle table and the scan `idempotency_key` column. No scanner sessions or scans had been written at read-back time. The scanner catalogue rows belong to one company; empty session/scan tables have no cross-tenant rows to compare yet.
+- Latest inspected production deployment is READY at commit `96d2c15a3f152e374e96376c8e2d680658b9512e` (demo sign-in account table now separates Role / position, Access scope and Login email). The production alias is served by Vercel; live authenticated API acceptance is still required.
+- A production/preview `AUTH_SECRET` environment-variable entry exists. The Vercel connector returned metadata but not its decrypted value, so the actual secret length and signing/verification behavior remain unverified.
+- Login, authenticated start/scan/duplicate/close/expiry, membership-revocation and tenant-isolation API tests have not yet been completed against production. The static contract checker is not a substitute for route-level integration tests.
+- The latest WEB GitHub workflow for commit `96d2c15` failed before any job steps ran (empty step list); no TypeScript or build diagnostic was produced. The deployment's READY state is independent of that Actions result.
