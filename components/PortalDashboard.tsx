@@ -3,6 +3,7 @@
 import { useEffect,useState } from "react";
 import { signOut } from "next-auth/react";
 import Link from "next/link";
+import { PortalUserManagement } from "@/components/PortalUserManagement";
 import { ArrowRight,Building2,Clock,FileText,KeyRound,LifeBuoy,LogOut,RefreshCw,Upload,Wallet } from "lucide-react";
 
 type Branch={id:string;branch_code:string;name:string;location:string|null};
@@ -175,6 +176,7 @@ export function PortalDashboard(){
      <div className="portal-stat"><span>Subscription status</span><strong>{licenses.some(l=>l.status==="active"&&new Date(l.expires_at)>new Date())?"Active":"Inactive"}</strong><small>Company-wide entitlement</small></div>
      <div className="portal-stat"><span>Open support tickets</span><strong>{tickets.filter(t=>!["resolved","closed"].includes(t.status)).length}</strong><small>Customer support cases</small></div>
     </section>
+    {overview?.user.roleCode==="company_admin"&&<PortalUserManagement/>}
     <section className="portal-panel">
      <div className="mb-5 flex items-center justify-between"><div><h2 className="text-[16px] font-semibold">Company subscription and activation key</h2><p className="mt-1 text-[11px] text-slate-500">Activation keys are displayed once after issue.</p></div><KeyRound className="h-5 w-5 text-blue-400"/></div>
      {licenses.length? <div className="space-y-3">{licenses.map(l=><article key={l.id} className="portal-row">
