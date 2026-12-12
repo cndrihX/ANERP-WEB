@@ -7,10 +7,14 @@ const requiredFiles = [
   "../components/PaypalReturnHandler.tsx",
   "../app/api/portal/checkout/cancel/route.ts",
   "../app/api/support/tickets/[id]/billing-consent/route.ts",
+  "../app/api/portal/users/route.ts",
+  "../app/api/portal/users/[id]/route.ts",
+  "../app/api/portal/users/[id]/reset-password/route.ts",
+  "../components/PortalUserManagement.tsx",
 ];
 for (const path of requiredFiles) await access(new URL(path, import.meta.url));
 
-const [auth, checkout, stripe, portal, ticketList, ticketPatch, messages, time, consent, plans] = await Promise.all([
+const [auth, checkout, stripe, portal, ticketList, ticketPatch, messages, time, consent, plans, users] = await Promise.all([
   read("../lib/platform-auth.ts"),
   read("../app/api/portal/checkout/route.ts"),
   read("../app/api/webhooks/stripe/route.ts"),
@@ -21,6 +25,7 @@ const [auth, checkout, stripe, portal, ticketList, ticketPatch, messages, time, 
   read("../app/api/support/tickets/[id]/time/route.ts"),
   read("../app/api/support/tickets/[id]/billing-consent/route.ts"),
   read("../app/api/licensing/plans/route.ts"),
+  read("../app/api/portal/users/route.ts"),
 ]);
 
 assert.match(auth, /pu\.is_active=TRUE AND pc\.status='active'/, "Buyer sessions must revalidate active portal user and company");
@@ -37,5 +42,7 @@ assert.match(messages, /status IN \('waiting_customer','resolved'\)/, "A buyer r
 assert.match(time, /\["resolved","closed"\]/, "Support time entries must be blocked on resolved/closed tickets");
 assert.match(consent, /agreeToBillable!==true/, "Billable consent endpoint must require an explicit affirmative action");
 assert.match(plans, /paymentSettings\.paypalEnabled/, "Provider availability must reflect stored platform settings");
+assert.match(users, /portal\.roleCode!=="company_admin"/, "Only a company administrator can provision portal users");
+assert.match(portal, /PortalUserManagement/, "Buyer dashboard must include portal user management");
 
 console.log("Buyer portal release regression checks passed.");
