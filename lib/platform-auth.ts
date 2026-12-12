@@ -41,8 +41,9 @@ export async function getPortalUser() {
     display_name: string;
     email: string;
     role_code: string;
+    updated_at: Date|string;
   }>(
-    `SELECT pu.id::text,pu.company_id::text,pu.display_name,pu.email,pu.role_code
+    `SELECT pu.id::text,pu.company_id::text,pu.display_name,pu.email,pu.role_code,pu.updated_at
        FROM portal_users pu
        JOIN platform_companies pc ON pc.id=pu.company_id
       WHERE pu.id=$1 AND pu.company_id=$2
@@ -52,6 +53,8 @@ export async function getPortalUser() {
   );
   const current = membership.rows[0];
   if (!current) return null;
+  const sessionIssuedAt = Number(user.sessionIssuedAt||0)*1000;
+  if (sessionIssuedAt>0 && new Date(current.updated_at).getTime()>sessionIssuedAt+5000) return null;
   return {
     ...user,
     id: current.id,
