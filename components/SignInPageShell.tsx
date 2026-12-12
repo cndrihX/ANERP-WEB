@@ -28,28 +28,40 @@ const copy:Record<SignInAudience,{eyebrow:string;title:string;subtitle:string;de
 };
 
 const evaluationAccounts = [
- { role: "Test Company Administrator · read only", email: "evaluation.admin@anerp.test" },
- { role: "Employee Self-Service · leave request", email: "employee.selfservice@anerp.test" },
- { role: "Finance HOD", email: "finance.hod@anerp.test" },
- { role: "Finance Manager · General Ledger", email: "finance.manager.gl@anerp.test" },
- { role: "Finance Manager · Accounts Payable", email: "finance.manager.ap@anerp.test" },
- { role: "Accountant", email: "finance.accountant@anerp.test" },
- { role: "Payroll HOD", email: "payroll.hod@anerp.test" },
- { role: "Payroll Manager", email: "payroll.manager@anerp.test" },
- { role: "Payroll Staff", email: "payroll.staff@anerp.test" },
- { role: "Payroll & Finance Liaison · selected Finance panels", email: "payroll.finance@anerp.test" },
- { role: "Sales Regional Manager", email: "sales.rsm@anerp.test" },
- { role: "Sales Manager", email: "sales.manager@anerp.test" },
- { role: "Sales Staff", email: "sales.staff@anerp.test" },
- { role: "Sales & Finance Liaison · selected Finance panels", email: "sales.finance@anerp.test" },
- { role: "Procurement HOD", email: "procurement.hod@anerp.test" },
- { role: "Procurement Manager", email: "procurement.manager@anerp.test" },
- { role: "Purchasing Staff", email: "purchasing.staff@anerp.test" },
- { role: "HR HOD", email: "hr.hod@anerp.test" },
- { role: "HR Manager", email: "hr.manager@anerp.test" },
- { role: "HR Staff", email: "hr.staff@anerp.test" },
- { role: "Inventory Manager", email: "inventory.manager@anerp.test" },
- { role: "Warehouse Staff", email: "warehouse.staff@anerp.test" },
+ { department: "Company Administration", role: "Test Company Administrator · read only", email: "evaluation.admin@anerp.test" },
+ { department: "Human Resources", role: "HR HOD", email: "hr.hod@anerp.test" },
+ { department: "Human Resources", role: "HR Manager", email: "hr.manager@anerp.test" },
+ { department: "Human Resources", role: "HR Staff", email: "hr.staff@anerp.test" },
+ { department: "Human Resources", role: "Employee Self-Service · leave request", email: "employee.selfservice@anerp.test" },
+ { department: "Finance", role: "Finance HOD", email: "finance.hod@anerp.test" },
+ { department: "Finance", role: "Finance Manager · General Ledger", email: "finance.manager.gl@anerp.test" },
+ { department: "Finance", role: "Finance Manager · Accounts Payable", email: "finance.manager.ap@anerp.test" },
+ { department: "Finance", role: "Finance Manager · Accounts Receivable", email: "finance.manager.ar@anerp.test" },
+ { department: "Finance", role: "Accountant", email: "finance.accountant@anerp.test" },
+ { department: "Finance", role: "Payroll HOD", email: "payroll.hod@anerp.test" },
+ { department: "Finance", role: "Payroll Manager", email: "payroll.manager@anerp.test" },
+ { department: "Finance", role: "Payroll Staff", email: "payroll.staff@anerp.test" },
+ { department: "Sales", role: "Sales HOD · Regional Sales Manager", email: "sales.rsm@anerp.test" },
+ { department: "Sales", role: "Sales Manager", email: "sales.manager@anerp.test" },
+ { department: "Sales", role: "Sales Staff", email: "sales.staff@anerp.test" },
+ { department: "Procurement", role: "Procurement HOD", email: "procurement.hod@anerp.test" },
+ { department: "Procurement", role: "Procurement Manager", email: "procurement.manager@anerp.test" },
+ { department: "Procurement", role: "Purchasing Staff", email: "purchasing.staff@anerp.test" },
+ { department: "Information Technology", role: "IT HOD", email: "it.hod@anerp.test" },
+ { department: "Information Technology", role: "IT Manager", email: "it.manager@anerp.test" },
+ { department: "Information Technology", role: "IT Staff", email: "it.staff@anerp.test" },
+ { department: "Audit", role: "Audit HOD", email: "audit.hod@anerp.test" },
+ { department: "Audit", role: "Audit Manager", email: "audit.manager@anerp.test" },
+ { department: "Audit", role: "Audit Staff", email: "audit.staff@anerp.test" },
+ { department: "Marketing", role: "Marketing HOD", email: "marketing.hod@anerp.test" },
+ { department: "Marketing", role: "Marketing Manager", email: "marketing.manager@anerp.test" },
+ { department: "Marketing", role: "Marketing Staff", email: "marketing.staff@anerp.test" },
+ { department: "Retail", role: "Retail HOD", email: "retail.hod@anerp.test" },
+ { department: "Retail", role: "Retail Manager", email: "retail.manager@anerp.test" },
+ { department: "Retail", role: "Retail Staff", email: "retail.staff@anerp.test" },
+ { department: "Logistics & Warehouse", role: "Logistics HOD", email: "logistics.hod@anerp.test" },
+ { department: "Logistics & Warehouse", role: "Logistics Manager", email: "inventory.manager@anerp.test" },
+ { department: "Logistics & Warehouse", role: "Logistics Staff", email: "warehouse.staff@anerp.test" },
 ];
 
 export function SignInPageShell({audience,googleEnabled=false,linkedinEnabled=false,callbackUrl}:{audience:SignInAudience;googleEnabled?:boolean;linkedinEnabled?:boolean;callbackUrl?:string}){
@@ -77,14 +89,18 @@ export function SignInPageShell({audience,googleEnabled=false,linkedinEnabled=fa
     {audience==="demo"&&<section className="mt-7 overflow-hidden rounded-2xl border border-slate-200 bg-white">
      <div className="border-b border-slate-100 bg-slate-50 px-4 py-3">
       <p className="text-xs font-semibold text-slate-800">Evaluation test accounts</p>
-      <p className="mt-1 text-[11px] text-slate-500">Kumul Trade &amp; Logistics · synthetic test company · 3 branches</p>
+      <p className="mt-1 text-[11px] text-slate-500">Kumul Trade &amp; Logistics · synthetic test company · individual departmental HOD, Manager and Staff accounts</p>
       <div className="mt-3 flex flex-wrap items-center gap-2 text-xs"><span className="font-medium text-slate-600">Shared password</span><code className="rounded-lg bg-white px-2.5 py-1.5 font-semibold text-blue-700">ANERP-Eval-2026!</code></div>
      </div>
      <div className="max-h-[420px] overflow-y-auto">
       <table className="w-full text-left text-[11px]">
-       <thead className="sticky top-0 bg-white text-[9px] uppercase tracking-wider text-slate-400"><tr><th className="px-4 py-2.5 font-semibold">Role / access</th><th className="px-4 py-2.5 font-semibold">Login email</th></tr></thead>
+       <thead className="sticky top-0 bg-white text-[9px] uppercase tracking-wider text-slate-400"><tr><th className="px-3 py-2.5 font-semibold">Department</th><th className="px-3 py-2.5 font-semibold">Employee role</th><th className="px-3 py-2.5 font-semibold">Login email</th></tr></thead>
        <tbody className="divide-y divide-slate-100">
-        {evaluationAccounts.map((account)=><tr key={account.email}><td className="px-4 py-2.5 font-medium text-slate-700">{account.role}</td><td className="px-4 py-2.5 font-mono text-[10px] text-slate-500">{account.email}</td></tr>)}
+        {evaluationAccounts.map((account)=><tr key={account.email}>
+         <td className="px-3 py-2.5 font-semibold text-slate-600">{account.department}</td>
+         <td className="px-3 py-2.5 font-medium text-slate-800">{account.role}</td>
+         <td className="px-3 py-2.5 font-mono text-[10px] text-slate-500">{account.email}</td>
+        </tr>)}
        </tbody>
       </table>
      </div>
