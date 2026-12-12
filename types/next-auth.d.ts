@@ -14,6 +14,7 @@ declare module "next-auth" {
       isPlatformUser: boolean;
       isPortalUser: boolean;
       platformPermissions: string[];
+      sessionIssuedAt: number;
     } & DefaultSession["user"];
   }
 
