@@ -51,9 +51,9 @@ export async function POST(request:NextRequest,context:{params:Promise<{id:strin
   [id,platform?"platform":"portal",platform?Number(platform.id):Number(portal!.id),message],
  );
  if(platform) {
-  await query("UPDATE support_tickets SET status='waiting_customer',updated_at=NOW() WHERE id=$1 AND status<>'closed'",[id]);
+  await query("UPDATE support_tickets SET status='waiting_customer',resolved_at=NULL,updated_at=NOW() WHERE id=$1 AND status<>'closed'",[id]);
  } else {
-  await query("UPDATE support_tickets SET status='open',updated_at=NOW() WHERE id=$1 AND status='waiting_customer'",[id]);
+  await query("UPDATE support_tickets SET status='open',resolved_at=NULL,updated_at=NOW() WHERE id=$1 AND status IN ('waiting_customer','resolved')",[id]);
  }
  return NextResponse.json({ok:true,message:result.rows[0]},{status:201,headers:{"Cache-Control":"no-store"}});
 }
