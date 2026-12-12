@@ -729,31 +729,44 @@ The Web demo uses the isolated synthetic Kumul Trade & Logistics test tenant. Th
 
 For company contacts and staff, see the [Web Platform User Guide](docs/WEB_USER_GUIDE.md). For actual ERP work, follow the OVA's [ERP User Guide](https://github.com/cndrihX/ANERP/blob/main/docs/ERP_USER_GUIDE.md).
 
-## Current delivery ledger (checked 12 December 2026)
+## Current delivery ledger (checked 12 December 2026, 16:10 PNG time)
 
-Read this README before starting work in this repository. Update this ledger whenever implementation or verification changes; keep source completion separate from deployed/database/test completion.
+Read this README before every WEB work session. Update this ledger whenever implementation or verification changes. A committed route is not a deployed route; a committed SQL file is not an applied migration; a static parity check is not a live tenant-isolation test.
 
 ### Completed in source
 - [x] Existing role-gated synthetic scanner catalogue and browser-session test API.
-- [x] Mobile evaluation login endpoint and six-hour signed bearer token.
-- [x] Mobile GET catalogue/session endpoint and POST start/scan/close workflow.
-- [x] Permission and membership revalidation for each mobile request.
-- [x] Idempotency key schema migration and duplicate scan protection in source.
-- [x] Mobile scanner API documented above.
-- [x] OVA/Web parity checker now statically checks mobile login security, bearer validation, membership/permission checks and idempotency migration.
+- [x] Mobile evaluation login route and six-hour HMAC-signed bearer token.
+- [x] Mobile GET catalogue/session and POST start/scan/close routes.
+- [x] Each mobile bearer request rechecks user, active demo-company membership, expiry and current inventory.barcode.manage permission.
+- [x] Mobile scan idempotency-key column and partial unique index migration.
+- [x] Mobile scanner source contract included in OVA/Web parity checker.
+- [x] Evaluation scanner API writes only to synthetic demo scanner tables, not OVA operational ledgers.
 
-### Outstanding
-- [ ] Apply migrations 000008 and 000009 to the evaluation PostgreSQL database and verify the synthetic scanner settings/items.
-- [ ] Verify AUTH_SECRET and database grants in the deployed Vercel environment.
-- [ ] Confirm the Vercel production deployment includes these route handlers.
-- [ ] Run end-to-end mobile login, denied-role, start, scan, duplicate, close, token expiry, membership expiry/revocation and tenant-isolation tests.
-- [ ] Fix and rerun the repository CI workflow; recent jobs terminate with zero steps (runner ID 0), so they provide no TypeScript/build evidence.
-- [ ] Keep the demo scanner ledger isolated from all production OVA records; perform a database-level isolation review.
+### Outstanding — source and automated verification
+- [ ] Add route-level automated tests for login success/failure, denied role, disabled scanner, malformed/expired token, membership revocation, tenant mismatch, session ownership, closed session, scan validation and duplicate/racing idempotency requests.
+- [ ] Review and test mobile auth rate limiting and abuse controls; do not rely solely on a six-hour token expiry.
+- [ ] Verify SQL migration compatibility against the live schema and existing data, including grants and uniqueness behavior.
+- [ ] Run npm typecheck, parity checks, buyer-portal regression checks and production build; fix any actual diagnostics.
+- [ ] Resolve CI workflow execution failures and record a successful run with executed steps.
+
+### Outstanding — database and deployment
+- [ ] Apply migrations 2026_12_12_000008_demo_scanner_test_environment.sql and 2026_12_12_000009_demo_scanner_mobile_auth.sql in order to the intended evaluation PostgreSQL database.
+- [ ] Verify seeded Kumul Trade demo scanner settings and catalogue rows after migration.
+- [ ] Verify Vercel production deployment includes both mobile route handlers and uses the correct AUTH_SECRET (at least 32 characters) plus least-privilege database grants.
+- [ ] Run deployed API acceptance: login, role denial, start, known/unknown barcode, repeated idempotency key, close, expiry, membership removal and cross-tenant access denial.
+- [ ] Perform database-level proof that evaluation scanner writes cannot touch customer OVA or central production ledgers.
+- [ ] Confirm the correct production hostname and deployment promotion; do not infer production readiness from a preview URL or source commit.
+
+### Outstanding — product and cross-repository acceptance
+- [ ] Keep department-specific evaluation accounts and CRUD/action grants aligned with OVA role policy; preserve the read-only evaluation_admin and separately scoped cross-module liaison profiles.
+- [ ] Complete Android evaluation acceptance after a verified APK exists.
+- [ ] Keep purchased-company OVA device authentication/enrolment separate from synthetic WEB demo authentication.
+- [ ] Document and test any OVA/Web catalogue or permission parity changes before release.
 
 ### Verification record
-- Source commits: migration 000009, mobile login route, mobile scanner route, parity-check extension and this README update.
-- Latest WEB workflow run observed: 48939900425 failed before executing steps (steps: [], runner ID 0); no successful build/test result is claimed.
-- Production deployment and live database migration are not yet confirmed.
+- Latest WEB workflow run checked: 48939900425 — failed before any job step ran (empty step list; no TypeScript/build diagnostics produced).
+- Mobile login/scanner routes, migrations and parity checks are committed in source; no live database migration or production deployment is confirmed.
+- No successful live mobile API acceptance or tenant-isolation result is claimed.
 
 ## Retail, POS and barcode-scanner evaluation
 
