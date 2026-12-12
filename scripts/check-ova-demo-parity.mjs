@@ -16,6 +16,9 @@ const actionApi = await readFile(resolve(root, "app/api/demo/actions/route.ts"),
 const actionPanel = await readFile(resolve(root, "components/DemoActionPanel.tsx"), "utf8");
 const signIn = await readFile(resolve(root, "components/SignInPageShell.tsx"), "utf8");
 const seed = await readFile(resolve(root, "sql/seeds/2026_12_11_demo_evaluation_staff.sql"), "utf8");
+const retailPosSeed = await readFile(resolve(root, "sql/seeds/2026_12_12_demo_retail_pos_staff.sql"), "utf8");
+const scannerMigration = await readFile(resolve(root, "sql/migrations/2026_12_12_000008_demo_scanner_test_environment.sql"), "utf8");
+const scannerApi = await readFile(resolve(root, "app/api/demo/scanner-test/route.ts"), "utf8");
 
 const failures = [];
 let checkedSubmodules = 0;
@@ -119,6 +122,37 @@ if (!signIn.includes("evaluation.admin@anerp.test") || !signIn.includes("employe
     || !signIn.includes("ANERP-Eval-2026!")) {
   failures.push("Evaluation sign-in page is missing the published test-company credentials");
 }
+const retailPosEmails = [
+  "retail.hod@anerp.test", "retail.manager@anerp.test", "retail.assistant.manager@anerp.test",
+  "retail.supervisor@anerp.test", "retail.staff@anerp.test", "retail.merchandising.staff@anerp.test",
+  "retail.stock.controller@anerp.test", "retail.returns@anerp.test",
+  "pos.manager@anerp.test", "pos.supervisor@anerp.test", "pos.senior.cashier@anerp.test",
+  "pos.cashier@anerp.test", "pos.auditor@anerp.test",
+];
+for (const email of retailPosEmails) {
+  if (!retailPosSeed.includes(email) || !signIn.includes(email)) failures.push(`Missing Retail/POS evaluation account: ${email}`);
+}
+const listedEvaluationEmails = [...signIn.matchAll(/email:\\s*"([^"]+@anerp\\.test)"/g)].map((match) => match[1]);
+if (new Set(listedEvaluationEmails).size !== listedEvaluationEmails.length) {
+  failures.push("Evaluation sign-in list contains duplicate account emails");
+}
+for (const role of ["retail_hod", "retail_manager", "retail_stock_controller", "pos_manager", "pos_supervisor", "pos_cashier", "pos_auditor"]) {
+  if (!access.includes(`${role}: {`)) failures.push(`Missing Retail/POS access profile: ${role}`);
+}
+if (!scannerMigration.includes("demo_scanner_test_sessions")
+    || !scannerMigration.includes("demo_scanner_test_items")
+    || !scannerMigration.includes("demo_scanner_test_scans")
+    || !scannerMigration.includes("scanner_test_enabled")) {
+  failures.push("Missing isolated barcode scanner test schema and company-level enable setting");
+}
+for (const action of ['action === "start"', 'action === "scan"', 'action === "close"']) {
+  if (!scannerApi.includes(action)) failures.push(`Missing scanner test API action: ${action}`);
+}
+if (!scannerApi.includes("inventory.barcode.manage")
+    || !scannerApi.includes("c.slug='kumul-trade-demo'")) {
+  failures.push("Scanner test API must enforce barcode permissions and the isolated demo tenant");
+}
+
 if (!seed.includes("payroll.finance@anerp.test") || !seed.includes("sales.finance@anerp.test")
     || !seed.includes("employee.selfservice@anerp.test")) {
   failures.push("Evaluation seed is missing the cross-module or self-service test accounts");
