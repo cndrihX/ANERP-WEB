@@ -27,6 +27,8 @@ flowchart LR
 
 The OVA calls the web platform for activation and signed entitlement validation. The entitlement identifies the company, subscription plan, operating-location coverage, installation/fingerprint and expiry. The issuer is the platform and the audience is `anerp-ova`. This integration does not make the central database the ERP operational database.
 
+The cross-repository ownership and governance contract is documented in [OVA Governance Integration Contract](docs/OVA_GOVERNANCE_CONTRACT.md). Employee, table-customisation, pricing, printer, session, deletion and HR notification workflows remain OVA-local; the Web demo only reflects the read-only permission catalogue.
+
 ### Canonical customer OVA ERP hierarchy
 
 The customer OVA's executable navigation source of truth is `app/Support/CompanyModuleCatalog.php` in [cndrihX/ANERP](https://github.com/cndrihX/ANERP). The Web evaluation mirrors its business grouping, but it does not own or change the OVA catalogue, production permissions or transactions.
