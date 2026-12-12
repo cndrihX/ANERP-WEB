@@ -54,7 +54,8 @@ export async function getPortalUser() {
   const current = membership.rows[0];
   if (!current) return null;
   const sessionIssuedAt = Number(user.sessionIssuedAt||0)*1000;
-  if (sessionIssuedAt>0 && new Date(current.updated_at).getTime()>sessionIssuedAt+5000) return null;
+  const accountUpdatedAt=current.updated_at instanceof Date?current.updated_at.getTime():new Date(current.updated_at).getTime();
+  if (sessionIssuedAt>0 && accountUpdatedAt>sessionIssuedAt+5000) return null;
   return {
     ...user,
     id: current.id,
