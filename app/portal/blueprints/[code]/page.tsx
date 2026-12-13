@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getPortalUser } from "@/lib/platform-auth";
 import { getIndustryBlueprint } from "@/lib/anerp-api/client";
+import type { AnERPIndustryBlueprint } from "@/types/anerp-api";
 
 export const dynamic = "force-dynamic";
 
@@ -10,7 +11,7 @@ export default async function BlueprintDetailPage({ params }: { params: Promise<
   if (!user) redirect("/portal/signin?returnTo=%2Fportal%2Fblueprints");
   const { code } = await params;
 
-  let blueprint;
+  let blueprint: AnERPIndustryBlueprint;
   try {
     blueprint = await getIndustryBlueprint(code);
   } catch {
