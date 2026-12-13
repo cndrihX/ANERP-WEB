@@ -31,10 +31,10 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const response = await fetch(\`\${apiUrl}/api/v1/sandbox/password\`, {
+    const response = await fetch(`${apiUrl}/api/v1/sandbox/password`, {
       method: "POST",
       headers: {
-        Authorization: \`Bearer \${accessToken}\`,
+        Authorization: `Bearer ${accessToken}`,
         "Content-Type": "application/json",
         Accept: "application/json",
       },

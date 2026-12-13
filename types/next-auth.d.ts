@@ -39,7 +39,7 @@ declare module "next-auth/jwt" {
     companyId?: string;
     companyName?: string;
     roleCode?: string;
-    userType?: "demo" | "platform" | "portal";
+    userType?: "demo" | "platform" | "portal" | "sandbox";
     platformPermissions?: string[];
     sandboxAccessToken?: string;
     sandboxApiUrl?: string;

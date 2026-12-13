@@ -172,7 +172,7 @@ const providers: any[] = [
       if (!apiUrl || !email || !password || password.length > 200) return null;
 
       try {
-        const loginResponse = await fetch(\`\${apiUrl}/api/v1/sandbox/session\`, {
+        const loginResponse = await fetch(`${apiUrl}/api/v1/sandbox/session`, {
           method: "POST",
           headers: { "Content-Type": "application/json", Accept: "application/json" },
           body: JSON.stringify({ email, password }),
@@ -186,9 +186,9 @@ const providers: any[] = [
         };
         if (login.audience !== "sandbox" || typeof login.access_token !== "string") return null;
 
-        const introspectionResponse = await fetch(\`\${apiUrl}/api/v1/sandbox/session\`, {
+        const introspectionResponse = await fetch(`${apiUrl}/api/v1/sandbox/session`, {
           method: "GET",
-          headers: { Authorization: \`Bearer \${login.access_token}\`, Accept: "application/json" },
+          headers: { Authorization: `Bearer ${login.access_token}`, Accept: "application/json" },
           cache: "no-store",
           signal: AbortSignal.timeout(8_000),
         });
@@ -250,9 +250,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       const apiUrl = String(token.sandboxApiUrl || "").replace(/\/+$/, "");
       if (!accessToken || !apiUrl) return;
       try {
-        await fetch(\`\${apiUrl}/api/v1/sandbox/session\`, {
+        await fetch(`${apiUrl}/api/v1/sandbox/session`, {
           method: "DELETE",
-          headers: { Authorization: \`Bearer \${accessToken}\`, Accept: "application/json" },
+          headers: { Authorization: `Bearer ${accessToken}`, Accept: "application/json" },
           cache: "no-store",
           signal: AbortSignal.timeout(8_000),
         });
@@ -322,9 +322,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const apiUrl = String(token.sandboxApiUrl || "").replace(/\/+$/, "");
         if (!accessToken || !apiUrl) return { expired: true, iat: token.iat } as typeof token;
         try {
-          const response = await fetch(\`\${apiUrl}/api/v1/sandbox/session\`, {
+          const response = await fetch(`${apiUrl}/api/v1/sandbox/session`, {
             method: "GET",
-            headers: { Authorization: \`Bearer \${accessToken}\`, Accept: "application/json" },
+            headers: { Authorization: `Bearer ${accessToken}`, Accept: "application/json" },
             cache: "no-store",
             signal: AbortSignal.timeout(8_000),
           });

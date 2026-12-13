@@ -33,11 +33,11 @@ export async function provisionOvaSandbox(
   const requestId = randomUUID();
   const bodyHash = createHash("sha256").update(rawBody).digest("hex");
   const signature = createHmac("sha256", secret)
-    .update(\`\${timestamp}\n\${requestId}\n\${bodyHash}\`)
+    .update(`${timestamp}\n${requestId}\n${bodyHash}`)
     .digest("hex");
 
   try {
-    const response = await fetch(\`\${apiUrl}/api/v1/sandbox/provision\`, {
+    const response = await fetch(`${apiUrl}/api/v1/sandbox/provision`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

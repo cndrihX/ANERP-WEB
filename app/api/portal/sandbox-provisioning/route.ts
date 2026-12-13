@@ -42,7 +42,7 @@ export async function POST(request: NextRequest) {
       ...(typeof input.admin_name === "string" ? { admin_name: input.admin_name } : {}),
       ...(input.graph ? { graph: input.graph as { nodes: unknown[]; edges: unknown[] } } : {}),
     },
-    \`portal:\${session.user.id}\`,
+    `portal:${session.user.id}`,
     session.user.companyId,
   );
 
