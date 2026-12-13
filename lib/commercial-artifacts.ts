@@ -47,7 +47,7 @@ export function signCommercialArtifact(kind: "license" | "blueprint-manifest", p
   signer.update(canonical(envelope));
   signer.end();
   return { ...envelope, signature: signer.sign(key).toString("base64") };
-}}
+}
 
 export async function fulfillCommercialProposal(client: PoolClient, proposalId: string, actorId: number | null) {
   const found = await client.query(
