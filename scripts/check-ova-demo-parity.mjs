@@ -125,6 +125,21 @@ if (!signIn.includes("evaluation.admin@anerp.test") || !signIn.includes("employe
     || !signIn.includes("ANERP-Eval-2026!")) {
   failures.push("Evaluation sign-in page is missing the published test-company credentials");
 }
+const milestoneThreeEmails = [
+  "warehouse.hod@anerp.test", "warehouse.manager@anerp.test",
+  "it.hod@anerp.test", "it.manager@anerp.test", "it.staff@anerp.test",
+  "audit.hod@anerp.test", "audit.manager@anerp.test", "audit.staff@anerp.test",
+];
+for (const email of milestoneThreeEmails) {
+  if (!seed.includes(email) || !signIn.includes(email)) failures.push(`Missing Milestone 3 departmental evaluation account: ${email}`);
+}
+for (const role of ["it_hod", "it_manager", "it_staff", "audit_hod", "audit_manager", "audit_staff", "warehouse_hod", "warehouse_manager", "warehouse_staff"]) {
+  if (!access.includes(`${role}: {`)) failures.push(`Missing departmental access profile: ${role}`);
+}
+if (!seed.includes("'payroll.hod@anerp.test','Ruth Baining','payroll_hod',NULL,'EVAL-PAY-001','Finance','Payroll HOD'")
+    || !signIn.includes('Department</th>') || !signIn.includes('evaluationDepartment(account.email)')) {
+  failures.push("Payroll must be grouped under Finance and evaluation accounts must display their department.");
+}
 const retailPosEmails = [
   "retail.hod@anerp.test", "retail.manager@anerp.test", "retail.assistant.manager@anerp.test",
   "retail.supervisor@anerp.test", "retail.staff@anerp.test", "retail.merchandising.staff@anerp.test",

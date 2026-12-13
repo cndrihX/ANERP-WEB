@@ -27,6 +27,17 @@ const copy:Record<SignInAudience,{eyebrow:string;title:string;subtitle:string;de
  },
 };
 
+function evaluationDepartment(email:string): string {
+ const prefix=email.split(".")[0];
+ const departments:Record<string,string>={
+  evaluation:"Company Administration",employee:"Operations",finance:"Finance",payroll:"Finance",
+  sales:"Sales",procurement:"Procurement",purchasing:"Procurement",hr:"Human Resources",
+  inventory:"Inventory",logistics:"Logistics",warehouse:"Warehouse",marketing:"Marketing",
+  merchandising:"Merchandising",retail:"Retail",pos:"Point of Sale",it:"IT",audit:"Audit"
+ };
+ return departments[prefix]??"Operations";
+}
+
 const evaluationAccounts = [
  { role: "Test Company Administrator · read only", email: "evaluation.admin@anerp.test" },
  { role: "Employee Self-Service", access: "Leave requests", email: "employee.selfservice@anerp.test" },
@@ -73,6 +84,14 @@ const evaluationAccounts = [
  { role: "POS Auditor · read only", email: "pos.auditor@anerp.test" },
 
  { role: "Warehouse Staff", email: "warehouse.staff@anerp.test" },
+ { role: "Warehouse HOD", email: "warehouse.hod@anerp.test" },
+ { role: "Warehouse Manager", email: "warehouse.manager@anerp.test" },
+ { role: "IT HOD", email: "it.hod@anerp.test" },
+ { role: "IT Manager", email: "it.manager@anerp.test" },
+ { role: "IT Staff · read only", email: "it.staff@anerp.test" },
+ { role: "Audit HOD · read only", email: "audit.hod@anerp.test" },
+ { role: "Audit Manager · read only", email: "audit.manager@anerp.test" },
+ { role: "Audit Staff · read only", email: "audit.staff@anerp.test" },
 ];
 
 export function SignInPageShell({audience,googleEnabled=false,linkedinEnabled=false,callbackUrl}:{audience:SignInAudience;googleEnabled?:boolean;linkedinEnabled?:boolean;callbackUrl?:string}){
@@ -105,9 +124,9 @@ export function SignInPageShell({audience,googleEnabled=false,linkedinEnabled=fa
      </div>
      <div className="max-h-[420px] overflow-y-auto">
       <table className="w-full text-left text-[11px]">
-       <thead className="sticky top-0 bg-white text-[9px] uppercase tracking-wider text-slate-400"><tr><th className="px-4 py-2.5 font-semibold">Role / position</th><th className="px-4 py-2.5 font-semibold">Access scope</th><th className="px-4 py-2.5 font-semibold">Login email</th></tr></thead>
+       <thead className="sticky top-0 bg-white text-[9px] uppercase tracking-wider text-slate-400"><tr><th className="px-4 py-2.5 font-semibold">Department</th><th className="px-4 py-2.5 font-semibold">Role / position</th><th className="px-4 py-2.5 font-semibold">Access scope</th><th className="px-4 py-2.5 font-semibold">Login email</th></tr></thead>
        <tbody className="divide-y divide-slate-100">
-        {evaluationAccounts.map((account)=><tr key={account.email}><td className="px-4 py-2.5 font-medium text-slate-700">{account.role}</td><td className="px-4 py-2.5 text-slate-500">{account.access ?? "Standard role permissions"}</td><td className="px-4 py-2.5 font-mono text-[10px] text-slate-500">{account.email}</td></tr>)}
+        {evaluationAccounts.map((account)=><tr key={account.email}><td className="px-4 py-2.5 font-semibold text-slate-500">{evaluationDepartment(account.email)}</td><td className="px-4 py-2.5 font-medium text-slate-700">{account.role}</td><td className="px-4 py-2.5 text-slate-500">{account.access ?? "Standard role permissions"}</td><td className="px-4 py-2.5 font-mono text-[10px] text-slate-500">{account.email}</td></tr>)}
        </tbody>
       </table>
      </div>
