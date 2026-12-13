@@ -2,7 +2,7 @@ export type CommercialPriceRow = { item_code: string; description: string; unit_
 export type CommercialQuoteInput = { maxUsers: number; branchCount: number; warehouseCount: number; termMonths?: number; modules?: string[] };
 export type CommercialQuote = { currency: "PGK"; termMonths: number; gstRate: number; subtotal: number; gstAmount: number; totalAmount: number; lineItems: { itemCode: string; description: string; quantity: number; unitPrice: number; termMonths: number; lineTotal: number }[] };
 
-const moneyToCents = (value) => {
+const moneyToCents = (value: string | number): number => {
   const number = Number(value);
   if (!Number.isFinite(number) || number < 0) throw new Error("Every configured PGK price must be a finite non-negative amount.");
   return Math.round((number + Number.EPSILON) * 100);
@@ -19,7 +19,7 @@ export function calculateCommercialQuote(input: CommercialQuoteInput, catalogue:
       maxUsers < 1 || branches < 1 || warehouses < 0 || termMonths < 1 || termMonths > 60) {
     throw new Error("Proposal quantities or licence term are invalid.");
   }
-  const byCode = new Map(catalogue.filter((item) => item.is_active !== false).map((item) => [item.item_code, item]));
+  const byCode = new Map<string, CommercialPriceRow>(catalogue.filter((item) => item.is_active !== false).map((item) => [item.item_code, item]));
   const specs: Array<[string, number]> = [
     ["base_license", 1],
     ["user_seat", maxUsers],
@@ -27,7 +27,7 @@ export function calculateCommercialQuote(input: CommercialQuoteInput, catalogue:
     ["warehouse", warehouses],
     ...[...new Set(input.modules || [])].sort().map((moduleCode) => ["module:" + moduleCode, 1]),
   ];
-  const lineItems = [];
+  const lineItems: CommercialQuote["lineItems"] = [];
   let subtotalCents = 0;
   for (const [itemCode, quantity] of specs) {
     if (!quantity) continue;

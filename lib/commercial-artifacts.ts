@@ -50,9 +50,8 @@ export async function fulfillCommercialProposal(client: PoolClient, proposalId: 
   const existing = await client.query("SELECT id::text,status,expires_at FROM licenses WHERE company_id=$1 FOR UPDATE", [proposal.company_id]);
   const licenseId = existing.rows[0]?.id || randomUUID();
   const now = new Date();
-  const expiresAt = new Date(now);
-  expiresAt.setUTCMonth(expiresAt.getUTCMonth() + Number(proposal.term_months || 12));
   const key = newLicenseKey();
+  let expiresAt: Date;
   const metadata = {
     coverage: "company",
     commercialProposalId: proposal.id,
@@ -64,20 +63,23 @@ export async function fulfillCommercialProposal(client: PoolClient, proposalId: 
     maxWarehouses: proposal.warehouse_count,
   };
   if (existing.rows[0]) {
-    await client.query(
+    const renewedLicense = await client.query(
       `UPDATE licenses SET status='active',plan_code='ova_annual',
           expires_at=GREATEST(expires_at,NOW())+make_interval(months=>$2),
           key_hash=$3,key_ciphertext=$4,key_encryption_version=1,key_revealed_at=NULL,
           metadata=COALESCE(metadata,'{}'::jsonb)||$5::jsonb,updated_by=$6,updated_at=NOW()
-        WHERE id=$1`,
+        WHERE id=$1 RETURNING expires_at`,
       [licenseId, Number(proposal.term_months || 12), hashServerValue("license-key", key), encryptPlatformSecret(key), JSON.stringify(metadata), actorId],
     );
+    expiresAt = new Date(renewedLicense.rows[0].expires_at);
   } else {
-    await client.query(
+    const insertedLicense = await client.query(
       `INSERT INTO licenses(id,company_id,plan_code,key_hash,key_ciphertext,key_encryption_version,status,starts_at,expires_at,created_by,updated_by,metadata)
-       VALUES($1,$2,'ova_annual',$3,$4,1,'active',NOW(),$5,$6,$6,$7::jsonb)`,
-      [licenseId, proposal.company_id, hashServerValue("license-key", key), encryptPlatformSecret(key), expiresAt.toISOString(), actorId, JSON.stringify(metadata)],
+       VALUES($1,$2,'ova_annual',$3,$4,1,'active',NOW(),NOW()+make_interval(months=>$5),$6,$6,$7::jsonb)
+       RETURNING expires_at`,
+      [licenseId, proposal.company_id, hashServerValue("license-key", key), encryptPlatformSecret(key), Number(proposal.term_months || 12), actorId, JSON.stringify(metadata)],
     );
+    expiresAt = new Date(insertedLicense.rows[0].expires_at);
   }
 
   const licensePayload = {
