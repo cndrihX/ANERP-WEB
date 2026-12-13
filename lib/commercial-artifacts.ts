@@ -86,6 +86,8 @@ export async function fulfillCommercialProposal(client: PoolClient, proposalId: 
     proposalNumber: proposal.proposal_number,
     companyId: proposal.company_id,
     companyName: proposal.company_name,
+    planCode: "ova_annual",
+    planName: "Commercial OVA Licence",
     country: "PG",
     currency: "PGK",
     status: "active",
@@ -120,7 +122,7 @@ export async function fulfillCommercialProposal(client: PoolClient, proposalId: 
     statutoryDefaults: {
       authority: "Papua New Guinea",
       ircSwt: { enabled: true, authority: "Internal Revenue Commission", rate: null, requiresConfiguration: true },
-      superannuation: { enabled: true, employeeRate: null, employerRate: null, fundProvider: null, requiresConfiguration: true },
+      superannuation: { enabled: true, employeeRate: 6, employerRate: 8.4, fundProvider: null, requiresReview: true, requiresConfiguration: true, source: "ANERP PNG statutory blueprint baseline" },
       gst: { enabled: true, rate: 0.10, currency: "PGK" },
       auditRetention: { enabled: true, retentionYears: null, mode: "append_only", requiresConfirmation: true },
     },
