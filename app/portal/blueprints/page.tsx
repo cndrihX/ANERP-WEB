@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getPortalUser } from "@/lib/platform-auth";
 import { getIndustryBlueprints } from "@/lib/anerp-api/client";
+import type { AnERPIndustryBlueprint } from "@/types/anerp-api";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "PNG Industry Blueprints" };
@@ -28,7 +29,7 @@ export default async function IndustryBlueprintsPage({
   if (!user) redirect("/portal/signin?returnTo=%2Fportal%2Fblueprints");
 
   const params = await searchParams;
-  let blueprints = [];
+  let blueprints: AnERPIndustryBlueprint[] = [];
   let apiError = "";
   try {
     const result = await getIndustryBlueprints({
