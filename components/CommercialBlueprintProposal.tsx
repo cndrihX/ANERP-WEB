@@ -1,6 +1,6 @@
 "use client";
 import {useEffect,useMemo,useState} from "react";
-import {CheckCircle2,Download,FileJson,LoaderCircle,Plus,Send,Wallet} from "lucide-react";
+import {CheckCircle2,Download,FileJson,LoaderCircle,Send,Wallet} from "lucide-react";
 
 type Blueprint={blueprint_code:string;name:string;industry:string;company_size:string;version?:number;schema_version:string;country:string;organization:{nodes:any[];edges:any[]};[key:string]:any};
 type Proposal={id:string;proposal_number:string;status:string;blueprint_code:string;industry:string;company_size:string;subtotal:string|null;gst_amount:string|null;total_amount:string|null;currency:string;payment_status:string;payment_provider:string|null;payment_reference:string|null;review_notes:string|null;artifacts_issued_at:string|null};

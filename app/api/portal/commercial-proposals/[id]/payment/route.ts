@@ -1,6 +1,6 @@
-import { createHash,randomUUID } from "node:crypto";
+import { createHash } from "node:crypto";
 import { NextRequest,NextResponse } from "next/server";
-import { db,query } from "@/lib/db";
+import { db } from "@/lib/db";
 import { getPortalUser } from "@/lib/platform-auth";
 import { encryptReceipt } from "@/lib/platform-crypto";
 import { getPlatformRuntimeSettings } from "@/lib/platform-settings";
@@ -11,6 +11,20 @@ function receiptMime(buffer:Buffer){
  if(buffer.length>=8&&buffer.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])))return "image/png";
  if(buffer.length>=3&&buffer[0]===255&&buffer[1]===216&&buffer[2]===255)return "image/jpeg";
  return null;
+}
+export async function GET(_request:NextRequest,context:{params:Promise<{id:string}>}){
+ const user=await getPortalUser();
+ if(!user)return NextResponse.json({error:"Sign in to your company portal."},{status:401});
+ const {id}=await context.params;
+ const found=await db.query("SELECT id FROM commercial_blueprint_proposals WHERE id=$1 AND company_id=$2 AND status='approved'",[id,user.companyId]);
+ if(!found.rows[0])return NextResponse.json({error:"Approved proposal not found."},{status:404});
+ return NextResponse.json({bankInstructions:{
+  bankName:process.env.PNG_BANK_NAME||"",
+  accountName:process.env.PNG_BANK_ACCOUNT_NAME||"",
+  accountNumber:process.env.PNG_BANK_ACCOUNT_NUMBER||"",
+  branch:process.env.PNG_BANK_BRANCH||"",
+  referencePrefix:"ANERP"
+ }},{headers:{"Cache-Control":"private, no-store"}});
 }
 export async function POST(request:NextRequest,context:{params:Promise<{id:string}>}){
  const user=await getPortalUser();
