@@ -28,6 +28,7 @@ function validGraph(graph: any): boolean {
 export async function GET() {
   const user = await getPortalUser();
   if (!user) return NextResponse.json({ error: "Sign in to your company portal." }, { status: 401 });
+  if (!user || !["company_admin","billing"].includes(user.roleCode)) return NextResponse.json({ error: "Company billing access is required." }, { status: 403 });
   const result = await query(
     `SELECT id::text,proposal_number,blueprint_code,industry,company_size,status,
             max_users,branch_count,warehouse_count,term_months,subtotal::text,gst_amount::text,

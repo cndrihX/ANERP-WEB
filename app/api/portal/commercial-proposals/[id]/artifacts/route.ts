@@ -5,6 +5,7 @@ export const dynamic="force-dynamic";
 export async function GET(request:NextRequest,context:{params:Promise<{id:string}>}){
  const user=await getPortalUser();
  if(!user)return NextResponse.json({error:"Sign in to your company portal."},{status:401});
+ if(!user||!["company_admin","billing"].includes(user.roleCode))return NextResponse.json({error:"Company billing access is required."},{status:403});
  const {id}=await context.params;
  const result=await query(
   "SELECT proposal_number,status,license_artifact,blueprint_manifest FROM commercial_blueprint_proposals WHERE id=$1 AND company_id=$2",
