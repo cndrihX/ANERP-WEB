@@ -1,7 +1,7 @@
 import { NextRequest,NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getPlatformUser } from "@/lib/platform-auth";
-import { calculateCommercialQuote } from "@/lib/commercial-pricing-core.mjs";
+import { calculateCommercialQuote } from "@/lib/commercial-pricing-core";
 export const dynamic="force-dynamic";
 export async function PATCH(request:NextRequest,context:{params:Promise<{id:string}>}){
  const user=await getPlatformUser("licenses.manage");
