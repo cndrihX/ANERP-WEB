@@ -4,7 +4,8 @@ export const dynamic="force-dynamic";
 export async function GET(request:Request){
  const user=await getPortalUser();
  if(!user)return NextResponse.json({error:"Sign in to your company portal."},{status:401});
- const base=(process.env.ANERP_LICENSE_URL||"https://anerp-preview.vercel.app").replace(/\\/+$/,"");
+  let base=process.env.ANERP_LICENSE_URL||"https://anerp-preview.vercel.app";
+  while(base.endsWith("/"))base=base.slice(0,-1);
  try{
   const url=new URL(base+"/api/v1/blueprints");
   const incoming=new URL(request.url);

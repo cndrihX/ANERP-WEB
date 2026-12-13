@@ -41,7 +41,8 @@ export async function POST(request:NextRequest,context:{params:Promise<{id:strin
    await client.query("ROLLBACK");return NextResponse.json({error:"Only approved proposals without a pending payment can be paid."},{status:409});
   }
   const settings=await getPlatformRuntimeSettings();
-  const origin=(process.env.NEXT_PUBLIC_SITE_URL||request.nextUrl.origin).replace(/\\/+$/,"");
+  let origin=process.env.NEXT_PUBLIC_SITE_URL||request.nextUrl.origin;
+  while(origin.endsWith("/"))origin=origin.slice(0,-1);
   const contentType=request.headers.get("content-type")||"";
   if(contentType.includes("multipart/form-data")){
    const form=await request.formData();
