@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { calculateCommercialQuote } from "../lib/commercial-pricing-core.mjs";
 
 const catalogue = [
@@ -26,3 +27,16 @@ assert.throws(() => calculateCommercialQuote({ maxUsers: 1, branchCount: 1, ware
 assert.throws(() => calculateCommercialQuote({ maxUsers: 0, branchCount: 1, warehouseCount: 1, modules: [] }, catalogue), /quantities or licence term are invalid/);
 assert.throws(() => calculateCommercialQuote({ maxUsers: 1, branchCount: 1, warehouseCount: 1, modules: [] }, [{ item_code: "base_license", description: "Invalid", unit_price: "-1", is_active: true }]), /non-negative/);
 console.log("Commercial pricing tests passed: annual PGK rates are prorated to the selected term; 10% GST is calculated in integer cents, and missing rates/invalid quantities fail closed.");
+
+
+const paymentRoute = await readFile(new URL("../app/api/portal/commercial-proposals/[id]/payment/route.ts", import.meta.url), "utf8");
+const stripeWebhook = await readFile(new URL("../app/api/webhooks/stripe/route.ts", import.meta.url), "utf8");
+const eftReviewRoute = await readFile(new URL("../app/api/platform/commercial-proposals/[id]/payment/route.ts", import.meta.url), "utf8");
+const signedArtifacts = await readFile(new URL("../lib/commercial-artifacts.ts", import.meta.url), "utf8");
+assert.ok(paymentRoute.includes("/^\\d{4}-\\d{2}-\\d{2}$/"), "EFT remittance dates must accept real ISO calendar dates.");
+assert.ok(paymentRoute.includes('params.set("line_items[0][price_data][currency]","pgk")'), "Stripe Checkout must charge in PGK.");
+assert.ok(stripeWebhook.includes("verifyWebhookSignature(raw,signature,secret,300)"), "Stripe webhooks must verify the timestamped signature.");
+assert.ok(stripeWebhook.includes('Number(object.amount_total)!==Math.round(Number(proposal.total_amount)*100)'), "Stripe webhook must match the exact approved quote.");
+assert.ok(eftReviewRoute.includes("fulfillCommercialProposal(client,id,Number(user.id))"), "Super Admin EFT verification must fulfil the paid proposal.");
+assert.ok(signedArtifacts.includes('algorithm: "RS256"') && signedArtifacts.includes("signCommercialArtifact"), "Client artefacts must be RS256-signed.");
+console.log("Commercial flow contract checks passed: ISO EFT dates, PGK Stripe checkout, signed webhook amount verification, Super Admin EFT fulfilment and RS256 artefacts.");

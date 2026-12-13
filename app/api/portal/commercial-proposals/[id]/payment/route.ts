@@ -54,7 +54,10 @@ export async function POST(request:NextRequest,context:{params:Promise<{id:strin
    const reference=String(form.get("paymentReference")||"").trim().slice(0,120);
    const bank=String(form.get("bankName")||"").trim().slice(0,120);
    const remittanceDate=String(form.get("remittanceDate")||"");
-   if(reference.length<3||!/^\\d{4}-\\d{2}-\\d{2}$/.test(remittanceDate)){await client.query("ROLLBACK");return NextResponse.json({error:"Enter the bank reference and remittance date."},{status:422});}
+   const date=new Date(`${remittanceDate}T00:00:00.000Z`);
+   const validDate=/^\d{4}-\d{2}-\d{2}$/.test(remittanceDate)
+     &&Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===remittanceDate;
+   if(reference.length<3||!validDate){await client.query("ROLLBACK");return NextResponse.json({error:"Enter the bank reference and remittance date."},{status:422});}
    const name=receipt.name.replace(/[^A-Za-z0-9._-]/g,"_").slice(0,160)||"bank-remittance";
    await client.query(
     `UPDATE commercial_blueprint_proposals SET payment_provider='eft',payment_status='pending_review',
