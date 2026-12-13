@@ -1,6 +1,7 @@
 import { NextRequest,NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getPlatformUser } from "@/lib/platform-auth";
+// Quote math is shared by the Super Admin approval path and Node regression checks.
 import { calculateCommercialQuote } from "@/lib/commercial-pricing-core";
 export const dynamic="force-dynamic";
 export async function PATCH(request:NextRequest,context:{params:Promise<{id:string}>}){
