@@ -244,7 +244,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   pages: { signIn: "/signin" },
   session: { strategy: "jwt", maxAge: 24 * 60 * 60 },
   events: {
-    async signOut({ token }) {
+    async signOut(message) {
+      const token = "token" in message ? message.token : null;
       if (token?.userType !== "sandbox") return;
       const accessToken = String(token.sandboxAccessToken || "");
       const apiUrl = String(token.sandboxApiUrl || "").replace(/\/+$/, "");
