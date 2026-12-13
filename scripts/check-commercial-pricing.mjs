@@ -40,4 +40,5 @@ assert.ok(stripeWebhook.includes('Number(object.amount_total)!==Math.round(Numbe
 assert.ok(eftReviewRoute.includes("fulfillCommercialProposal(client,id,Number(user.id))"), "Super Admin EFT verification must fulfil the paid proposal.");
 assert.ok(signedArtifacts.includes('algorithm: "RS256"') && signedArtifacts.includes("signCommercialArtifact"), "Client artefacts must be RS256-signed.");
 assert.ok(signedArtifacts.includes("isCommercialArtifactSignerReady") && paymentRoute.includes("if(!isCommercialArtifactSignerReady())"), "Payments must fail closed until a valid RSA artefact signer is configured.");
+assert.ok(paymentRoute.includes("function bankInstructionsConfigured()") && paymentRoute.includes("!bankInstructionsConfigured()"), "EFT remittance instructions and proof submission must fail closed when PNG bank details are missing.");
 console.log("Commercial flow contract checks passed: ISO EFT dates, PGK Stripe checkout, signed webhook amount verification, Super Admin EFT fulfilment and RS256 artefacts.");

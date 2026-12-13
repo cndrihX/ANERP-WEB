@@ -7,6 +7,9 @@ import { getPlatformRuntimeSettings } from "@/lib/platform-settings";
 import { isCommercialArtifactSignerReady } from "@/lib/commercial-artifacts";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
+function bankInstructionsConfigured(){
+ return [process.env.PNG_BANK_NAME,process.env.PNG_BANK_ACCOUNT_NAME,process.env.PNG_BANK_ACCOUNT_NUMBER,process.env.PNG_BANK_BRANCH].every(value=>Boolean(value?.trim()));
+}
 function receiptMime(buffer:Buffer){
  if(buffer.subarray(0,5).toString("ascii")==="%PDF-")return "application/pdf";
  if(buffer.length>=8&&buffer.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])))return "image/png";
@@ -19,11 +22,12 @@ export async function GET(_request:NextRequest,context:{params:Promise<{id:strin
  const {id}=await context.params;
  const found=await db.query("SELECT id FROM commercial_blueprint_proposals WHERE id=$1 AND company_id=$2 AND status='approved'",[id,user.companyId]);
  if(!found.rows[0])return NextResponse.json({error:"Approved proposal not found."},{status:404});
+ if(!bankInstructionsConfigured())return NextResponse.json({error:"PNG bank remittance instructions have not been configured by ANERP Super Admin."},{status:503});
  return NextResponse.json({bankInstructions:{
-  bankName:process.env.PNG_BANK_NAME||"",
-  accountName:process.env.PNG_BANK_ACCOUNT_NAME||"",
-  accountNumber:process.env.PNG_BANK_ACCOUNT_NUMBER||"",
-  branch:process.env.PNG_BANK_BRANCH||"",
+  bankName:process.env.PNG_BANK_NAME?.trim()||"",
+  accountName:process.env.PNG_BANK_ACCOUNT_NAME?.trim()||"",
+  accountNumber:process.env.PNG_BANK_ACCOUNT_NUMBER?.trim()||"",
+  branch:process.env.PNG_BANK_BRANCH?.trim()||"",
   referencePrefix:"ANERP"
  }},{headers:{"Cache-Control":"private, no-store"}});
 }
@@ -33,6 +37,8 @@ export async function POST(request:NextRequest,context:{params:Promise<{id:strin
  const {id}=await context.params;
  if(!/^[0-9a-f-]{36}$/i.test(id))return NextResponse.json({error:"Invalid proposal identifier."},{status:400});
  if(!isCommercialArtifactSignerReady())return NextResponse.json({error:"Commercial licence signing is not configured with a valid RSA private key. Payments are temporarily unavailable; contact ANERP billing."},{status:503});
+ const contentType=request.headers.get("content-type")||"";
+ if(contentType.includes("multipart/form-data")&&!bankInstructionsConfigured())return NextResponse.json({error:"PNG bank remittance instructions have not been configured by ANERP Super Admin."},{status:503});
  const client=await db.connect();
  try{
   await client.query("BEGIN");
@@ -45,7 +51,6 @@ export async function POST(request:NextRequest,context:{params:Promise<{id:strin
   const settings=await getPlatformRuntimeSettings();
   let origin=process.env.NEXT_PUBLIC_SITE_URL||request.nextUrl.origin;
   while(origin.endsWith("/"))origin=origin.slice(0,-1);
-  const contentType=request.headers.get("content-type")||"";
   if(contentType.includes("multipart/form-data")){
    const form=await request.formData();
    const receipt=form.get("receipt");
