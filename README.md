@@ -3,7 +3,7 @@
 The ANERP Web Platform is the central online identity, company onboarding, subscription/licensing, payment-review, support and product-evaluation service for ANERP. It is a standalone Next.js application deployed on Vercel. It is **not** the production ERP and does not host customer operational ledgers or transactions.
 
 - **Repository:** [cndrihX/ANERP-WEB](https://github.com/cndrihX/ANERP-WEB), branch `main`
-- **Production hostname:** https://anerp-preview.vercel.app
+- **Production hostname:** https://anerp-web.vercel.app
 - **Stack:** Next.js 16, React 19, TypeScript, NextAuth, PostgreSQL, Tailwind CSS and Flowbite.
 - **Related on-premises ERP/OVA:** [cndrihX/ANERP](https://github.com/cndrihX/ANERP)
 
