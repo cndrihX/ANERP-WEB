@@ -18,6 +18,7 @@ export type AnERPIndustryBlueprint = {
   name: string;
   industry: string;
   company_size: "small" | "medium" | "large";
+  employee_band?: { min: number; max: number | null };
   country: "PG";
   defaults: { currency: "PGK"; timezone: "Pacific/Port_Moresby" };
   modules: string[];
