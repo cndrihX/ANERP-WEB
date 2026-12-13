@@ -1,4 +1,4 @@
-import { createSign, randomUUID } from "node:crypto";
+import { createPrivateKey, createSign, randomUUID } from "node:crypto";
 import type { PoolClient } from "pg";
 import { encryptPlatformSecret, hashServerValue, newLicenseKey } from "@/lib/platform-crypto";
 
@@ -13,9 +13,28 @@ function canonical(value: unknown): string {
   return JSON.stringify(value);
 }
 
+function commercialSigningKey() {
+  const pem = process.env.ANERP_LICENSE_PRIVATE_KEY?.replaceAll("\\n", "\n").trim();
+  if (!pem) throw new Error("ANERP_LICENSE_PRIVATE_KEY is required before commercial artifacts can be issued.");
+  const key = createPrivateKey(pem);
+  const modulusLength = key.asymmetricKeyDetails?.modulusLength ?? 0;
+  if (key.asymmetricKeyType !== "rsa" || modulusLength < 2048) {
+    throw new Error("ANERP_LICENSE_PRIVATE_KEY must be an RSA private key of at least 2048 bits.");
+  }
+  return key;
+}
+
+export function isCommercialArtifactSignerReady(): boolean {
+  try {
+    commercialSigningKey();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function signCommercialArtifact(kind: "license" | "blueprint-manifest", payload: JsonRecord) {
-  const key = process.env.ANERP_LICENSE_PRIVATE_KEY?.replace(/\\n/g, "\n");
-  if (!key) throw new Error("ANERP_LICENSE_PRIVATE_KEY is required before commercial artifacts can be issued.");
+  const key = commercialSigningKey();
   const envelope = {
     format: "anerp-signed-artifact",
     schemaVersion: "1.0",
@@ -28,7 +47,7 @@ export function signCommercialArtifact(kind: "license" | "blueprint-manifest", p
   signer.update(canonical(envelope));
   signer.end();
   return { ...envelope, signature: signer.sign(key).toString("base64") };
-}
+}}
 
 export async function fulfillCommercialProposal(client: PoolClient, proposalId: string, actorId: number | null) {
   const found = await client.query(

@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { getPortalUser } from "@/lib/platform-auth";
 import { encryptReceipt } from "@/lib/platform-crypto";
 import { getPlatformRuntimeSettings } from "@/lib/platform-settings";
+import { isCommercialArtifactSignerReady } from "@/lib/commercial-artifacts";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 function receiptMime(buffer:Buffer){
@@ -31,6 +32,7 @@ export async function POST(request:NextRequest,context:{params:Promise<{id:strin
  if(!user||!["company_admin","billing"].includes(user.roleCode))return NextResponse.json({error:"Company billing administrator access is required."},{status:403});
  const {id}=await context.params;
  if(!/^[0-9a-f-]{36}$/i.test(id))return NextResponse.json({error:"Invalid proposal identifier."},{status:400});
+ if(!isCommercialArtifactSignerReady())return NextResponse.json({error:"Commercial licence signing is not configured with a valid RSA private key. Payments are temporarily unavailable; contact ANERP billing."},{status:503});
  const client=await db.connect();
  try{
   await client.query("BEGIN");
