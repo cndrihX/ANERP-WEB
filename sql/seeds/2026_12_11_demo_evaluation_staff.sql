@@ -33,7 +33,7 @@ WITH staff(email,display_name,role_code,branch_id,employee_number,department,pos
     ('marketing.hod@anerp.test','Rebecca Toma','marketing_hod',NULL,'EVAL-MKT-001','Marketing','Marketing HOD'),
     ('marketing.manager@anerp.test','Samuel Pai','marketing_manager',NULL,'EVAL-MKT-002','Marketing','Marketing Manager'),
     ('marketing.staff@anerp.test','Lucy Saki','marketing_staff',NULL,'EVAL-MKT-003','Marketing','Marketing Staff'),
-    ('warehouse.staff@anerp.test','Mary Wali','warehouse_staff',NULL,'EVAL-INV-002','Inventory','Warehouse Officer'),
+    ('warehouse.staff@anerp.test','Mary Wali','warehouse_staff',NULL,'EVAL-WH-003','Warehouse','Warehouse Staff'),
     ('warehouse.hod@anerp.test','Miriam Wali','warehouse_hod',NULL,'EVAL-WH-001','Warehouse','Warehouse HOD'),
     ('warehouse.manager@anerp.test','James Kila','warehouse_manager',NULL,'EVAL-WH-002','Warehouse','Warehouse Manager'),
     ('it.hod@anerp.test','Daniel Kopa','it_hod',NULL,'EVAL-IT-001','IT','IT HOD'),

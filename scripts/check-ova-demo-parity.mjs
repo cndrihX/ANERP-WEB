@@ -16,6 +16,7 @@ const actionApi = await readFile(resolve(root, "app/api/demo/actions/route.ts"),
 const actionPanel = await readFile(resolve(root, "components/DemoActionPanel.tsx"), "utf8");
 const signIn = await readFile(resolve(root, "components/SignInPageShell.tsx"), "utf8");
 const seed = await readFile(resolve(root, "sql/seeds/2026_12_11_demo_evaluation_staff.sql"), "utf8");
+const auth = await readFile(resolve(root, "auth.ts"), "utf8");
 const retailPosSeed = await readFile(resolve(root, "sql/seeds/2026_12_12_demo_retail_pos_staff.sql"), "utf8");
 const scannerMigration = await readFile(resolve(root, "sql/migrations/2026_12_12_000008_demo_scanner_test_environment.sql"), "utf8");
 const scannerApi = await readFile(resolve(root, "app/api/demo/scanner-test/route.ts"), "utf8");
@@ -139,6 +140,15 @@ for (const role of ["it_hod", "it_manager", "it_staff", "audit_hod", "audit_mana
 if (!seed.includes("'payroll.hod@anerp.test','Ruth Baining','payroll_hod',NULL,'EVAL-PAY-001','Finance','Payroll HOD'")
     || !signIn.includes('Department</th>') || !signIn.includes('evaluationDepartment(account.email)')) {
   failures.push("Payroll must be grouped under Finance and evaluation accounts must display their department.");
+}
+if (!seed.includes("'warehouse.staff@anerp.test','Mary Wali','warehouse_staff',NULL,'EVAL-WH-003','Warehouse','Warehouse Staff'")) {
+  failures.push("Warehouse Staff must be assigned to the Warehouse department, not Inventory.");
+}
+if (!auth.includes("c.is_demo = TRUE AND c.slug = 'kumul-trade-demo'")) {
+  failures.push("Synthetic demo authentication must be restricted to the canonical demo tenant.");
+}
+if (!auth.includes('id: "sandbox"') || !auth.includes('userType: "sandbox"') || !auth.includes("/api/v1/sandbox/session")) {
+  failures.push(".test preview sandboxes must use the separate ANERP sandbox credentials/session provider.");
 }
 const retailPosEmails = [
   "retail.hod@anerp.test", "retail.manager@anerp.test", "retail.assistant.manager@anerp.test",

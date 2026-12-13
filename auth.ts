@@ -130,7 +130,7 @@ const providers: any[] = [
                 cu.role_code, c.id::text AS company_id, c.name AS company_name
            FROM users u
            JOIN company_user cu ON cu.user_id = u.id AND cu.is_active = TRUE
-           JOIN companies c ON c.id = cu.company_id AND c.is_active = TRUE AND c.is_demo = TRUE
+           JOIN companies c ON c.id = cu.company_id AND c.is_active = TRUE AND c.is_demo = TRUE AND c.slug = 'kumul-trade-demo'
           WHERE lower(u.email) = $1 AND u.is_active = TRUE
             AND (cu.access_expires_at IS NULL OR cu.access_expires_at > NOW())
           LIMIT 1`,
