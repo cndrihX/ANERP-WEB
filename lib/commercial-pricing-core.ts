@@ -25,7 +25,7 @@ export function calculateCommercialQuote(input: CommercialQuoteInput, catalogue:
     ["user_seat", maxUsers],
     ["branch", branches],
     ["warehouse", warehouses],
-    ...[...new Set(input.modules || [])].sort().map((moduleCode) => ["module:" + moduleCode, 1]),
+    ...[...new Set(input.modules || [])].sort().map((moduleCode): [string, number] => ["module:" + moduleCode, 1]),
   ];
   const lineItems: CommercialQuote["lineItems"] = [];
   let subtotalCents = 0;
