@@ -10,7 +10,6 @@ const nav=[
  {href:"/platform/licenses",label:"Licences",icon:FileKey,admin:true},
  {href:"/platform/payments",label:"Payments",icon:CreditCard,admin:true},
  {href:"/platform/commercial-proposals",label:"Blueprint proposals",icon:ClipboardList,admin:true},
- {href:"/platform/commercial-proposals",label:"Blueprint proposals",icon:ClipboardList,admin:true},
  {href:"/platform/plans",label:"Plans & rates",icon:Settings,admin:true},
  {href:"/platform/support",label:"Support tickets",icon:LifeBuoy,admin:false},
  {href:"/platform/team",label:"Sub-admins",icon:Users,admin:true},
