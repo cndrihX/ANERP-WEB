@@ -97,7 +97,7 @@ const evaluationAccounts = [
 export function SignInPageShell({audience,googleEnabled=false,linkedinEnabled=false,callbackUrl}:{audience:SignInAudience;googleEnabled?:boolean;linkedinEnabled?:boolean;callbackUrl?:string}){
  const c=copy[audience];
  const Icon=audience==="demo"?ClipboardCheck:audience==="portal"?Building2:ShieldCheck;
- return <main className="auth-root grid min-h-screen bg-white lg:grid-cols-[1.05fr_.95fr]">
+ return <main className="auth-root grid min-h-screen min-w-0 overflow-x-clip bg-white lg:grid-cols-[1.05fr_.95fr]">
   <section className="relative hidden overflow-hidden bg-[#090e19] px-12 py-12 text-white lg:flex lg:flex-col lg:justify-between xl:px-20">
    <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_38%_34%,rgba(37,99,235,.28),transparent_48%)]"/>
    <div className="absolute inset-0 app-grid opacity-20"/>
@@ -110,23 +110,24 @@ export function SignInPageShell({audience,googleEnabled=false,linkedinEnabled=fa
    </div>
    <div className="relative z-10 text-[11px] text-slate-500">ANERP · On-premises ERP for Papua New Guinea businesses</div>
   </section>
-  <section className="flex items-center justify-center px-5 py-9 sm:px-10">
-   <div className="w-full max-w-[440px]">
+  <section className="flex min-w-0 items-center justify-center px-5 py-9 sm:px-10">
+   <div className="w-full min-w-0 max-w-[440px]">
     <Link href="/" className="mb-9 inline-flex items-center gap-2 text-xs font-semibold text-slate-500 hover:text-slate-900"><ArrowLeft className="h-4 w-4"/>Back to ANERP</Link>
     <div className="mb-8 flex items-center gap-3 lg:hidden"><Image src="/anerplogo.svg" alt="ANERP" width={40} height={40} priority className="h-10 w-10 object-contain"/><div><div className="text-2xl font-bold tracking-tight text-slate-900">ANERP</div><p className="mt-0.5 text-xs text-slate-500">On-premises ERP · PNG</p></div></div>
     <div className="mb-7"><div className="text-xs font-semibold uppercase tracking-[.18em] text-blue-600">{c.eyebrow}</div><h2 className="mt-2 text-2xl font-semibold tracking-tight text-slate-900">{c.subtitle}</h2><p className="mt-2 text-sm leading-6 text-slate-500">{audience==="demo"?"Sign in with your issued evaluation account.":audience==="portal"?"Use the customer portal credentials created for your company.":"Use your restricted ANERP platform staff credentials."}</p></div>
     <SignInForm audience={audience} googleEnabled={googleEnabled} linkedinEnabled={linkedinEnabled} callbackUrl={callbackUrl}/>
-    {audience==="demo"&&<section className="mt-7 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+    {audience==="demo"&&<section className="mt-7 w-full min-w-0 max-w-full overflow-hidden rounded-2xl border border-slate-200 bg-white">
      <div className="border-b border-slate-100 bg-slate-50 px-4 py-3">
       <p className="text-xs font-semibold text-slate-800">Evaluation test accounts</p>
       <p className="mt-1 text-[11px] text-slate-500">Kumul Trade &amp; Logistics · synthetic test company · 3 branches</p>
       <div className="mt-3 flex flex-wrap items-center gap-2 text-xs"><span className="font-medium text-slate-600">Shared password</span><code className="rounded-lg bg-white px-2.5 py-1.5 font-semibold text-blue-700">ANERP-Eval-2026!</code></div>
      </div>
-     <div className="max-h-[420px] overflow-y-auto">
-      <table className="w-full text-left text-[11px]">
-       <thead className="sticky top-0 bg-white text-[9px] uppercase tracking-wider text-slate-400"><tr><th className="px-4 py-2.5 font-semibold">Department</th><th className="px-4 py-2.5 font-semibold">Role / position</th><th className="px-4 py-2.5 font-semibold">Access scope</th><th className="px-4 py-2.5 font-semibold">Login email</th></tr></thead>
+     <div className="max-h-[420px] w-full min-w-0 max-w-full overflow-x-hidden overflow-y-auto">
+      <table className="w-full min-w-0 table-fixed text-left text-[11px]">
+       <colgroup><col className="w-[19%]"/><col className="w-[25%]"/><col className="w-[25%]"/><col className="w-[31%]"/></colgroup>
+       <thead className="sticky top-0 bg-white text-[9px] uppercase tracking-wider text-slate-400"><tr><th className="break-words px-2 py-2.5 font-semibold sm:px-3">Department</th><th className="break-words px-2 py-2.5 font-semibold sm:px-3">Role / position</th><th className="break-words px-2 py-2.5 font-semibold sm:px-3">Access scope</th><th className="break-words px-2 py-2.5 font-semibold sm:px-3">Login email</th></tr></thead>
        <tbody className="divide-y divide-slate-100">
-        {evaluationAccounts.map((account)=><tr key={account.email}><td className="px-4 py-2.5 font-semibold text-slate-500">{evaluationDepartment(account.email)}</td><td className="px-4 py-2.5 font-medium text-slate-700">{account.role}</td><td className="px-4 py-2.5 text-slate-500">{account.access ?? "Standard role permissions"}</td><td className="px-4 py-2.5 font-mono text-[10px] text-slate-500">{account.email}</td></tr>)}
+        {evaluationAccounts.map((account)=><tr key={account.email}><td className="break-words px-2 py-2.5 font-semibold text-slate-500 sm:px-3">{evaluationDepartment(account.email)}</td><td className="break-words px-2 py-2.5 font-medium text-slate-700 sm:px-3">{account.role}</td><td className="break-words px-2 py-2.5 text-slate-500 sm:px-3">{account.access ?? "Standard role permissions"}</td><td className="break-all px-2 py-2.5 font-mono text-[10px] text-slate-500 sm:px-3">{account.email}</td></tr>)}
        </tbody>
       </table>
      </div>
