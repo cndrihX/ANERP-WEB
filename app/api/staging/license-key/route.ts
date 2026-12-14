@@ -21,7 +21,10 @@ export async function GET() {
 
   try {
     const encodedPrivateKey = process.env.ANERP_LICENSE_PRIVATE_KEY || "";
-    const privatePem = encodedPrivateKey.replace(/\\n/g, "\n");
+    const decodedPrivateKey = encodedPrivateKey.startsWith("base64:")
+      ? Buffer.from(encodedPrivateKey.slice("base64:".length), "base64").toString("utf8")
+      : encodedPrivateKey;
+    const privatePem = decodedPrivateKey.replace(/\\n/g, "\n");
     if (!privatePem) throw new Error("Signing key is not configured.");
 
     const privateKey = createPrivateKey(privatePem);
