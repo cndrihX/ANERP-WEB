@@ -7,9 +7,10 @@ import {
   KeyRound, LoaderCircle, LockKeyhole, Mail, Package, RefreshCw, Save, Send, ShieldCheck,
 } from "lucide-react";
 
-type Section = "website" | "smtp" | "auth" | "verification" | "payments" | "api" | "ova";
+type Section = "endpoints" | "website" | "smtp" | "auth" | "verification" | "payments" | "api" | "ova";
 
 type RuntimeForm = {
+  endpoints: { publicBaseUrl: string; licenseActivationUrl?: string; licenseValidationUrl?: string; clientPortalUrl?: string; platformApiUrl?: string };
   website: {
     siteName: string; announcementEnabled: boolean; announcementMessage: string;
     analyticsEnabled: boolean; trafficRetentionDays: number;
@@ -51,6 +52,7 @@ type Installation = {
 };
 
 const initial: RuntimeForm = {
+  endpoints: { publicBaseUrl: "https://anerp-web.vercel.app" },
   website: { siteName: "ANERP", announcementEnabled: false, announcementMessage: "", analyticsEnabled: true, trafficRetentionDays: 180 },
   smtp: { enabled: false, host: "", port: 587, secure: false, username: "", password: "", fromName: "ANERP", fromEmail: "" },
   auth: { credentialsEnabled: true, googleEnabled: true, linkedinEnabled: true, sessionMaxAgeHours: 8 },
@@ -60,6 +62,7 @@ const initial: RuntimeForm = {
 };
 
 const sectionItems: { id: Section; label: string; description: string; icon: typeof Globe }[] = [
+  { id: "endpoints", label: "Domain & endpoints", description: "Canonical domain and signed OVA issuer", icon: Globe },
   { id: "website", label: "Website", description: "Public site, announcements and analytics", icon: Globe },
   { id: "smtp", label: "Email / SMTP", description: "Outgoing mail transport and testing", icon: Mail },
   { id: "auth", label: "Authentication", description: "Login methods and session policy", icon: LockKeyhole },
@@ -119,6 +122,8 @@ export function PlatformSettingsPanel() {
   const [keyExpiry, setKeyExpiry] = useState(90);
   const [generatedSecret, setGeneratedSecret] = useState("");
   const [environment, setEnvironment] = useState<Record<string, boolean>>({});
+  const [savedPublicBaseUrl, setSavedPublicBaseUrl] = useState(initial.endpoints.publicBaseUrl);
+  const [confirmIssuerMigration, setConfirmIssuerMigration] = useState(false);
 
   async function load() {
     setLoading(true);
@@ -128,6 +133,8 @@ export function PlatformSettingsPanel() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "System settings could not be loaded.");
       setForm({ ...initial, ...(data.settings || {}) });
+      setSavedPublicBaseUrl(String(data.settings?.endpoints?.publicBaseUrl || initial.endpoints.publicBaseUrl));
+      setConfirmIssuerMigration(false);
       setApiKeys(data.apiKeys || []);
       setInstallations(data.installations || []);
       setEnvironment({
@@ -157,12 +164,12 @@ export function PlatformSettingsPanel() {
       const response = await fetch("/api/platform/settings", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ section, settings: form[section] }),
+        body: JSON.stringify({ section, settings: section === "endpoints" ? { ...form.endpoints, confirmOvaIssuerUpdate: confirmIssuerMigration } : form[section] }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Settings could not be saved.");
       if (data.settings) setForm(old => ({ ...old, [section]: data.settings[section] } as RuntimeForm));
-      setNotice(section === "ova" ? "OVA release policy published to the central service." : "Settings saved successfully.");
+      setNotice(section === "ova" ? "OVA release policy published to the central service." : section === "endpoints" ? "Platform base URL saved. All installed OVAs must use the same ANERP_LICENSE_URL before their next central validation." : "Settings saved successfully.");
       await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Settings could not be saved.");
@@ -223,6 +230,8 @@ export function PlatformSettingsPanel() {
   }
 
   const onlineCount = useMemo(() => installations.filter(item => !item.deactivated_at && item.license_status === "active").length, [installations]);
+  const publicBaseUrl = form.endpoints.publicBaseUrl.replace(/\\/+$/, "");
+  const endpointChanged = publicBaseUrl !== savedPublicBaseUrl.replace(/\\/+$/, "");
 
   return <div className="space-y-6">
     <div className="flex flex-wrap items-end justify-between gap-3">
@@ -257,6 +266,26 @@ export function PlatformSettingsPanel() {
 
       <div className="min-w-0 space-y-4">
         {loading && <div className="platform-card flex items-center gap-2 text-xs text-slate-400"><LoaderCircle className="h-4 w-4 animate-spin" /> Loading system configuration…</div>}
+
+        {!loading && active === "endpoints" && <>
+          <PanelCard title="Canonical platform domain" description="This HTTPS origin is used to publish the platform's licensing issuer and the endpoint links shown to OVA administrators. Add and verify the new domain in Vercel before changing it here.">
+            <Field label="Public platform base URL" hint="Use only the origin, for example https://anerp-web.vercel.app. Do not include /api, /portal or a trailing route.">
+              <Input type="url" value={form.endpoints.publicBaseUrl} onChange={e => patch("endpoints", "publicBaseUrl", e.target.value)} placeholder="https://anerp-web.vercel.app" />
+            </Field>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <div className="rounded-xl bg-white/[.035] p-3"><span className="text-[10px] text-slate-500">License activation</span><code className="mt-1 block break-all text-[10px] text-blue-200">{publicBaseUrl}/api/licensing/activate</code></div>
+              <div className="rounded-xl bg-white/[.035] p-3"><span className="text-[10px] text-slate-500">License validation</span><code className="mt-1 block break-all text-[10px] text-blue-200">{publicBaseUrl}/api/licensing/validate</code></div>
+              <div className="rounded-xl bg-white/[.035] p-3"><span className="text-[10px] text-slate-500">Client portal</span><code className="mt-1 block break-all text-[10px] text-blue-200">{publicBaseUrl}/portal</code></div>
+              <div className="rounded-xl bg-white/[.035] p-3"><span className="text-[10px] text-slate-500">Platform API base</span><code className="mt-1 block break-all text-[10px] text-blue-200">{publicBaseUrl}/api</code></div>
+            </div>
+          </PanelCard>
+          <div className="rounded-xl border border-amber-400/20 bg-amber-500/[.07] p-4 text-[11px] leading-5 text-amber-100/85">
+            <b className="block text-amber-200">Important — signed licence issuer migration</b>
+            Changing this URL also changes the issuer (iss) claim on newly signed OVA entitlements. Every installed OVA must have ANERP_LICENSE_URL set to this exact base URL before its next validation. The OVA's pinned RSA public key remains unchanged; do not rotate signing keys as part of a domain move. Coordinate the OVA environment update and DNS/Vercel domain verification before saving.
+          </div>
+          <Switch label="I have verified the new domain and will update every installed OVA's ANERP_LICENSE_URL before its next validation." description="Required whenever the base URL changes. The change is written to the platform audit log." checked={confirmIssuerMigration} onChange={setConfirmIssuerMigration} />
+          <div className="flex justify-end"><button onClick={() => void save("endpoints")} disabled={busy || (endpointChanged && !confirmIssuerMigration)} className="platform-primary-btn"><Save className="h-3.5 w-3.5" /> Save domain & licensing endpoints</button></div>
+        </>}
 
         {!loading && active === "website" && <>
           <PanelCard title="Public website controls" description="These controls affect the public ANERP site without changing the ERP customer database.">
