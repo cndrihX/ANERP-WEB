@@ -1,6 +1,9 @@
 name: ANERP staging acceptance
 
 on:
+  push:
+    branches:
+      - chore/railway-staging-ssh-acceptance
   workflow_dispatch:
 
 permissions:
@@ -103,7 +106,7 @@ jobs:
         run: |
           set -euo pipefail
           install -m 700 -d "$HOME/.ssh"
-          printf '%s\n' "$SSH_PRIVATE_KEY" > "$HOME/.ssh/id_ed25519"
+          printf '%s\\n' "$SSH_PRIVATE_KEY" > "$HOME/.ssh/id_ed25519"
           chmod 600 "$HOME/.ssh/id_ed25519"
           ssh-keygen -y -f "$HOME/.ssh/id_ed25519" >/dev/null
           host="altaria.proxy.rlwy.net"
@@ -119,13 +122,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ssh -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
-            -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
-            -i "$HOME/.ssh/id_ed25519" -p 43712 ubuntu@altaria.proxy.rlwy.net \
+          ssh -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \\
+            -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \\
+            -i "$HOME/.ssh/id_ed25519" -p 43712 ubuntu@altaria.proxy.rlwy.net \\
             'set -eu
              test "$(id -un)" = "ubuntu"
              test -d "$HOME"
              test -w "$HOME"
              test -s "$HOME/.ssh/authorized_keys"
              grep -Fq "github-actions-anerp-staging" "$HOME/.ssh/authorized_keys"
-             printf "RAILWAY_SSH_OK user=%s host=%s home=%s auth=public-key\n" "$(id -un)" "$(hostname -s)" "$HOME"'
+             printf "RAILWAY_SSH_OK user=%s host=%s home=%s auth=public-key\\n" "$(id -un)" "$(hostname -s)" "$HOME"'
