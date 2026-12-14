@@ -2,13 +2,13 @@
 
 **Audit date:** 2026-12-15  
 **Repositories:** `cndrihX/ANERP` (OVA) and `cndrihX/ANERP-WEB` (online platform).  
-**Current release posture:** Web CI/build is green and a main-branch Production deployment is READY. Final live browser acceptance, OVA-side issuer migration and preview-alias cleanup remain outstanding.
+**Current release posture:** Web CI/build is green and a main-branch Production deployment is READY. Firecrawl browser acceptance has now authenticated the read-only evaluation administrator and exercised the OVA-aligned dashboard route set. Super Admin/customer-portal authenticated workflows, OVA-side issuer migration, real activation/validation and preview-alias cleanup remain outstanding.
 
 ## Executive result
 
 The standalone ANERP-WEB application is the correct online platform. It remains separate from the customer OVA and must not host customer operational ledgers. The evaluation workspace uses a synthetic test tenant and a separate workflow-action ledger.
 
-The Web repository now has stronger source-level parity checks, explicit Super Admin domain/licensing endpoint controls, Super Admin and portal access-contract checks, and an explicit Neon TLS mode. Its latest checked main-branch build passed. Vercel has a READY Production deployment from main and the canonical project domain is attached. Public Production route smoke checks also passed through the public fetch service.
+The Web repository now has stronger source-level parity checks, explicit Super Admin domain/licensing endpoint controls, Super Admin and portal access-contract checks, and an explicit Neon TLS mode. Its latest checked main-branch build passed. Vercel has a READY Production deployment from main and the canonical project domain is attached. Public Production route smoke checks passed, and a live Firecrawl browser session successfully signed in with the published synthetic read-only evaluation administrator and inspected the dashboard.
 
 This is **not yet full end-to-end release certification**. The OVA source still has a duplicate catalogue declaration and an old default license URL. Authenticated browser workflows and a real OVA activation/validation cycle remain outstanding.
 
@@ -42,7 +42,7 @@ Source review confirmed:
 - `getPortalUser()` rechecks the portal user, company membership, active company status and account update time against the database on each portal request.
 - Portal API routes use `getPortalUser()` and carry a company scope. Company user management and billing actions also enforce their role boundaries.
 - The Production Neon database contains the platform schema (48 public tables), a platform super-admin account, a demo tenant and a company-admin portal account. It is the isolated ANERP Web platform/evaluation database, not an OVA customer operational database.
-- These are source and database-structure checks, not a substitute for live sign-in, cross-company isolation and browser workflow acceptance.
+- These are source and database-structure checks, not a substitute for live Super Admin/portal sign-in, delegated support workflows or cross-company isolation. The read-only demo administrator has since been authenticated in the live browser; that does not verify the platform or portal audiences.
 
 ## CI evidence
 
@@ -67,8 +67,19 @@ Project: `anerp-web`, Primary workspace (`fcaspern1@gmail.com`).
 - Production `NEXT_PUBLIC_SITE_URL` is configured as `https://anerp-web.vercel.app`.
 - Vercel project metadata still reports `live: false` despite a READY Production deployment and attached canonical alias. Public route fetches confirm the canonical hostname is serving the application. Treat the metadata flag as an unresolved Vercel API discrepancy, not proof that the domain is down.
 - Runtime errors from the previous deployment included repeated pg SSL-mode warnings. The explicit Neon SSL normalization is included in later main builds. The remaining warning group is attributed to the older deployment (last seen before the fix); no new warning was observed after the latest public smoke checks.
-- After promotion, public Production smoke checks passed on the canonical alias for the home page, licensing terms, licensing plans, public runtime settings, demo sign-in, platform sign-in and customer portal sign-in. An unauthenticated request to `/platform` correctly redirected to `/platform-login`; `/portal` and `/dashboard` correctly required authentication. Unauthenticated API probes returned the expected denials: portal overview `401`, platform settings and companies `403`, demo workflow actions `401`, and demo scanner test `401`. The public runtime-settings response exposed only safe website/auth/verification fields. The authenticated portal, Super Admin dashboard, demo role drill-downs and cross-company browser isolation were not exercised because no signed-in ANERP browser session was available.
+- After promotion, public Production smoke checks passed on the canonical alias for the home page, licensing terms, licensing plans, public runtime settings, demo sign-in, platform sign-in and customer portal sign-in. An unauthenticated request to `/platform` correctly redirected to `/platform-login`; `/portal` and `/dashboard` correctly required authentication. Unauthenticated API probes returned the expected denials: portal overview `401`, platform settings and companies `403`, demo workflow actions `401`, and demo scanner test `401`. The public runtime-settings response exposed only safe website/auth/verification fields. The authenticated read-only evaluation administrator was subsequently signed in through Firecrawl. The dashboard shell and full sidebar hierarchy rendered; a browser sweep attempted the 41 OVA-aligned company, inventory, procurement, finance, merchandising, sales, HR, payroll, reporting and integration routes. Captured pages included Users & memberships, Supplier credit notes, Banking & reconciliation and Foreign exchange rates with their tables and filters. The long browser output was truncated, so this is recorded as a successful representative route sweep rather than a certified pass for every route. Super Admin, delegated support, customer portal and cross-company isolation still have no authenticated browser evidence.
 
+## Firecrawl live-browser acceptance — 2026-12-15
+
+- The public Production route sweep returned HTTP 200 for the homepage, licensing terms, licensing plans, public runtime settings, demo sign-in, platform sign-in and customer portal sign-in.
+- Unauthenticated navigation correctly redirected /platform to /platform-login, /portal to /portal/signin and /dashboard to /demo/signin.
+- Unauthenticated API checks returned the expected authorization results: portal overview 401; platform settings and companies 403; demo workflow actions and scanner test 401.
+- The public runtime settings response reports credentials enabled, social login disabled and Turnstile verification disabled; no secret values are returned.
+- A live Firecrawl browser session successfully authenticated as the published evaluation_admin synthetic account. Its dashboard loaded with the complete OVA-aligned sidebar, including Company Administration, Inventory, Procurement, Finance, Merchandising, Sales, HR, Payroll, Reporting and Integrations. The account is read-only.
+- A read-only route sweep attempted 41 OVA-aligned submodule routes. Captured pages showed populated, working tables and filters on Users & memberships, Supplier credit notes, Banking & reconciliation and Foreign exchange rates. The Firecrawl result was very long and truncated, so no claim is made that every one of the 41 routes has a fully certified pass.
+- The public evaluation account's production database row was read-checked: active user, active membership, active synthetic company, valid expiry and password hash matching the published seed. The password itself was not exposed in the audit. One successful browser sign-in confirms the demo authentication path is operational.
+- Attempts to use saved browser profiles for platform administration did not find an authenticated Super Admin or customer-portal session. No platform or portal credentials were guessed, reset or exposed. Their authenticated workflows and cross-company isolation remain release gates.
+- No demo workflow action, export, payment, approval, posting or business-data mutation was performed during browser acceptance.
 ### Preview URL and alias cleanup
 
 - `anerp-preview.vercel.app` is not attached to the current `anerp-web` Vercel project; lookup returned not found, and no separate `anerp-preview` project exists in the Primary workspace.
@@ -90,7 +101,7 @@ Project: `anerp-web`, Primary workspace (`fcaspern1@gmail.com`).
 
 1. Complete the required Composer/Laravel Boost setup in an environment with package access. Then remove the older duplicate OVA `merchandising/campaigns` declaration, add a PHP unit test rejecting duplicate module/submodule keys, update the OVA `ANERP_LICENSE_URL` default to `https://anerp-web.vercel.app`, and run the relevant PHP test suite.
 2. Confirm the deployed OVA installation's `ANERP_LICENSE_URL` matches the canonical Production origin. Keep its override available for future domain changes.
-3. Perform live browser smoke tests on the canonical domain for public pages, platform Super Admin sign-in/dashboard/settings, delegated support access, customer portal sign-in/dashboard, demo sign-in/module routes, and role/tenant isolation.
+3. Complete authenticated browser acceptance for platform Super Admin sign-in/dashboard/settings, delegated support access and customer portal sign-in/dashboard. Extend the already-successful read-only evaluation-admin route sweep with role-specific staff permissions and cross-company isolation.
 4. Exercise an actual isolated OVA activation and subsequent validation. Verify the signed entitlement issuer, audience, signature and key trust end-to-end.
 5. Verify the latest Production deployment remains healthy after live smoke tests. Then remove obsolete feature-branch preview aliases; the old `anerp-preview.vercel.app` alias is already absent from this project.
 6. Reconcile the Vercel `live: false` metadata flag with the READY Production deployment and canonical alias.
