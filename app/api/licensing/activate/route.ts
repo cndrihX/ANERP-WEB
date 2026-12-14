@@ -4,6 +4,7 @@ import { db, query } from "@/lib/db";
 import { hashServerValue, newActivationSecret, safeHashEquals } from "@/lib/platform-crypto";
 import { signLicenseEntitlement, type LicenseRow } from "@/lib/licensing";
 import { getOvaControlPolicy } from "@/lib/ova-control-policy";
+import { getPlatformRuntimeSettings } from "@/lib/platform-settings";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -41,6 +42,7 @@ export async function POST(request: NextRequest) {
 
   const hashSecret = process.env.ANERP_LICENSE_HASH_SECRET;
   if (!hashSecret) return response(503, { ok: false, error: "The licensing service is not configured." });
+  const licenseIssuer = (await getPlatformRuntimeSettings()).endpoints.publicBaseUrl;
 
   const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
   const ipHash = hashServerValue("activation-ip", forwarded);
@@ -139,7 +141,7 @@ export async function POST(request: NextRequest) {
       license = { ...row, installation_id: installationId, fingerprint_hash: fingerprintHash };
       // Sign before commit: a missing/invalid signing key must never leave a bound licence
       // whose installer did not receive the signed entitlement and activation secret.
-      entitlementToken = signLicenseEntitlement(license, installationId, createHash('sha256').update(fingerprint).digest('hex'));
+      entitlementToken = signLicenseEntitlement(license, installationId, createHash('sha256').update(fingerprint).digest('hex'), licenseIssuer);
       await client.query("UPDATE license_activation_attempts SET succeeded=TRUE WHERE ip_hash=$1 AND id=(SELECT MAX(id) FROM license_activation_attempts WHERE ip_hash=$1)",[ipHash]);
       await client.query("COMMIT");
     } catch (error) {
