@@ -1,4 +1,3 @@
-import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -40,8 +39,15 @@ for (const module of expectedModules) {
   }
 }
 
-for (const table of ["stock", "payables", "receivables", "people", "sales", "audit"]) {
-  if (!catalog.webOnlyHelpers.length) failures.push("Web-only helper catalogue has been removed.");
+const expectedHelpers = new Set([
+  "approvals.inbox",
+  "notifications.inbox",
+  "company.system-operations",
+  "company.audit",
+]);
+const actualHelpers = new Set((catalog.webOnlyHelpers ?? []).map((item) => `${item.key}.${item.submodule}`));
+if (actualHelpers.size !== expectedHelpers.size || [...expectedHelpers].some((item) => !actualHelpers.has(item))) {
+  failures.push("WEB-only helper pages must remain explicitly separated from the OVA business-module catalogue.");
 }
 
 if (!shell.includes("OVA module hierarchy") || !shell.includes("submodule.workspace")) {
