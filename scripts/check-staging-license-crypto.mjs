@@ -56,8 +56,9 @@ function decryptPrivateKey(encoded) {
   return Buffer.concat([decipher.update(envelope.subarray(29)), decipher.final()]).toString("utf8");
 }
 
-function publicFingerprint(publicKeyPem) {
-  const der = createPublicKey(publicKeyPem).export({ type: "spki", format: "der" });
+function publicFingerprint(publicKeyInput) {
+  const key = typeof publicKeyInput === "string" ? createPublicKey(publicKeyInput) : publicKeyInput;
+  const der = key.export({ type: "spki", format: "der" });
   return createHash("sha256").update(der).digest("hex");
 }
 
