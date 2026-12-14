@@ -90,7 +90,7 @@ export type EntitlementClaims = {
 
 export function signEntitlementToken(claims: EntitlementClaims): string {
   const privateKey = env("ANERP_LICENSE_PRIVATE_KEY");
-  const header = Buffer.from(JSON.stringify({ alg: "RS256", typ: "JWT", kid: "anerp-license-v1" })).toString("base64url");
+  const header = Buffer.from(JSON.stringify({ alg: "RS256", typ: "JWT", kid: process.env.ANERP_LICENSE_KEY_ID || "anerp-license-v1" })).toString("base64url");
   const body = Buffer.from(JSON.stringify(claims)).toString("base64url");
   const input = header + "." + body;
   const signer = createSign("RSA-SHA256");
