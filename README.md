@@ -150,6 +150,7 @@ The `/demo/signin` page displays these login email addresses and the shared eval
 | Finance HOD | `finance.hod@anerp.test` |
 | Finance Manager — General Ledger | `finance.manager.gl@anerp.test` |
 | Finance Manager — Accounts Payable | `finance.manager.ap@anerp.test` |
+| Finance GL Staff (read-only Finance visibility) | `finance.gl.staff@anerp.test` |
 | Accountant | `finance.accountant@anerp.test` |
 | Payroll HOD | `payroll.hod@anerp.test` |
 | Payroll Manager | `payroll.manager@anerp.test` |
@@ -168,7 +169,7 @@ The `/demo/signin` page displays these login email addresses and the shared eval
 | Inventory Manager | `inventory.manager@anerp.test` |
 | Warehouse Staff | `warehouse.staff@anerp.test` |
 
-These are public synthetic credentials intended only for this evaluation tenant. They must never be used for real company accounts. The staff seed is `sql/seeds/2026_12_11_demo_evaluation_staff.sql`; the administrator seed is `sql/seeds/2026_12_11_demo_evaluation_admin.sql`. Together they create example employee records, logins and starter workflow items. Account access expires after 365 days and can be re-seeded for a reset.
+These are public synthetic credentials intended only for this evaluation tenant. They must never be used for real company accounts. The staff seed is `sql/seeds/2026_12_11_demo_evaluation_staff.sql`; the administrator seed is `sql/seeds/2026_12_11_demo_evaluation_admin.sql`. Together they create example employee records, logins and starter workflow items. The targeted `sql/seeds/2026_12_14_demo_finance_gl_staff_repair.sql` is an idempotent repair for the Finance GL Staff account when an older database has not received that test login. Account access expires after 365 days and can be re-seeded for a reset.
 
 **Cross-module examples:** Payroll & Finance Liaison can view Payroll plus Finance overview, payments, receipts and statements. Sales & Finance Liaison can view Sales plus Finance overview, customer invoices, receipts and statements. Neither profile receives the full `finance.view` permission; action rights remain independently checked.
 
