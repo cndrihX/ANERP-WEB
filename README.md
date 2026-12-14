@@ -807,4 +807,4 @@ Source implementation is committed. The SQL migration still needs to be applied 
 
 ## Release readiness
 
-The current cross-repository parity, Vercel Production deployment and licensing findings are recorded in [the 2026-12-15 release parity audit](docs/RELEASE_PARITY_AUDIT_2026-12-15.md). The main-branch Production deployment is READY; live browser acceptance, OVA issuer migration and obsolete preview-alias cleanup remain gated on the verification items in that report.
+The current cross-repository parity, Vercel Production deployment and licensing findings are recorded in [the 2026-12-15 release parity audit](docs/RELEASE_PARITY_AUDIT_2026-12-15.md). The main-branch Production deployment is READY and public route smoke checks pass; authenticated dashboard acceptance, OVA issuer migration and obsolete preview-alias cleanup remain gated on the verification items in that report.
