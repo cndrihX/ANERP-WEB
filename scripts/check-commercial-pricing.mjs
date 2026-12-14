@@ -42,3 +42,15 @@ assert.ok(signedArtifacts.includes('algorithm: "RS256"') && signedArtifacts.incl
 assert.ok(signedArtifacts.includes("isCommercialArtifactSignerReady") && paymentRoute.includes("if(!isCommercialArtifactSignerReady())"), "Payments must fail closed until a valid RSA artefact signer is configured.");
 assert.ok(paymentRoute.includes("function bankInstructionsConfigured()") && paymentRoute.includes("!bankInstructionsConfigured()"), "EFT remittance instructions and proof submission must fail closed when PNG bank details are missing.");
 console.log("Commercial flow contract checks passed: ISO EFT dates, PGK Stripe checkout, signed webhook amount verification, Super Admin EFT fulfilment and RS256 artefacts.");
+
+const blueprintProxy = await readFile(new URL("../app/api/portal/blueprints/route.ts", import.meta.url), "utf8");
+const proposalRoute = await readFile(new URL("../app/api/portal/commercial-proposals/route.ts", import.meta.url), "utf8");
+const ovaApiClient = await readFile(new URL("../lib/anerp-api/client.ts", import.meta.url), "utf8");
+const envExample = await readFile(new URL("../.env.example", import.meta.url), "utf8");
+assert.ok(ovaApiClient.includes("process.env.ANERP_API_BASE_URL"), "WEB-to-OVA catalogue and validation calls must use ANERP_API_BASE_URL.");
+assert.ok(ovaApiClient.includes("validateIndustryBlueprint") && ovaApiClient.includes("/api/v1/blueprints/validate"), "The shared OVA API client must validate submitted blueprint graphs.");
+assert.ok(ovaApiClient.includes('url.protocol !== "https:"') && ovaApiClient.includes('redirect: "error"'), "The configured OVA API endpoint must be an HTTPS origin and reject redirects.");
+assert.ok(blueprintProxy.includes("getIndustryBlueprints") && !blueprintProxy.includes("ANERP_LICENSE_URL") && !blueprintProxy.includes("anerp-preview.vercel.app"), "The portal catalogue proxy must use the shared OVA API client, never the WEB licensing issuer.");
+assert.ok(proposalRoute.includes("validateIndustryBlueprint") && !proposalRoute.includes("ANERP_LICENSE_URL") && !proposalRoute.includes("anerp-preview.vercel.app"), "Proposal submission must validate against the OVA API, not the WEB licensing endpoint.");
+assert.ok(envExample.includes("ANERP_API_BASE_URL=") && !/^ANERP_LICENSE_URL=/m.test(envExample), "The WEB environment template must expose the OVA API origin separately and must not define the OVA-only licensing issuer variable.");
+console.log("OVA API direction checks passed: WEB calls the OVA using a dedicated HTTPS origin; the OVA licence issuer remains a separate OVA-side setting.");
