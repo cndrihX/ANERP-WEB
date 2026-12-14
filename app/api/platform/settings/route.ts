@@ -1,3 +1,4 @@
+import { isIP } from "node:net";
 import { NextRequest, NextResponse } from "next/server";
 import { query } from "@/lib/db";
 import { getPlatformUser } from "@/lib/platform-auth";
@@ -55,7 +56,7 @@ export async function PUT(request: NextRequest) {
   const body = await request.json().catch(() => null);
   const section = typeof body?.section === "string" ? body.section : "";
   const input = body?.settings && typeof body.settings === "object" && !Array.isArray(body.settings) ? body.settings : null;
-  if (!input || !["website", "smtp", "auth", "verification", "payments", "ova"].includes(section)) {
+  if (!input || !["endpoints", "website", "smtp", "auth", "verification", "payments", "ova"].includes(section)) {
     return json(400, { error: "Choose a supported settings section and provide its settings." });
   }
 
@@ -64,6 +65,30 @@ export async function PUT(request: NextRequest) {
     const next: Record<string, any> = { ...current };
     const old = current[section] && typeof current[section] === "object" ? current[section] : {};
     const fields: string[] = [];
+    let previousPublicBaseUrl: string | null = null;
+
+    if (section === "endpoints") {
+      const runtime = await getPlatformRuntimeSettings();
+      previousPublicBaseUrl = runtime.endpoints.publicBaseUrl;
+      const rawBaseUrl = text(input.publicBaseUrl, 500);
+      let parsedUrl: URL;
+      try {
+        parsedUrl = new URL(rawBaseUrl);
+      } catch {
+        return json(422, { error: "Enter a valid HTTPS base URL, such as https://anerp-web.vercel.app." });
+      }
+      if (parsedUrl.protocol !== "https:" || !parsedUrl.hostname || parsedUrl.username || parsedUrl.password ||
+          parsedUrl.search || parsedUrl.hash || (parsedUrl.pathname !== "/" && parsedUrl.pathname !== "") ||
+          parsedUrl.hostname === "localhost" || parsedUrl.hostname.endsWith(".localhost") || isIP(parsedUrl.hostname)) {
+        return json(422, { error: "The platform base URL must be a public HTTPS origin without credentials, a path, query string or fragment." });
+      }
+      const publicBaseUrl = parsedUrl.origin;
+      if (publicBaseUrl !== previousPublicBaseUrl && input.confirmOvaIssuerUpdate !== true) {
+        return json(409, { error: "Changing the platform base URL also changes the signed OVA entitlement issuer. Confirm that every installed OVA will have ANERP_LICENSE_URL updated to this exact URL before its next validation." });
+      }
+      next.endpoints = { publicBaseUrl };
+      fields.push("publicBaseUrl", "licenseEntitlementIssuer");
+    }
 
     if (section === "website") {
       const siteName = text(input.siteName, 100, "ANERP");
@@ -185,7 +210,7 @@ export async function PUT(request: NextRequest) {
     await query(
       `INSERT INTO platform_audit_log (actor_platform_user_id,action,resource_type,details)
        VALUES ($1,$2,'super_admin_system_settings',$3::jsonb)`,
-      [user.id, "SYSTEM_SETTINGS_" + section.toUpperCase() + "_UPDATED", JSON.stringify({ section, fields })],
+      [user.id, "SYSTEM_SETTINGS_" + section.toUpperCase() + "_UPDATED", JSON.stringify({ section, fields, ...(section === "endpoints" ? { previousPublicBaseUrl, publicBaseUrl: next.endpoints?.publicBaseUrl, requiresOvaEnvironmentSync: true } : {}) })],
     );
     return json(200, { ok: true, settings: await getAdminSafePlatformSettings() });
   } catch (error) {
