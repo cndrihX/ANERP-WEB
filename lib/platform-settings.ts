@@ -1,7 +1,9 @@
+import { isIP } from "node:net";
 import { query } from "@/lib/db";
 import { decryptPlatformSecret } from "@/lib/platform-crypto";
 
 export type PlatformRuntimeSettings = {
+  endpoints: { publicBaseUrl: string };
   website: {
     siteName: string;
     announcementEnabled: boolean;
@@ -59,6 +61,7 @@ export type PlatformRuntimeSettings = {
 type Stored = Record<string, any>;
 
 const defaults: PlatformRuntimeSettings = {
+  endpoints: { publicBaseUrl: process.env.NEXT_PUBLIC_SITE_URL || "https://anerp-web.vercel.app" },
   website: {
     siteName: "ANERP",
     announcementEnabled: false,
@@ -113,6 +116,18 @@ const defaults: PlatformRuntimeSettings = {
   },
 };
 
+function normalizePublicBaseUrl(value: unknown, fallback: string): string {
+  try {
+    const url = new URL(typeof value === "string" && value.trim() ? value.trim() : fallback);
+    if (url.protocol !== "https:" || !url.hostname || url.username || url.password || url.search || url.hash ||
+        (url.pathname !== "/" && url.pathname !== "") || url.hostname === "localhost" ||
+        url.hostname.endsWith(".localhost") || isIP(url.hostname)) return fallback;
+    return url.origin;
+  } catch {
+    return fallback;
+  }
+}
+
 function record(value: unknown): Stored {
   return value && typeof value === "object" && !Array.isArray(value) ? value as Stored : {};
 }
@@ -135,6 +150,7 @@ export async function readStoredPlatformSettings(): Promise<Stored> {
 
 export async function getPlatformRuntimeSettings(): Promise<PlatformRuntimeSettings> {
   const stored = await readStoredPlatformSettings();
+  const endpointsStored = record(stored.endpoints);
   const website = { ...defaults.website, ...record(stored.website) };
   const smtpStored = record(stored.smtp);
   const auth = { ...defaults.auth, ...record(stored.auth) };
@@ -143,6 +159,7 @@ export async function getPlatformRuntimeSettings(): Promise<PlatformRuntimeSetti
   const ova = { ...defaults.ova, ...record(stored.ova) };
 
   return {
+    endpoints: { publicBaseUrl: normalizePublicBaseUrl(endpointsStored.publicBaseUrl, defaults.endpoints.publicBaseUrl) },
     website: {
       siteName: String(website.siteName || defaults.website.siteName).slice(0, 100),
       announcementEnabled: Boolean(website.announcementEnabled),
@@ -212,7 +229,15 @@ export async function getAdminSafePlatformSettings() {
     platformEncryptionConfigured: Boolean(process.env.ANERP_LICENSE_ENCRYPTION_KEY),
     authSecretConfigured: Boolean(process.env.AUTH_SECRET),
   };
+  const publicBaseUrl = runtime.endpoints.publicBaseUrl;
   return {
+    endpoints: {
+      publicBaseUrl,
+      licenseActivationUrl: `${publicBaseUrl}/api/licensing/activate`,
+      licenseValidationUrl: `${publicBaseUrl}/api/licensing/validate`,
+      clientPortalUrl: `${publicBaseUrl}/portal`,
+      platformApiUrl: `${publicBaseUrl}/api`,
+    },
     website: runtime.website,
     smtp: { ...runtime.smtp, password: "", passwordConfigured: hasSecret("smtp", "passwordEncrypted") || Boolean(process.env.SMTP_PASSWORD) },
     auth: { ...runtime.auth, ...env },
