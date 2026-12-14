@@ -62,12 +62,12 @@ Project: `anerp-web`, Primary workspace (`fcaspern1@gmail.com`).
 - Project ID: `prj_fbNnTM0RJODJyYNs85DISrLg6VND`.
 - Framework: Next.js; Production branch is deploying from `main`.
 - Canonical domain: `anerp-web.vercel.app`, verified and attached.
-- Latest inspected Production deployment: `dpl_3Vp15Ziepm4XZJneL7L72rTbN2rQ`, commit `9b2ca4d5760bb1f3174af4b2a47981dace57d450`, state **READY**, target **production**. The deployment aliases include `anerp-web.vercel.app`.
+- Latest promoted Production deployment: `dpl_CmgyphcTbMBm5zCkCopiT55LKiDb`, commit `93237da2358aff238a3deb848323e8f4134b076e`, state **READY**, target **production**. Its deployment aliases include `anerp-web.vercel.app`. The canonical alias was verified after promotion and now maps to this deployment (it had previously remained on an older deployment despite newer builds being READY).
 - SSO protection is now scoped to Preview deployments. The Production Vercel domain is no longer behind Vercel SSO; the application's own platform, portal and demo authentication still apply.
 - Production `NEXT_PUBLIC_SITE_URL` is configured as `https://anerp-web.vercel.app`.
 - Vercel project metadata still reports `live: false` despite a READY Production deployment and attached canonical alias. Public route fetches confirm the canonical hostname is serving the application. Treat the metadata flag as an unresolved Vercel API discrepancy, not proof that the domain is down.
 - Runtime errors from the previous deployment included repeated pg SSL-mode warnings. The explicit Neon SSL normalization is included in later main builds. The remaining warning group is attributed to the older deployment (last seen before the fix); no new warning was observed after the latest public smoke checks.
-- Public Production smoke checks passed for the home page, licensing terms, licensing plans, public runtime settings, demo sign-in, platform sign-in and customer portal sign-in. An unauthenticated request to `/platform` correctly redirected to `/platform-login`; `/portal` and `/dashboard` correctly required authentication. The authenticated portal, Super Admin dashboard, demo role drill-downs and cross-company browser isolation were not exercised because no signed-in ANERP browser session was available.
+- After promotion, public Production smoke checks passed on the canonical alias for the home page, licensing terms, licensing plans, public runtime settings, demo sign-in, platform sign-in and customer portal sign-in. An unauthenticated request to `/platform` correctly redirected to `/platform-login`; `/portal` and `/dashboard` correctly required authentication. The authenticated portal, Super Admin dashboard, demo role drill-downs and cross-company browser isolation were not exercised because no signed-in ANERP browser session was available.
 
 ### Preview URL and alias cleanup
 
