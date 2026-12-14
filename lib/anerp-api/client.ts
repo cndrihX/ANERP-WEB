@@ -37,13 +37,13 @@ function apiBaseUrl(): string {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const headers = new Headers(init?.headers);
+  headers.set("Accept", "application/json");
+  if (init?.body) headers.set("Content-Type", "application/json");
+
   const response = await fetch(`${apiBaseUrl()}${path}`, {
     ...init,
-    headers: {
-      Accept: "application/json",
-      ...(init?.body ? { "Content-Type": "application/json" } : {}),
-      ...init?.headers,
-    },
+    headers,
     cache: "no-store",
     redirect: "error",
     signal: AbortSignal.timeout(12_000),
