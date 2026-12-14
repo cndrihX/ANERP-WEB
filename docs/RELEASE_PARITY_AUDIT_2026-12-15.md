@@ -8,9 +8,9 @@
 
 The standalone ANERP-WEB application is the correct online platform. It remains separate from the customer OVA and must not host customer operational ledgers. The evaluation workspace uses a synthetic test tenant and a separate workflow-action ledger.
 
-The Web repository now has stronger source-level parity checks, explicit Super Admin domain/licensing endpoint controls, Super Admin and portal access-contract checks, and an explicit Neon TLS mode. Its latest checked main-branch build passed. Vercel has a READY Production deployment from main and the canonical project domain is attached.
+The Web repository now has stronger source-level parity checks, explicit Super Admin domain/licensing endpoint controls, Super Admin and portal access-contract checks, and an explicit Neon TLS mode. Its latest checked main-branch build passed. Vercel has a READY Production deployment from main and the canonical project domain is attached. Public Production route smoke checks also passed through the public fetch service.
 
-This is **not yet full end-to-end release certification**. The OVA source still has a duplicate catalogue declaration and an old default license URL. Browser-based production route acceptance could not be completed in this session.
+This is **not yet full end-to-end release certification**. The OVA source still has a duplicate catalogue declaration and an old default license URL. Authenticated browser workflows and a real OVA activation/validation cycle remain outstanding.
 
 ## Repository parity
 
@@ -65,9 +65,9 @@ Project: `anerp-web`, Primary workspace (`fcaspern1@gmail.com`).
 - Latest inspected Production deployment: `dpl_3Vp15Ziepm4XZJneL7L72rTbN2rQ`, commit `9b2ca4d5760bb1f3174af4b2a47981dace57d450`, state **READY**, target **production**. The deployment aliases include `anerp-web.vercel.app`.
 - SSO protection is now scoped to Preview deployments. The Production Vercel domain is no longer behind Vercel SSO; the application's own platform, portal and demo authentication still apply.
 - Production `NEXT_PUBLIC_SITE_URL` is configured as `https://anerp-web.vercel.app`.
-- Vercel project metadata still reports `live: false` despite a READY Production deployment and attached canonical alias. Treat this as an unresolved metadata discrepancy, not proof that the domain is down.
-- Runtime errors from the previous deployment included repeated pg SSL-mode warnings. The explicit Neon SSL normalization is included in later main builds; there were no runtime logs recorded against the later inspected deployment during the check window.
-- Browser-based live route verification was not completed: the Browser Use service reported insufficient credits, and the web page fetcher could not access the Vercel hostname.
+- Vercel project metadata still reports `live: false` despite a READY Production deployment and attached canonical alias. Public route fetches confirm the canonical hostname is serving the application. Treat the metadata flag as an unresolved Vercel API discrepancy, not proof that the domain is down.
+- Runtime errors from the previous deployment included repeated pg SSL-mode warnings. The explicit Neon SSL normalization is included in later main builds. The remaining warning group is attributed to the older deployment (last seen before the fix); no new warning was observed after the latest public smoke checks.
+- Public Production smoke checks passed for the home page, licensing terms, licensing plans, public runtime settings, demo sign-in, platform sign-in and customer portal sign-in. An unauthenticated request to `/platform` correctly redirected to `/platform-login`; `/portal` and `/dashboard` correctly required authentication. The authenticated portal, Super Admin dashboard, demo role drill-downs and cross-company browser isolation were not exercised because no signed-in ANERP browser session was available.
 
 ### Preview URL and alias cleanup
 
@@ -83,6 +83,7 @@ Project: `anerp-web`, Primary workspace (`fcaspern1@gmail.com`).
 - No OVA endpoint change or activation/validation transaction was performed. The OVA repository's `AGENTS.md` requires Composer and Laravel Boost setup before application changes. PHP 8.4 is available in the working runtime, but Composer is absent and outbound DNS/network access is unavailable, so the required Boost installation and subsequent OVA PHP test run could not be performed. Do not bypass that repository prerequisite.
 - Vercel contains sensitive environment-variable entries for the licensing/signing services, but their values were not read or exposed. Presence in the environment list is not proof that an actual activation flow succeeds.
 - The Production database currently has no active license rows, so a real activation/refresh and issuer/audience/signature acceptance test remains outstanding.
+- The public plans endpoint currently returns three plans with no configured price values. Bank deposit is enabled; Stripe and PayPal are disabled in public runtime settings. This is a business/payment-configuration gate before accepting live online payments.
 
 ## Remaining release gates
 
