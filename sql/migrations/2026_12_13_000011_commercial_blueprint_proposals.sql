@@ -82,6 +82,6 @@ CREATE TABLE IF NOT EXISTS public.commercial_payment_events (
 COMMENT ON TABLE public.commercial_blueprint_proposals IS
   'Customer-edited PNG industry blueprint proposals and immutable PGK/GST quote snapshots. This table belongs to the Vercel platform, never the client OVA database.';
 COMMENT ON COLUMN public.commercial_blueprint_proposals.gst_rate IS
-  'PNG GST rate captured at quote time; commercial proposal billing uses 10%.';
+  'PNG GST rate captured at quote time, and commercial proposal billing uses 10%.';
 
 COMMIT;
