@@ -1,70 +1,102 @@
 # ANERP-WEB parity and production readiness audit
 
 **Audit date:** 2026-12-15  
-**Scope:** Read-only repository, CI, OVA licensing configuration and Vercel project inspection.  
 **Repositories:** `cndrihX/ANERP` (OVA) and `cndrihX/ANERP-WEB` (online platform).  
-**No production deployment, alias change, preview deletion, database migration or secret change was performed.**
+**Current release posture:** Web CI/build is green and a main-branch Production deployment is READY. Final live browser acceptance, OVA-side issuer migration and preview-alias cleanup remain outstanding.
 
 ## Executive result
 
-The ANERP-WEB repository is the correct, more complete online platform implementation. It must remain a separate application from the OVA. Its evaluation dashboard is a synthetic, read-only representation of OVA module structure and permissions; it is not a hosted copy of the customer's operational ERP.
+The standalone ANERP-WEB application is the correct online platform. It remains separate from the customer OVA and must not host customer operational ledgers. The evaluation workspace uses a synthetic test tenant and a separate workflow-action ledger.
 
-The next release is **not yet approved for production promotion**. There are outstanding release blockers in the Vercel project state, current production deployment evidence, and the licensing URL configuration.
+The Web repository now has stronger source-level parity checks, explicit Super Admin domain/licensing endpoint controls, Super Admin and portal access-contract checks, and an explicit Neon TLS mode. Its latest checked main-branch build passed. Vercel has a READY Production deployment from main and the canonical project domain is attached.
 
-## Repository and source-of-truth findings
+This is **not yet full end-to-end release certification**. The OVA source still has a duplicate catalogue declaration and an old default license URL. Browser-based production route acceptance could not be completed in this session.
 
-- OVA default branch: `main`, inspected at `2a72122efbf0612866bd4a6f1476a50a44091ba3`.
-- Web platform default branch: `main`, inspected at `1f882bbce2ab077039b7ef3332a62c714025d2a9`.
-- OVA executable module catalogue: `app/Support/CompanyModuleCatalog.php`.
-- Web parity manifest: `lib/ova-demo-catalog.json`.
-- The manifest currently records source commit `a9b3a979dba81bea8db502eadc939710edb2d45b`. The OVA catalogue file has changed since that commit, but a direct comparison confirmed the complete `CompanyModuleCatalog::all()` method (the actual module/submodule catalogue) is byte-for-byte identical at the inspected old and current revisions. The later changes in that PHP file add dedicated-controller guard metadata outside the catalogue method.
-- The Web repository includes a parity script, `scripts/check-ova-demo-parity.mjs`, and CI workflow `.github/workflows/web-platform.yml`. The script checks the manifest against navigation, permissions, fixtures, Finance workspace panels, evaluation roles, workflow-ledger safeguards, Merchandising and scanner contracts. It is a source-level contract check, not proof that every UI route and workflow was exercised in a browser or against the live platform database.
-- The Web main branch contains dedicated platform-super-admin routes, client portal routes, licensing APIs, payment webhooks, support routes, evaluation dashboard routes, mobile scanner routes and separate role/access components. This is materially broader than the older `ANERP/web-preview` snapshot. Do not replace the standalone Web application with the old preview directory.
-- Exact source comparison: the current OVA catalogue contains 55 submodule declarations but only 54 unique module/submodule pairs because `merchandising/campaigns` is declared twice (once before Finance and again in its normal module position). The Web manifest contains all 54 unique pairs exactly once. This duplicate declaration should be corrected in the OVA source in a separately tested change, and the README's older 52-submodule count should be updated to the verified unique count of 54. Do not silently remove or rename any business module while doing so.
+## Repository parity
 
-## Current Vercel project findings
+- OVA `main`: `2a72122efbf0612866bd4a6f1476a50a44091ba3`.
+- Web parity manifest `sourceCommit` now points to that exact OVA main commit.
+- OVA executable catalogue: `app/Support/CompanyModuleCatalog.php`.
+- Web manifest: `lib/ova-demo-catalog.json`.
+- Web checker: `scripts/check-ova-demo-parity.mjs`.
+- The manifest contains 11 unique module keys and 54 unique module/submodule pairs. CI rejects duplicate manifest keys and count drift. The Merchandising campaign record also declares its legacy view permission explicitly so the Web demo can continue using the existing OVA-compatible role grant.
+- The OVA source still declares `merchandising/campaigns` twice: an older declaration before Finance and a newer declaration after Finance. The latter uses `crud.merchandising.campaigns.read` with `merchandising.view` as its legacy grant. The older declaration is the duplicate to remove; preserve the newer declaration and do not remove the business module.
+- The Web README now states the verified 54 unique-pair count. The OVA source cleanup and a dedicated PHP duplicate-catalogue unit test have not yet been committed.
 
-Project: `anerp-web` in the connected `fcaspern1@gmail.com` Vercel workspace.
+## Web engineering changes now on main
+
+- `lib/ova-demo-catalog.json` is pinned to the current OVA main commit and contains the 54 unique pairs.
+- `scripts/check-ova-demo-parity.mjs` checks the exact unique module/submodule counts, rejects duplicate manifest pairs and accepts only explicitly declared legacy view permissions.
+- `lib/db.ts` normalizes Neon connection strings to explicit `sslmode=verify-full` when the URL omits SSL mode or uses legacy aliases. This addresses the recurring pg-connection-string TLS-mode warning without weakening certificate verification.
+- `lib/licensing.ts` now defaults the entitlement issuer to `https://anerp-web.vercel.app`, not the old preview hostname.
+- The Super Admin System Settings page has a Domain & endpoints section. It derives activation, validation, client portal and API URLs from one canonical HTTPS origin. The API validates the origin, requires explicit confirmation before changing the signed OVA entitlement issuer, and writes an audit event. The RSA signing key and pinned public-key trust are not rotated by this setting.
+- Activation and validation sign new entitlements using the configured canonical issuer.
+- New build checks cover the endpoint/issuer migration contract and platform/portal access boundaries.
+- Unauthenticated visitors to `/portal` are routed to `/portal/signin`.
+
+## Super Admin and customer portal review
+
+Source review confirmed:
+- Platform administration pages are restricted to `super_admin`; the support workspace uses the delegated `tickets.read` permission.
+- The platform settings API checks the platform session and requires `super_admin` for both reads and writes.
+- `getPortalUser()` rechecks the portal user, company membership, active company status and account update time against the database on each portal request.
+- Portal API routes use `getPortalUser()` and carry a company scope. Company user management and billing actions also enforce their role boundaries.
+- The Production Neon database contains the platform schema (48 public tables), a platform super-admin account, a demo tenant and a company-admin portal account. It is the isolated ANERP Web platform/evaluation database, not an OVA customer operational database.
+- These are source and database-structure checks, not a substitute for live sign-in, cross-company isolation and browser workflow acceptance.
+
+## CI evidence
+
+Latest completed Web main-branch workflow:
+- Workflow run: `49312236469`.
+- Commit: `bab15f384591e1a4c5f58ec3730f8e8938902e23`.
+- Result: **success**.
+- Steps: dependency installation, OVA parity check, TypeScript typecheck and build. The build script also runs the buyer-portal regression check, mobile-scanner contract check, platform endpoint contract check, platform/portal access-contract check and Next.js production build.
+- The subsequent README-only change does not alter application code.
+
+Earlier failed runs were caused by a malformed regex in the endpoint preview UI and a temporary mismatch between the OVA view permission and the Web demo's legacy grant. Both were corrected; later CI runs passed.
+
+## Vercel Production status
+
+Project: `anerp-web`, Primary workspace (`fcaspern1@gmail.com`).
 
 - Project ID: `prj_fbNnTM0RJODJyYNs85DISrLg6VND`.
-- Framework: Next.js.
-- Verified project domain: `anerp-web.vercel.app`.
-- Project reports `live: false`.
-- SSO protection is enabled for all deployments except custom domains.
-- The latest deployment is READY, but its Git branch is `feat/sandbox-session-lifecycle`, commit `41f1bc8715b5c350f59a125248332422f49be118`; its Vercel target is null (not marked Production).
-- The latest successful Web Platform GitHub Actions run is also on `feat/sandbox-session-lifecycle`, not `main`. There is no current successful main-branch workflow run in the inspected recent run list.
-- A verified production-domain attachment does not by itself prove that the domain serves a healthy Production deployment. Confirm the project Git connection, production branch, root directory, environment configuration and current production alias before promotion.
-- Do not delete preview deployments/aliases until the main-branch Production deployment has passed route and licensing smoke tests.
+- Framework: Next.js; Production branch is deploying from `main`.
+- Canonical domain: `anerp-web.vercel.app`, verified and attached.
+- Latest inspected Production deployment: `dpl_3Vp15Ziepm4XZJneL7L72rTbN2rQ`, commit `9b2ca4d5760bb1f3174af4b2a47981dace57d450`, state **READY**, target **production**. The deployment aliases include `anerp-web.vercel.app`.
+- SSO protection is now scoped to Preview deployments. The Production Vercel domain is no longer behind Vercel SSO; the application's own platform, portal and demo authentication still apply.
+- Production `NEXT_PUBLIC_SITE_URL` is configured as `https://anerp-web.vercel.app`.
+- Vercel project metadata still reports `live: false` despite a READY Production deployment and attached canonical alias. Treat this as an unresolved metadata discrepancy, not proof that the domain is down.
+- Runtime errors from the previous deployment included repeated pg SSL-mode warnings. The explicit Neon SSL normalization is included in later main builds; there were no runtime logs recorded against the later inspected deployment during the check window.
+- Browser-based live route verification was not completed: the Browser Use service reported insufficient credits, and the web page fetcher could not access the Vercel hostname.
 
-## Licensing endpoint blocker
+### Preview URL and alias cleanup
 
-The OVA's `config/anerp.php` currently defaults `ANERP_LICENSE_URL` to:
+- `anerp-preview.vercel.app` is not attached to the current `anerp-web` Vercel project; lookup returned not found, and no separate `anerp-preview` project exists in the Primary workspace.
+- The project still has historical feature-branch aliases, including the protected `anerp-web-git-feat-sandbox-session-lifecycle-casndrih.vercel.app` preview alias.
+- No preview aliases were deleted. Keep them until the canonical Production hostname and authenticated route families pass live smoke tests, then remove only the obsolete aliases that are confirmed no longer needed. Do not delete the staging branch or its isolated database as part of alias cleanup.
 
-`https://anerp-preview.vercel.app`
+## Licensing URL and OVA migration blocker
 
-The Web platform's `lib/licensing.ts` also falls back to `https://anerp-preview.vercel.app` for the entitlement issuer when `NEXT_PUBLIC_SITE_URL` is absent.
+- OVA `config/anerp.php` still defaults `ANERP_LICENSE_URL` to `https://anerp-preview.vercel.app`. Its environment-level override remains supported.
+- Web entitlement issuer fallback now defaults to `https://anerp-web.vercel.app`; Production environment `NEXT_PUBLIC_SITE_URL` is also canonical.
+- The Super Admin Domain & endpoints setting changes the issuer on newly signed entitlements. Every installed OVA must use the exact same `ANERP_LICENSE_URL` before its next validation. The UI requires explicit confirmation and logs the change.
+- No OVA endpoint change or activation/validation transaction was performed. The OVA repository's `AGENTS.md` requires Composer and Laravel Boost setup before application changes. PHP 8.4 is available in the working runtime, but Composer is absent and outbound DNS/network access is unavailable, so the required Boost installation and subsequent OVA PHP test run could not be performed. Do not bypass that repository prerequisite.
+- Vercel contains sensitive environment-variable entries for the licensing/signing services, but their values were not read or exposed. Presence in the environment list is not proof that an actual activation flow succeeds.
+- The Production database currently has no active license rows, so a real activation/refresh and issuer/audience/signature acceptance test remains outstanding.
 
-The intended current production base is:
+## Remaining release gates
 
-`https://anerp-web.vercel.app`
-
-The OVA endpoint and Web entitlement issuer must be made consistent and independently configurable. The final design should include validated HTTPS URLs for the public platform base, licensing API base and entitlement issuer, with a controlled super-admin setting and an auditable change. The OVA should continue to use its environment-level override (`ANERP_LICENSE_URL`) as a secure deployment override/fallback; the web platform must not be able to redirect existing OVA installations to an arbitrary untrusted issuer without a deliberate trust/key-rotation process.
-
-## Release gates still required
-
-1. Reconcile the OVA manifest source metadata and documented submodule count; run the actual parity script against the current `main` source and verify exact module/submodule pairs.
-2. Review platform super-admin API authorization, bootstrap, company/licence/plan/payment/support/team/settings flows, audit trail and server-side role enforcement.
-3. Review client portal tenant isolation, company user management, checkout, webhook verification, receipts and license-key retrieval.
-4. Exercise all evaluation module routes, submodule drill-downs, role visibility, sensitive-field filtering and read-only database/action-ledger boundaries.
-5. Add/verify dynamic, validated platform/licensing URL settings and the OVA endpoint override; test activation, validation and signed entitlement issuer/audience/signature checks end-to-end.
-6. Run Web main-branch CI/build and database-backed tests using isolated test credentials; inspect actual job logs and schema compatibility.
-7. Verify Vercel project settings, environment variables, production branch/root directory, and a successful Production deployment from the audited `main` SHA.
-8. Smoke-test the production domain and all public/authenticated route families. Only then remove obsolete preview aliases and verify the production hostname remains healthy.
+1. Complete the required Composer/Laravel Boost setup in an environment with package access. Then remove the older duplicate OVA `merchandising/campaigns` declaration, add a PHP unit test rejecting duplicate module/submodule keys, update the OVA `ANERP_LICENSE_URL` default to `https://anerp-web.vercel.app`, and run the relevant PHP test suite.
+2. Confirm the deployed OVA installation's `ANERP_LICENSE_URL` matches the canonical Production origin. Keep its override available for future domain changes.
+3. Perform live browser smoke tests on the canonical domain for public pages, platform Super Admin sign-in/dashboard/settings, delegated support access, customer portal sign-in/dashboard, demo sign-in/module routes, and role/tenant isolation.
+4. Exercise an actual isolated OVA activation and subsequent validation. Verify the signed entitlement issuer, audience, signature and key trust end-to-end.
+5. Verify the latest Production deployment remains healthy after live smoke tests. Then remove obsolete feature-branch preview aliases; the old `anerp-preview.vercel.app` alias is already absent from this project.
+6. Reconcile the Vercel `live: false` metadata flag with the READY Production deployment and canonical alias.
 
 ## Safety boundary
 
 - Never connect the Web preview/demo database to customer OVA operational data.
 - Keep customer GL, inventory, procurement, sales/POS, HR and payroll ledgers inside each customer's OVA.
 - Keep evaluation records synthetic and read-only except for the explicitly isolated demo workflow ledger.
-- Do not expose signing keys, payment secrets, database credentials or activation secrets to browser responses.
-- Do not claim production readiness based only on a READY preview deployment or source-level parity script.
+- Never expose signing keys, payment secrets, database credentials or activation secrets to browser responses.
+- Do not claim release certification based only on source-level checks or a READY Vercel deployment.
