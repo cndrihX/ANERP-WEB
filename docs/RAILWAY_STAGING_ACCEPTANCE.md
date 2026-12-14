@@ -1,6 +1,8 @@
 # Railway-backed staging acceptance
 
-This workflow is a **manual, read-only acceptance runner** for the ANERP-WEB Preview deployment. It is deliberately not triggered by pushes or pull requests.
+This workflow runs read-only acceptance checks for the ANERP-WEB Preview deployment. While it is on the feature branch, it is triggered by pushes to `chore/railway-staging-ssh-acceptance` only. It is not triggered by pull requests or by changes to either repository's `main` branch.
+
+The `workflow_dispatch` trigger is retained for later use after this workflow file exists on the repository's default branch. GitHub does not accept manual-dispatch events for a workflow file that exists only on a non-default branch.
 
 ## What it checks
 
@@ -15,28 +17,28 @@ No business records are created, changed, approved, rejected, activated, deleted
 
 ## GitHub Actions configuration
 
-In **cndrihX/ANERP-WEB → Settings → Secrets and variables → Actions**, add:
+In **cndrihX/ANERP-WEB → Settings → Secrets and variables → Actions**, configure:
 
 | Type | Name | Value |
 |---|---|---|
 | Repository secret | `RAILWAY_SSH_PRIVATE_KEY` | Entire contents of the generated OpenSSH private-key file supplied with this setup. Keep it out of Git and pull requests. |
-| Repository variable | `RAILWAY_SSH_HOST_FINGERPRINT` | The verified SHA256 fingerprint of Railway's Ed25519 SSH host key. |
+| Repository variable | `RAILWAY_SSH_HOST_FINGERPRINT` | The independently verified SHA256 fingerprint of Railway's Ed25519 SSH host key. |
 
 The corresponding public key is already configured on Railway as `SSH_AUTHORIZED_KEYS`; SSH password authentication is disabled (`SSH_PASSWORD_AUTH=false`). The Ubuntu login remains `ubuntu`, through `altaria.proxy.rlwy.net:43712`.
 
 ### First-time host-key pinning
 
-1. Run **ANERP staging acceptance** manually from the `chore/railway-staging-ssh-acceptance` branch.
-2. Open the **Discover Railway SSH host fingerprint** job and note its SHA256 fingerprint. That first scan is only an observation and is not trusted automatically.
-3. From a trusted machine, independently run:
+1. Pushes to `chore/railway-staging-ssh-acceptance` automatically start **ANERP staging acceptance**. The first run discovers the Railway SSH fingerprint and runs the browser acceptance checks. The SSH preflight is intentionally skipped until the fingerprint variable is set.
+2. Open the **Discover Railway SSH host fingerprint** job and note its SHA256 fingerprint. This first scan is only an observation and is not trusted automatically.
+3. From a trusted Windows machine, independently run in PowerShell:
 
-   ```bash
-   ssh-keyscan -p 43712 -t ed25519 altaria.proxy.rlwy.net 2>/dev/null | ssh-keygen -lf - -E sha256
+   ```powershell
+   ssh-keyscan -p 43712 -t ed25519 altaria.proxy.rlwy.net 2>$null | ssh-keygen -lf - -E sha256
    ```
 
-4. Confirm that the independent fingerprint matches the workflow output, then save the `SHA256:...` value as the repository variable `RAILWAY_SSH_HOST_FINGERPRINT`.
-5. Save the supplied private key file's full contents as the repository secret `RAILWAY_SSH_PRIVATE_KEY`.
-6. Run the workflow again. The Railway SSH job will refuse the connection if the pinned fingerprint does not match.
+4. Confirm that the independent fingerprint matches the workflow output, then save the exact `SHA256:...` value as the repository variable `RAILWAY_SSH_HOST_FINGERPRINT`.
+5. The repository secret `RAILWAY_SSH_PRIVATE_KEY` should already contain the supplied private key file's full contents. Do not paste the key into chat or commit it.
+6. After the fingerprint variable is saved, push another change to this feature branch to start a fresh run. The Railway SSH job will compare the pinned fingerprint before attempting key-only login and will refuse the connection on any mismatch.
 
 Until both repository settings exist, the browser acceptance job can run and the SSH job is intentionally skipped.
 
@@ -46,7 +48,7 @@ The current upstream Ubuntu web-terminal image logs ttyd's credential option in 
 
 ## Scope and release boundaries
 
-- The workflow is manual only.
+- The branch-push trigger is limited to `chore/railway-staging-ssh-acceptance`.
 - It does not deploy ANERP-WEB or touch either repository's `main` branch.
 - It does not merge or update the existing draft PRs.
 - The Railway service change is limited to `SSH_AUTHORIZED_KEYS` and `SSH_PASSWORD_AUTH=false`.
