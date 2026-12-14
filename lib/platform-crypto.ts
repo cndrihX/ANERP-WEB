@@ -4,6 +4,8 @@ import {
   createHash,
   createDecipheriv,
   createHmac,
+  createPrivateKey,
+  createPublicKey,
   createSign,
   randomBytes,
   randomUUID,
