@@ -3,7 +3,14 @@ import { chromium } from "playwright";
 
 const baseUrl = (process.env.ANERP_STAGING_URL || "https://anerp-web-git-feat-sandbox-session-lifecycle-casndrih.vercel.app").replace(/\/+$/, "");
 const browser = await chromium.launch({ headless: true });
-const page = await browser.newPage({ viewport: { width: 1365, height: 900 } });
+const vercelBypassSecret = process.env.VERCEL_AUTOMATION_BYPASS_SECRET?.trim();
+const browserContext = await browser.newContext({
+  viewport: { width: 1365, height: 900 },
+  ...(vercelBypassSecret
+    ? { extraHTTPHeaders: { "x-vercel-protection-bypass": vercelBypassSecret } }
+    : {}),
+});
+const page = await browserContext.newPage();
 const results = [];
 
 function pass(label) {
@@ -69,7 +76,11 @@ try {
   assert.match(await page.title(), /Customer portal sign-in/i);
   pass("Platform and customer portal retain separate unauthenticated sign-in surfaces");
 
-  const providersResponse = await page.request.get(`${baseUrl}/api/auth/providers`);
+  const providersResponse = await page.request.get(`${baseUrl}/api/auth/providers`, {
+    headers: vercelBypassSecret
+      ? { "x-vercel-protection-bypass": vercelBypassSecret }
+      : {},
+  });
   assert.equal(providersResponse.status(), 200);
   const providers = await providersResponse.json();
   assert.ok(providers.credentials, "Email/password credentials provider is missing.");

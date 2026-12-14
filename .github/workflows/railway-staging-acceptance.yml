@@ -33,14 +33,37 @@ jobs:
           {
             echo "### Railway SSH host-key discovery"
             echo
-            echo "Observed Ed25519 fingerprint: `$fingerprint`"
-            echo
-            echo "This is a network observation, not an authenticated trust decision. Verify it independently from a trusted machine before adding it as the repository Actions variable `RAILWAY_SSH_HOST_FINGERPRINT`."
+            printf 'Observed Ed25519 fingerprint: %s\n\n' "$fingerprint"
+            echo 'This is a network observation, not an authenticated trust decision. Verify it independently from a trusted machine before adding it as the repository Actions variable RAILWAY_SSH_HOST_FINGERPRINT.'
           } >> "$GITHUB_STEP_SUMMARY"
           echo "Observed Railway SSH Ed25519 fingerprint: $fingerprint"
 
+  vercel-protection-check:
+    name: Check Vercel Preview automation access
+    runs-on: ubuntu-latest
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+    steps:
+      - name: Check for Vercel deployment-protection bypass without exposing it
+        id: check
+        shell: bash
+        env:
+          VERCEL_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$VERCEL_BYPASS_SECRET" ]]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+            echo "Vercel Preview automation access is configured." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "Browser acceptance is skipped: this project protects Preview URLs with Vercel Authentication." >> "$GITHUB_STEP_SUMMARY"
+            echo "Add the Vercel project Protection Bypass for Automation as the GitHub Actions secret VERCEL_AUTOMATION_BYPASS_SECRET to enable the browser checks." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
   browser-acceptance:
     name: Browser-based staging acceptance
+    needs: [vercel-protection-check]
+    if: needs.vercel-protection-check.outputs.ready == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -62,6 +85,7 @@ jobs:
         shell: bash
         env:
           ANERP_STAGING_URL: https://anerp-web-git-feat-sandbox-session-lifecycle-casndrih.vercel.app
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP/anerp-playwright"
@@ -87,8 +111,8 @@ jobs:
           else
             echo "ready=false" >> "$GITHUB_OUTPUT"
             echo "Railway SSH check is skipped until both repository settings are configured:" >> "$GITHUB_STEP_SUMMARY"
-            echo "- Secret: `RAILWAY_SSH_PRIVATE_KEY`" >> "$GITHUB_STEP_SUMMARY"
-            echo "- Variable: `RAILWAY_SSH_HOST_FINGERPRINT` (verify the value from the host-key discovery job independently first)." >> "$GITHUB_STEP_SUMMARY"
+            echo "- Secret: RAILWAY_SSH_PRIVATE_KEY" >> "$GITHUB_STEP_SUMMARY"
+            echo "- Variable: RAILWAY_SSH_HOST_FINGERPRINT (independently verified)." >> "$GITHUB_STEP_SUMMARY"
           fi
 
   railway-ssh-preflight:
