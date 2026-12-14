@@ -4,6 +4,7 @@ import { query } from "@/lib/db";
 import { hashServerValue, safeHashEquals } from "@/lib/platform-crypto";
 import { signLicenseEntitlement, type LicenseRow } from "@/lib/licensing";
 import { getOvaControlPolicy } from "@/lib/ova-control-policy";
+import { getPlatformRuntimeSettings } from "@/lib/platform-settings";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -23,6 +24,7 @@ export async function POST(request: NextRequest) {
   }
 
   try {
+    const licenseIssuer = (await getPlatformRuntimeSettings()).endpoints.publicBaseUrl;
     const result = await query<LicenseRow & { activation_id: string }>(
       `SELECT l.id::text,l.company_id::text,pc.display_name AS company_name,pc.status AS company_status,
               l.plan_code,lp.name AS plan_name,lp.duration_months,l.status,l.starts_at,l.expires_at,
@@ -62,7 +64,7 @@ export async function POST(request: NextRequest) {
       [license.id,installationId],
     );
 
-    const entitlementToken = signLicenseEntitlement(license, installationId, createHash('sha256').update(fingerprint).digest('hex'));
+    const entitlementToken = signLicenseEntitlement(license, installationId, createHash('sha256').update(fingerprint).digest('hex'), licenseIssuer);
     const controlPolicy = await getOvaControlPolicy();
     return NextResponse.json({
       ok: true,
