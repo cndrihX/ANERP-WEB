@@ -52,7 +52,7 @@ export async function POST(request:NextRequest) {
      VALUES ($1,$2,$3,$4,'pending',$5,$6,$7)`,
     [paymentId,user.companyId,planCode,provider,total,currency.toUpperCase(),user.id],
   );
-  const origin=(process.env.NEXT_PUBLIC_SITE_URL||request.nextUrl.origin).replace(/\/+$/,"");
+  const origin=platformSettings.endpoints.publicBaseUrl.replace(new RegExp("/+$"),"");
   try {
     if(provider==="stripe") {
       const params=new URLSearchParams();
