@@ -10,6 +10,7 @@ After changing repository Actions secrets or variables, a documentation-only com
 - Verifies that the repository's SSH private-key secret and independently pinned host fingerprint are configured without revealing either value.
 - Connects to Railway as `ubuntu` using public-key authentication only, verifies the pinned host key, and checks that the expected authorized key is installed.
 - When Vercel automation access is configured, runs Playwright browser checks against the private Preview deployment: evaluation admin read-only access, employee scope, Finance GL sensitive-value masking, separate platform/customer sign-in surfaces, and authentication providers.
+- The Finance GL Staff check expects the isolated demo tenant to contain `finance.gl.staff@anerp.test` with an active `finance_gl_staff` membership. Its idempotent recovery seed is `sql/seeds/2026_12_14_demo_finance_gl_staff_repair.sql`; apply it only to the ANERP Web evaluation database, never to a customer OVA database.
 
 No business records are created, changed, approved, rejected, activated, deleted or exported.
 
