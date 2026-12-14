@@ -11,6 +11,13 @@ import {
 function env(name: string): string {
   const value = process.env[name];
   if (!value) throw new Error(`${name} is not configured`);
+  if (name === "ANERP_LICENSE_PRIVATE_KEY" && value.startsWith("base64:")) {
+    const decoded = Buffer.from(value.slice("base64:".length), "base64").toString("utf8");
+    if (!decoded.startsWith("-----BEGIN PRIVATE KEY-----")) {
+      throw new Error("ANERP_LICENSE_PRIVATE_KEY base64 value is not a PKCS#8 PEM.");
+    }
+    return decoded;
+  }
   return value.replace(/\\n/g, "\n");
 }
 
