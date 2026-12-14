@@ -13,28 +13,32 @@
           "view": "crud.company.users.read",
           "legacyView": [
             "users.manage"
-          ]
+          ],
+          "name": "User & membership audit"
         },
         {
           "key": "roles",
           "view": "crud.company.roles.read",
           "legacyView": [
             "roles.manage"
-          ]
+          ],
+          "name": "Roles & CRUD permissions"
         },
         {
           "key": "system-settings",
           "view": "crud.company.system-settings.read",
           "legacyView": [
             "company.settings.manage"
-          ]
+          ],
+          "name": "System & appliance settings"
         },
         {
           "key": "approval-policies",
           "view": "crud.company.approval-policies.read",
           "legacyView": [
             "approval.policies.manage"
-          ]
+          ],
+          "name": "Approval workflows"
         }
       ]
     },
@@ -47,7 +51,8 @@
           "view": "inventory.products.view",
           "legacyView": [
             "inventory.view"
-          ]
+          ],
+          "name": "Products & catalogue"
         },
         {
           "key": "warehouses",
@@ -55,28 +60,32 @@
           "legacyView": [
             "warehouse.view",
             "inventory.view"
-          ]
+          ],
+          "name": "Warehouses"
         },
         {
           "key": "movements",
           "view": "inventory.movements.view",
           "legacyView": [
             "inventory.view"
-          ]
+          ],
+          "name": "Stock movements"
         },
         {
           "key": "counts",
           "view": "inventory.counts.view",
           "legacyView": [
             "inventory.view"
-          ]
+          ],
+          "name": "Stock counts & adjustments"
         },
         {
           "key": "replenishment",
           "view": "inventory.replenishment.view",
           "legacyView": [
             "inventory.view"
-          ]
+          ],
+          "name": "Replenishment"
         },
         {
           "key": "bins",
@@ -84,14 +93,16 @@
           "legacyView": [
             "warehouse.view",
             "inventory.view"
-          ]
+          ],
+          "name": "Warehouse bins & quarantine"
         },
         {
           "key": "transfers",
           "view": "inventory.transfers.view",
           "legacyView": [
             "inventory.view"
-          ]
+          ],
+          "name": "Transfer reconciliation"
         }
       ]
     },
@@ -104,35 +115,40 @@
           "view": "procurement.suppliers.view",
           "legacyView": [
             "procurement.view"
-          ]
+          ],
+          "name": "Suppliers"
         },
         {
           "key": "orders",
           "view": "procurement.orders.view",
           "legacyView": [
             "procurement.view"
-          ]
+          ],
+          "name": "Sales orders"
         },
         {
           "key": "matching",
           "view": "procurement.matching.view",
           "legacyView": [
             "procurement.view"
-          ]
+          ],
+          "name": "Supplier invoice matching"
         },
         {
           "key": "imports",
           "view": "procurement.imports.view",
           "legacyView": [
             "procurement.view"
-          ]
+          ],
+          "name": "Import assessments"
         },
         {
           "key": "returns",
           "view": "procurement.returns.view",
           "legacyView": [
             "procurement.view"
-          ]
+          ],
+          "name": "Customer sales returns"
         }
       ]
     },
@@ -145,7 +161,8 @@
           "view": "finance.overview.view",
           "legacyView": [
             "finance.view"
-          ]
+          ],
+          "name": "Reports"
         },
         {
           "key": "journals",
@@ -153,7 +170,8 @@
           "workspace": true,
           "legacyView": [
             "finance.view"
-          ]
+          ],
+          "name": "General ledger journals"
         },
         {
           "key": "bills",
@@ -161,7 +179,8 @@
           "workspace": true,
           "legacyView": [
             "finance.view"
-          ]
+          ],
+          "name": "Supplier bills"
         },
         {
           "key": "invoices",
@@ -169,84 +188,96 @@
           "workspace": true,
           "legacyView": [
             "finance.view"
-          ]
+          ],
+          "name": "Customer invoices"
         },
         {
           "key": "payments",
           "view": "finance.payments.view",
           "legacyView": [
             "finance.view"
-          ]
+          ],
+          "name": "Supplier payments"
         },
         {
           "key": "receipts",
           "view": "finance.receipts.view",
           "legacyView": [
             "finance.view"
-          ]
+          ],
+          "name": "Customer receipts"
         },
         {
           "key": "statements",
           "view": "finance.statements.view",
           "legacyView": [
             "finance.view"
-          ]
+          ],
+          "name": "Customer statements & reminders"
         },
         {
           "key": "credit-notes",
           "view": "finance.credit-notes.view",
           "legacyView": [
             "finance.view"
-          ]
+          ],
+          "name": "Credit, debit notes & refunds"
         },
         {
           "key": "supplier-credit-notes",
           "view": "finance.supplier-credit-notes.view",
           "legacyView": [
             "finance.view"
-          ]
+          ],
+          "name": "Supplier credit notes"
         },
         {
           "key": "banking",
           "view": "finance.banking.view",
           "legacyView": [
             "finance.view"
-          ]
+          ],
+          "name": "Banking & reconciliation"
         },
         {
           "key": "fx",
           "view": "finance.fx.view",
           "legacyView": [
             "finance.view"
-          ]
+          ],
+          "name": "Foreign exchange rates"
         },
         {
           "key": "gst-summary",
           "view": "finance.gst-summary.view",
           "legacyView": [
             "finance.view"
-          ]
+          ],
+          "name": "GST summary"
         },
         {
           "key": "gst-returns",
           "view": "finance.gst-returns.view",
           "legacyView": [
             "finance.view"
-          ]
+          ],
+          "name": "GST returns"
         },
         {
           "key": "gst-withholding",
           "view": "finance.gst-withholding.view",
           "legacyView": [
             "finance.view"
-          ]
+          ],
+          "name": "GST withholding certificates"
         },
         {
           "key": "section-65a",
           "view": "finance.section-65a.view",
           "legacyView": [
             "finance.view"
-          ]
+          ],
+          "name": "Section 65A withholding"
         }
       ]
     },
@@ -259,7 +290,8 @@
           "view": "crud.merchandising.campaigns.read",
           "legacyView": [
             "merchandising.view"
-          ]
+          ],
+          "name": "Campaigns & assortment plans"
         }
       ]
     },
@@ -272,35 +304,40 @@
           "view": "sales.orders.view",
           "legacyView": [
             "sales.view"
-          ]
+          ],
+          "name": "Sales orders"
         },
         {
           "key": "pricing",
           "view": "sales.pricing.view",
           "legacyView": [
             "sales.view"
-          ]
+          ],
+          "name": "Customer price lists"
         },
         {
           "key": "pos",
           "view": "sales.pos.view",
           "legacyView": [
             "sales.view"
-          ]
+          ],
+          "name": "Point of Sale"
         },
         {
           "key": "returns",
           "view": "sales.returns.view",
           "legacyView": [
             "sales.view"
-          ]
+          ],
+          "name": "Customer sales returns"
         },
         {
           "key": "delivery",
           "view": "sales.delivery.view",
           "legacyView": [
             "sales.view"
-          ]
+          ],
+          "name": "Delivery runs"
         }
       ]
     },
@@ -313,21 +350,24 @@
           "view": "hr.people.view",
           "legacyView": [
             "hr.view"
-          ]
+          ],
+          "name": "Employee records"
         },
         {
           "key": "leave",
           "view": "hr.leave.view",
           "legacyView": [
             "hr.view"
-          ]
+          ],
+          "name": "Leave management"
         },
         {
           "key": "attendance",
           "view": "hr.attendance.view",
           "legacyView": [
             "hr.view"
-          ]
+          ],
+          "name": "Attendance"
         }
       ]
     },
@@ -340,14 +380,16 @@
           "view": "payroll.runs.view",
           "legacyView": [
             "payroll.view"
-          ]
+          ],
+          "name": "Payroll runs"
         },
         {
           "key": "payslips",
           "view": "payroll.payslips.view",
           "legacyView": [
             "payroll.view"
-          ]
+          ],
+          "name": "Payslips"
         }
       ]
     },
@@ -360,7 +402,8 @@
           "view": "reports.overview.view",
           "legacyView": [
             "reports.view"
-          ]
+          ],
+          "name": "Reports"
         }
       ]
     },
@@ -370,43 +413,53 @@
       "submodules": [
         {
           "key": "finance",
-          "view": "audit.view.finance"
+          "view": "audit.view.finance",
+          "name": "Finance audit"
         },
         {
           "key": "hr",
-          "view": "audit.view.hr"
+          "view": "audit.view.hr",
+          "name": "Human Resources audit"
         },
         {
           "key": "payroll",
-          "view": "audit.view.payroll"
+          "view": "audit.view.payroll",
+          "name": "Payroll audit"
         },
         {
           "key": "sales",
-          "view": "audit.view.sales"
+          "view": "audit.view.sales",
+          "name": "Sales & POS audit"
         },
         {
           "key": "inventory",
-          "view": "audit.view.inventory"
+          "view": "audit.view.inventory",
+          "name": "Inventory & warehouse audit"
         },
         {
           "key": "procurement",
-          "view": "audit.view.procurement"
+          "view": "audit.view.procurement",
+          "name": "Procurement audit"
         },
         {
           "key": "users",
-          "view": "audit.view.users"
+          "view": "audit.view.users",
+          "name": "User & membership audit"
         },
         {
           "key": "system",
-          "view": "audit.view.system"
+          "view": "audit.view.system",
+          "name": "System & security audit"
         },
         {
           "key": "reports",
-          "view": "audit.view.reports"
+          "view": "audit.view.reports",
+          "name": "Reporting & export audit"
         },
         {
           "key": "merchandising",
-          "view": "audit.view.merchandising"
+          "view": "audit.view.merchandising",
+          "name": "Merchandising audit"
         }
       ]
     },
@@ -419,7 +472,8 @@
           "view": "integrations.eftpos.view",
           "legacyView": [
             "company.settings.manage"
-          ]
+          ],
+          "name": "EFTPOS provider connections"
         }
       ]
     }
