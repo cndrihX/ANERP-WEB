@@ -1,4 +1,3 @@
-import { query } from "@/lib/db";
 import {
   createCipheriv,
   createHash,
@@ -105,6 +104,7 @@ async function getEntitlementSigningPrivateKey(): Promise<string> {
     return env("ANERP_LICENSE_PRIVATE_KEY");
   }
 
+  const { query } = await import("@/lib/db");
   const stored = await query<{ value: {
     keyId?: string;
     algorithm?: string;
