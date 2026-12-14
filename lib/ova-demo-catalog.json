@@ -1,7 +1,7 @@
 {
   "sourceRepository": "cndrihX/ANERP",
   "sourcePath": "app/Support/CompanyModuleCatalog.php",
-  "sourceCommit": "6b47b4cb45d721360eaa3629ea9b8d50cbaf7070",
+  "sourceCommit": "9051356b61ce328effaefde5622614fc6bca2908",
   "policy": "Mirror the OVA's business modules and exact submodule names. Finance journals, supplier bills and customer invoices are shared-workspace panels in the OVA; approvals and notifications are Web-only synthetic helper views. For a submodule with a declared legacyView, the demo accepts that existing OVA-compatible role grant while retaining the exact current OVA view permission in the manifest.",
   "modules": [
     {
