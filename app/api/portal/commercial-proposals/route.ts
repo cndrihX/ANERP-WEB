@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import { db, query } from "@/lib/db";
 import { getPortalUser } from "@/lib/platform-auth";
+import { validateIndustryBlueprint } from "@/lib/anerp-api/client";
 
 export const dynamic = "force-dynamic";
 
@@ -28,7 +29,7 @@ function validGraph(graph: any): boolean {
 export async function GET() {
   const user = await getPortalUser();
   if (!user) return NextResponse.json({ error: "Sign in to your company portal." }, { status: 401 });
-  if (!user || !["company_admin","billing"].includes(user.roleCode)) return NextResponse.json({ error: "Company billing access is required." }, { status: 403 });
+  if (!["company_admin","billing"].includes(user.roleCode)) return NextResponse.json({ error: "Company billing access is required." }, { status: 403 });
   const result = await query(
     `SELECT id::text,proposal_number,blueprint_code,industry,company_size,status,
             max_users,branch_count,warehouse_count,term_months,subtotal::text,gst_amount::text,
@@ -67,25 +68,24 @@ export async function POST(request: NextRequest) {
       modules.length > 100) {
     return NextResponse.json({ error: "The blueprint, organization graph or licence quantities are invalid." }, { status: 422 });
   }
-  let apiBase = process.env.ANERP_LICENSE_URL || "https://anerp-preview.vercel.app";
-  while (apiBase.endsWith("/")) apiBase = apiBase.slice(0, -1);
+
   try {
-    const validationResponse = await fetch(apiBase + "/api/v1/blueprints/validate", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({ blueprint }),
-      cache: "no-store",
-      signal: AbortSignal.timeout(12000),
-    });
-    const validation = await validationResponse.json().catch(() => null);
-    if (!validationResponse.ok || validation?.valid !== true) {
-      const details = Array.isArray(validation?.errors) ? validation.errors.map((item: any) => item.message).filter(Boolean).join(" ") : "";
-      return NextResponse.json({ error: details || "ANERP rejected the edited PNG blueprint. Review the organization graph and try again." }, { status: validationResponse.status === 422 ? 422 : 502 });
+    const validation = await validateIndustryBlueprint(blueprint);
+    if (!validation.valid) {
+      const details = validation.errors.map((item) => item.message).filter(Boolean).join(" ");
+      return NextResponse.json(
+        { error: details || "ANERP rejected the edited PNG blueprint. Review the organization graph and try again.", validationErrors: validation.errors },
+        { status: 422 },
+      );
     }
   } catch (error) {
     console.error("ANERP blueprint validation service unavailable:", error);
-    return NextResponse.json({ error: "ANERP's blueprint validation service is unavailable. The proposal was not submitted." }, { status: 502 });
+    return NextResponse.json(
+      { error: "ANERP's blueprint validation service is unavailable. The proposal was not submitted." },
+      { status: 502 },
+    );
   }
+
   const id = randomUUID();
   const proposalNumber = "ANERP-PROP-" + new Date().toISOString().slice(0,10).replaceAll("-","") + "-" + id.slice(0,8).toUpperCase();
   const client = await db.connect();
