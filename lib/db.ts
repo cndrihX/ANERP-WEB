@@ -2,9 +2,27 @@ import { Pool, type QueryResult, type QueryResultRow } from "pg";
 
 const globalForAnERP = globalThis as typeof globalThis & { anerpPool?: Pool };
 
+export function normalizeDatabaseConnectionString(value: string): string {
+  try {
+    const url = new URL(value);
+    if (url.hostname.endsWith(".neon.tech")) {
+      const sslMode = url.searchParams.get("sslmode")?.toLowerCase();
+      if (!sslMode || ["prefer", "require", "verify-ca"].includes(sslMode)) {
+        url.searchParams.set("sslmode", "verify-full");
+      }
+      return url.toString();
+    }
+  } catch {
+    // Leave non-URL or driver-specific connection strings unchanged; pg will
+    // report the original configuration error with its normal diagnostics.
+  }
+  return value;
+}
+
 function createPool(): Pool {
-  const connectionString = process.env.DATABASE_URL;
-  if (!connectionString) throw new Error("DATABASE_URL is not configured.");
+  const configuredConnectionString = process.env.DATABASE_URL;
+  if (!configuredConnectionString) throw new Error("DATABASE_URL is not configured.");
+  const connectionString = normalizeDatabaseConnectionString(configuredConnectionString);
   return new Pool({
     connectionString,
     max: 3,
