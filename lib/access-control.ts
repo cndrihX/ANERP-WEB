@@ -260,6 +260,7 @@ const OVA_LEGACY_VIEW_ALIASES: Record<string, readonly string[]> = {
   "crud.company.roles.read": ["roles.manage"],
   "crud.company.system-settings.read": ["company.settings.manage"],
   "crud.company.approval-policies.read": ["approval.policies.manage"],
+  "crud.merchandising.campaigns.read": ["merchandising.view"],
   "inventory.products.view": ["inventory.view"],
   "inventory.warehouses.view": ["warehouse.view", "inventory.view"],
   "inventory.movements.view": ["inventory.view"],
