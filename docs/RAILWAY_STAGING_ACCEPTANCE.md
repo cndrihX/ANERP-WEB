@@ -2,6 +2,8 @@
 
 This branch-scoped workflow runs read-only ANERP-WEB acceptance checks and a key-only SSH preflight against the Railway Ubuntu service. Pushes to `chore/railway-staging-ssh-acceptance` start it; it does not run on pull requests or on either repository's `main` branch.
 
+After changing repository Actions secrets or variables, a documentation-only commit on this feature branch can be used to rerun the checks. The workflow file remains branch-scoped, so this avoids changing the default branch merely to enable manual dispatch.
+
 ## What it checks
 
 - Discovers the Railway Ubuntu Ed25519 host key and reports its SHA256 fingerprint.
