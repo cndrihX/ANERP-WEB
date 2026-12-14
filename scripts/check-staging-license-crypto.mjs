@@ -16,7 +16,11 @@ if (process.env.VERCEL_GIT_COMMIT_REF && process.env.VERCEL_GIT_COMMIT_REF !== S
   throw new Error("[staging-key-check] Staging key id is only valid on the designated Preview branch.");
 }
 
-const privatePem = (process.env.ANERP_LICENSE_PRIVATE_KEY || "").replace(/\\n/g, "\n");
+const privateValue = process.env.ANERP_LICENSE_PRIVATE_KEY || "";
+const privatePem = (privateValue.startsWith("base64:")
+  ? Buffer.from(privateValue.slice("base64:".length), "base64").toString("utf8")
+  : privateValue
+).replace(/\\n/g, "\n");
 if (!privatePem) throw new Error("[staging-key-check] ANERP_LICENSE_PRIVATE_KEY is missing.");
 
 const privateKey = createPrivateKey(privatePem);
