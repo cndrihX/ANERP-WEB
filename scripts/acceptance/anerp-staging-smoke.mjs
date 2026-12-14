@@ -12,6 +12,13 @@ const browserContext = await browser.newContext({
 });
 const page = await browserContext.newPage();
 const results = [];
+const credentialResponseStatuses = [];
+
+page.on("response", (response) => {
+  if (response.url().includes("/api/auth/callback/credentials")) {
+    credentialResponseStatuses.push(response.status());
+  }
+});
 
 function pass(label) {
   results.push({ label, status: "PASS" });
@@ -22,7 +29,15 @@ async function login(email, sharedPassword) {
   await page.locator('input[type="email"]').fill(email);
   await page.locator('input[type="password"]').fill(sharedPassword);
   await page.getByRole("button", { name: /sign in to ANERP/i }).click();
-  await page.waitForURL((url) => url.pathname === "/dashboard", { timeout: 30_000 });
+  try {
+    await page.waitForURL((url) => url.pathname === "/dashboard", { timeout: 30_000 });
+  } catch {
+    const alertText = await page.getByRole("alert").allInnerTexts().catch(() => []);
+    const responseStatus = credentialResponseStatuses.at(-1) ?? "not-observed";
+    throw new Error(
+      `Credentials login for ${email} did not reach /dashboard; currentPath=${new URL(page.url()).pathname}; credentialResponseStatus=${responseStatus}; alert=${alertText.join(" | ") || "none"}`,
+    );
+  }
   return page.locator("body").innerText();
 }
 
@@ -35,6 +50,16 @@ try {
   await page.goto(`${baseUrl}/demo/signin`, { waitUntil: "domcontentloaded" });
   await page.getByText("Evaluation test accounts", { exact: true }).waitFor();
   assert.match(await page.title(), /Read-only evaluation sign-in/i);
+
+  const runtimeResponse = await page.request.get(`${baseUrl}/api/public/runtime-settings`);
+  if (runtimeResponse.ok()) {
+    const runtime = await runtimeResponse.json();
+    console.log(
+      `SIGNIN_RUNTIME_CONFIG credentialsEnabled=${runtime.auth?.credentialsEnabled !== false} verificationEnabled=${runtime.verification?.enabled === true}`,
+    );
+  } else {
+    console.log(`SIGNIN_RUNTIME_CONFIG unavailable status=${runtimeResponse.status()}`);
+  }
 
   const accountsPanel = page.locator("section").filter({ hasText: "Evaluation test accounts" }).first();
   const sharedPassword = (await accountsPanel.locator("code").first().innerText()).trim();
