@@ -18,7 +18,7 @@ export type LicenseRow = {
   metadata: { operatingLocations?: OperatingLocation[] } | null;
 };
 
-export function signLicenseEntitlement(license: LicenseRow, installationId: string, fingerprintDigest: string) {
+export async function signLicenseEntitlement(license: LicenseRow, installationId: string, fingerprintDigest: string): Promise<string> {
   const issuedAt = Math.floor(Date.now() / 1000);
   const expirySeconds = Math.floor(new Date(license.expires_at).getTime() / 1000);
   const exp = Math.min(expirySeconds, issuedAt + 72 * 60 * 60);
@@ -37,5 +37,5 @@ export function signLicenseEntitlement(license: LicenseRow, installationId: stri
     iat: issuedAt,
     exp,
   };
-  return signEntitlementToken(claims);
+  return await signEntitlementToken(claims);
 }
