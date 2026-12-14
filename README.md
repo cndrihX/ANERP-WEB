@@ -767,7 +767,7 @@ Read this README before every WEB work session. Update this ledger whenever impl
 
 ### Verification record
 - Latest WEB main-branch workflow run checked: 49314952517 — **success** for commit `e68e89348cc814c8b63314a836fc9911f7e8d497`; dependency installation, OVA parity check, TypeScript typecheck and production build completed.
-- Latest Vercel Production deployment checked: `dpl_6hjoyq49MkNg3HznuSiUpyz3Wj1s`, commit `e68e89348cc814c8b63314a836fc9911f7e8d497`, state READY; `anerp-web.vercel.app` is attached to that deployment.
+- Latest Vercel Production deployment checked: `dpl_4QFzCLeiMEZzD7yq9nS5hKzuzrVw`, commit `208d8375ec4c3a794836271a448b9fc75670b232`, state READY; `anerp-web.vercel.app` is attached to that deployment. The application code is unchanged from the successful `e68e89348cc814c8b63314a836fc9911f7e8d497` build; later commits are documentation-only.
 - The Production domain, public route smoke checks, platform/portal access contracts and canonical domain configuration are documented in `docs/RELEASE_PARITY_AUDIT_2026-12-15.md`.
 - Mobile login/scanner routes and migrations are committed; live mobile API acceptance and database-level tenant-isolation proof remain outstanding. A green general build is not a substitute for those runtime tests.
 
