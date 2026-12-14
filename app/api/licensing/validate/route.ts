@@ -64,7 +64,7 @@ export async function POST(request: NextRequest) {
       [license.id,installationId],
     );
 
-    const entitlementToken = signLicenseEntitlement(license, installationId, createHash('sha256').update(fingerprint).digest('hex'), licenseIssuer);
+    const entitlementToken = await signLicenseEntitlement(license, installationId, createHash('sha256').update(fingerprint).digest('hex'), licenseIssuer);
     const controlPolicy = await getOvaControlPolicy();
     return NextResponse.json({
       ok: true,
