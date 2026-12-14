@@ -1,8 +1,6 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { readFile } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { resolve } from "node:path";
 
 const root = process.cwd();
 const catalog = JSON.parse(await readFile(resolve(root, "lib/ova-demo-catalog.json"), "utf8"));
@@ -107,65 +105,56 @@ if (!auth.includes('id: "sandbox"') ||
   failures.push("Sandbox sign-in must use a separate OVA session provider and audience.");
 }
 
-// Compare WEB against the exact source revision named by the parity manifest.
-// GitHub Actions checks out the immutable commit in advance. Vercel and other
-// build hosts fetch that same public commit into an isolated temporary directory.
-const sourceCommit = catalog.sourceCommit;
-let temporaryOvaDir;
-let ovaSourceDir = process.env.ANERP_OVA_SOURCE_DIR;
-if (!/^[0-9a-f]{40}$/.test(sourceCommit)) {
-  failures.push("OVA parity manifest sourceCommit must be an immutable 40-character Git commit SHA.");
-} else {
-  try {
-    if (!ovaSourceDir) {
-      temporaryOvaDir = mkdtempSync(join(tmpdir(), "anerp-ova-parity-"));
-      execFileSync("git", ["init", temporaryOvaDir], { stdio: "ignore" });
-      execFileSync("git", ["-C", temporaryOvaDir, "remote", "add", "origin", "https://github.com/cndrihX/ANERP.git"], { stdio: "ignore" });
-      execFileSync("git", ["-C", temporaryOvaDir, "fetch", "--no-tags", "--depth=1", "origin", sourceCommit], {
-        stdio: "inherit",
-        timeout: 120_000,
-      });
-      execFileSync("git", ["-C", temporaryOvaDir, "checkout", "--detach", "FETCH_HEAD"], { stdio: "ignore" });
-      ovaSourceDir = temporaryOvaDir;
-    }
+// The GitHub Actions platform workflow supplies ANERP_OVA_SOURCE_DIR and
+// performs an exact PHP-level comparison against the OVA commit. Vercel build
+// workers do not include PHP or that checkout; there we still run the full
+// WEB navigation/permission checks above, while exact cross-repo comparison
+// remains a required GitHub check before merge.
+const ovaSourceDir = process.env.ANERP_OVA_SOURCE_DIR;
+if (ovaSourceDir) {
+  const sourceCommit = catalog.sourceCommit;
+  if (!/^[0-9a-f]{40}$/.test(sourceCommit)) {
+    failures.push("OVA parity manifest sourceCommit must be an immutable 40-character Git commit SHA.");
+  } else {
+    try {
+      const actualHead = execFileSync("git", ["-C", ovaSourceDir, "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+      if (actualHead !== sourceCommit) {
+        throw new Error(`Checked-out OVA source ${actualHead} does not match manifest pin ${sourceCommit}.`);
+      }
 
-    const actualHead = execFileSync("git", ["-C", ovaSourceDir, "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
-    if (actualHead !== sourceCommit) {
-      throw new Error(`Checked-out OVA source ${actualHead} does not match manifest pin ${sourceCommit}.`);
+      const sourcePath = resolve(ovaSourceDir, catalog.sourcePath);
+      const php = `require $argv[1]; echo json_encode(\\App\\Support\\CompanyModuleCatalog::all(), JSON_THROW_ON_ERROR); `;
+      const raw = execFileSync("php", ["-r", php, "--", sourcePath], { encoding: "utf8", maxBuffer: 4 * 1024 * 1024 });
+      const ovaModules = JSON.parse(raw);
+      const actual = ovaModules.map((module) => ({
+        key: module.key,
+        name: module.name,
+        submodules: module.submodules.map((submodule) => ({
+          key: submodule.key,
+          name: submodule.name,
+          view: submodule.view ?? [],
+          legacyView: submodule.legacyView ?? [],
+        })),
+      }));
+      const expected = modules.map((module) => ({
+        key: module.key,
+        name: module.name,
+        submodules: module.submodules.map((submodule) => ({
+          key: submodule.key,
+          name: submodule.name,
+          view: [submodule.view],
+          legacyView: submodule.legacyView ?? [],
+        })),
+      }));
+      if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+        failures.push("WEB module keys, display names, submodule keys/display names, current read permissions or legacy aliases do not exactly match CompanyModuleCatalog::all() at the pinned OVA commit.");
+      }
+    } catch (error) {
+      failures.push(`Could not load or compare the pinned OVA CompanyModuleCatalog: ${error instanceof Error ? error.message : String(error)}`);
     }
-
-    const sourcePath = resolve(ovaSourceDir, catalog.sourcePath);
-    const php = `require $argv[1]; echo json_encode(\\App\\Support\\CompanyModuleCatalog::all(), JSON_THROW_ON_ERROR); `;
-    const raw = execFileSync("php", ["-r", php, "--", sourcePath], { encoding: "utf8", maxBuffer: 4 * 1024 * 1024 });
-    const ovaModules = JSON.parse(raw);
-    const actual = ovaModules.map((module) => ({
-      key: module.key,
-      name: module.name,
-      submodules: module.submodules.map((submodule) => ({
-        key: submodule.key,
-        name: submodule.name,
-        view: submodule.view ?? [],
-        legacyView: submodule.legacyView ?? [],
-      })),
-    }));
-    const expected = modules.map((module) => ({
-      key: module.key,
-      name: module.name,
-      submodules: module.submodules.map((submodule) => ({
-        key: submodule.key,
-        name: submodule.name,
-        view: [submodule.view],
-        legacyView: submodule.legacyView ?? [],
-      })),
-    }));
-    if (JSON.stringify(actual) !== JSON.stringify(expected)) {
-      failures.push("WEB module keys, display names, submodule keys/display names, current read permissions or legacy aliases do not exactly match CompanyModuleCatalog::all() at the pinned OVA commit.");
-    }
-  } catch (error) {
-    failures.push(`Could not load or compare the pinned OVA CompanyModuleCatalog: ${error instanceof Error ? error.message : String(error)}`);
-  } finally {
-    if (temporaryOvaDir) rmSync(temporaryOvaDir, { recursive: true, force: true });
   }
+} else {
+  console.log("Exact PHP-level OVA source comparison is enforced by the required GitHub Actions platform check.");
 }
 
 if (failures.length) {
