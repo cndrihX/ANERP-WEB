@@ -1,3 +1,4 @@
+import { query } from "@/lib/db";
 import {
   createCipheriv,
   createDecipheriv,
@@ -95,9 +96,50 @@ export type EntitlementClaims = {
   exp: number;
 };
 
-export function signEntitlementToken(claims: EntitlementClaims): string {
-  const privateKey = env("ANERP_LICENSE_PRIVATE_KEY");
-  const header = Buffer.from(JSON.stringify({ alg: "RS256", typ: "JWT", kid: process.env.ANERP_LICENSE_KEY_ID || "anerp-license-v1" })).toString("base64url");
+async function getEntitlementSigningPrivateKey(): Promise<string> {
+  const keyId = process.env.ANERP_LICENSE_KEY_ID || "anerp-license-v1";
+  if (keyId !== "anerp-license-staging-v1") {
+    return env("ANERP_LICENSE_PRIVATE_KEY");
+  }
+
+  const stored = await query<{ value: {
+    keyId?: string;
+    algorithm?: string;
+    publicKeyPem?: string;
+    fingerprintSha256Der?: string;
+    encryptedPrivateKeyBase64?: string;
+  } }>(
+    "SELECT value FROM platform_settings WHERE key=$1 LIMIT 1",
+    ["staging_entitlement_signing_key"],
+  );
+  const record = stored.rows[0]?.value;
+  if (
+    !record ||
+    record.keyId !== keyId ||
+    record.algorithm !== "RSA-3072" ||
+    typeof record.publicKeyPem !== "string" ||
+    typeof record.fingerprintSha256Der !== "string" ||
+    typeof record.encryptedPrivateKeyBase64 !== "string"
+  ) {
+    throw new Error("The isolated staging entitlement signing key has not been initialized.");
+  }
+
+  const privatePem = decryptPlatformSecret(Buffer.from(record.encryptedPrivateKeyBase64, "base64"));
+  const privateKey = createPrivateKey(privatePem);
+  const derivedPublic = createPublicKey(privateKey).export({ type: "spki", format: "der" });
+  const fingerprint = createHmac("sha256", "ANERP-STAGING-PUBLIC-FINGERPRINT")
+    .update(derivedPublic)
+    .digest("hex");
+  if (fingerprint !== record.fingerprintSha256Der) {
+    throw new Error("The stored staging entitlement key pair failed its public-key fingerprint check.");
+  }
+  return privatePem;
+}
+
+export async function signEntitlementToken(claims: EntitlementClaims): Promise<string> {
+  const privateKey = await getEntitlementSigningPrivateKey();
+  const keyId = process.env.ANERP_LICENSE_KEY_ID || "anerp-license-v1";
+  const header = Buffer.from(JSON.stringify({ alg: "RS256", typ: "JWT", kid: keyId })).toString("base64url");
   const body = Buffer.from(JSON.stringify(claims)).toString("base64url");
   const input = header + "." + body;
   const signer = createSign("RSA-SHA256");
