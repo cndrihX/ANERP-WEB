@@ -14,7 +14,7 @@ const requiredFiles = [
 ];
 for (const path of requiredFiles) await access(new URL(path, import.meta.url));
 
-const [auth, checkout, stripe, portal, ticketList, ticketPatch, messages, time, consent, plans, users, paypalReturn] = await Promise.all([
+const [auth, checkout, stripe, portal, ticketList, ticketPatch, messages, time, consent, plans, users, paypalReturn, termsRoute, activation, licenseTermsMigration] = await Promise.all([
   read("../lib/platform-auth.ts"),
   read("../app/api/portal/checkout/route.ts"),
   read("../app/api/webhooks/stripe/route.ts"),
@@ -27,6 +27,9 @@ const [auth, checkout, stripe, portal, ticketList, ticketPatch, messages, time, 
   read("../app/api/licensing/plans/route.ts"),
   read("../app/api/portal/users/route.ts"),
   read("../app/portal/paypal-return/page.tsx"),
+  read("../app/api/licensing/terms/route.ts"),
+  read("../app/api/licensing/activate/route.ts"),
+  read("../sql/migrations/2026_12_15_000011_company_wide_license_terms.sql"),
 ]);
 
 assert.match(auth, /pu\.is_active=TRUE AND pc\.status='active'/, "Buyer sessions must revalidate active portal user and company");
@@ -47,5 +50,9 @@ assert.match(consent, /agreeToBillable!==true/, "Billable consent endpoint must 
 assert.match(plans, /paymentSettings\.paypalEnabled/, "Provider availability must reflect stored platform settings");
 assert.match(users, /portal\.roleCode!=="company_admin"/, "Only a company administrator can provision portal users");
 assert.match(portal, /PortalUserManagement/, "Buyer dashboard must include portal user management");
+assert.match(termsRoute, /termsVersion: "2026-12-15"/, "The legal terms endpoint must publish the company-wide licensing version");
+assert.match(activation, /termsVersion !== "2026-12-15"/, "Activation must require the current legal terms version");
+assert.match(licenseTermsMigration, /one company-wide subscription covers all operating branches/i, "Published terms must describe one company-wide subscription");
+assert.doesNotMatch(licenseTermsMigration, /Every additional branch requires its own licence|Each branch has a separate subscription/i, "Published terms must not reintroduce branch-based licensing");
 
 console.log("Buyer portal release regression checks passed.");

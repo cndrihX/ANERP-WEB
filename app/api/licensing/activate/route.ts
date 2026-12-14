@@ -111,7 +111,7 @@ export async function POST(request: NextRequest) {
         return [code, version];
       }));
       const missing = REQUIRED_TERMS.filter((code) => !currentTerms.has(code) || acceptedMap.get(code) !== currentTerms.get(code));
-      if (termsVersion !== "2026-12-09" || missing.length) {
+      if (termsVersion !== "2026-12-15" || missing.length) {
         await client.query("COMMIT");
         return response(422, { ok: false, error: "You must accept the current End User Licence, Service Terms and Privacy Policy before activation.", missing });
       }

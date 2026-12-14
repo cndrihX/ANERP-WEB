@@ -10,7 +10,7 @@ export async function GET() {
          FROM terms_documents WHERE published=TRUE ORDER BY code,published_at DESC`,
     );
     return NextResponse.json({
-      termsVersion: "2026-12-09",
+      termsVersion: "2026-12-15",
       documents: result.rows,
       required: ["ova-eula","service-terms","privacy-policy"],
     }, { headers: { "Cache-Control": "public, max-age=300" } });
