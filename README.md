@@ -766,8 +766,9 @@ Read this README before every WEB work session. Update this ledger whenever impl
 - [ ] Document and test any OVA/Web catalogue or permission parity changes before release.
 
 ### Verification record
-- Latest WEB main-branch workflow run checked: 49314952517 — **success** for commit `e68e89348cc814c8b63314a836fc9911f7e8d497`; dependency installation, OVA parity check, TypeScript typecheck and production build completed.
-- Latest Vercel Production deployment checked: `dpl_4QFzCLeiMEZzD7yq9nS5hKzuzrVw`, commit `208d8375ec4c3a794836271a448b9fc75670b232`, state READY; `anerp-web.vercel.app` is attached to that deployment. The application code is unchanged from the successful `e68e89348cc814c8b63314a836fc9911f7e8d497` build; later commits are documentation-only.
+- Latest WEB main-branch workflow run checked: `49417988952` — **success** for commit `a2d4ac6435c458e0b02acffe02225bb521b28cba`. The workflow checked out the exact OVA catalogue commit, installed dependencies, passed the OVA parity check and TypeScript typecheck, and completed the production build.
+- The WEB OVA demo manifest now pins the OVA main commit `9051356b61ce328effaefde5622614fc6bca2908`. The canonical `CompanyModuleCatalog.php` blob is unchanged from the previously pinned source, and the exact-commit OVA parity workflow passed.
+- Latest Vercel Production deployment checked: `dpl_3s2ouxiWcTCW3TU2C383kUR9R87X`, commit `a2d4ac6435c458e0b02acffe02225bb521b28cba`, state **READY**; aliases include `anerp-web.vercel.app` and the main-branch Vercel hostname.
 - The Production domain, public route smoke checks, platform/portal access contracts and canonical domain configuration are documented in `docs/RELEASE_PARITY_AUDIT_2026-12-15.md`.
 - Mobile login/scanner routes and migrations are committed; live mobile API acceptance and database-level tenant-isolation proof remain outstanding. A green general build is not a substitute for those runtime tests.
 
