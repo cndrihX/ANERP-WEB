@@ -53,7 +53,7 @@ jobs:
           cp scripts/acceptance/anerp-staging-smoke.mjs "$RUNNER_TEMP/anerp-playwright/"
           cd "$RUNNER_TEMP/anerp-playwright"
           npm init -y >/dev/null
-          npm install --no-save playwright@1.58.2
+          npm install --no-save playwright@1.66.0
           npx playwright install --with-deps chromium
       - name: Run read-only ANERP staging smoke checks
         shell: bash
