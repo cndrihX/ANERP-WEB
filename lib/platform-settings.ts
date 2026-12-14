@@ -237,6 +237,8 @@ export async function getAdminSafePlatformSettings() {
       licenseValidationUrl: `${publicBaseUrl}/api/licensing/validate`,
       clientPortalUrl: `${publicBaseUrl}/portal`,
       platformApiUrl: `${publicBaseUrl}/api`,
+      stripeWebhookUrl: `${publicBaseUrl}/api/webhooks/stripe`,
+      paypalWebhookUrl: `${publicBaseUrl}/api/webhooks/paypal`,
     },
     website: runtime.website,
     smtp: { ...runtime.smtp, password: "", passwordConfigured: hasSecret("smtp", "passwordEncrypted") || Boolean(process.env.SMTP_PASSWORD) },
