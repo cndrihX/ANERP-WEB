@@ -29,7 +29,7 @@ This is **not yet full end-to-end release certification**. The OVA source still 
 - `scripts/check-ova-demo-parity.mjs` checks the exact unique module/submodule counts, rejects duplicate manifest pairs and accepts only explicitly declared legacy view permissions.
 - `lib/db.ts` normalizes Neon connection strings to explicit `sslmode=verify-full` when the URL omits SSL mode or uses legacy aliases. This addresses the recurring pg-connection-string TLS-mode warning without weakening certificate verification.
 - `lib/licensing.ts` now defaults the entitlement issuer to `https://anerp-web.vercel.app`, not the old preview hostname.
-- The Super Admin System Settings page has a Domain & endpoints section. It derives activation, validation, client portal and API URLs from one canonical HTTPS origin. The API validates the origin, requires explicit confirmation before changing the signed OVA entitlement issuer, and writes an audit event. The RSA signing key and pinned public-key trust are not rotated by this setting.
+- The Super Admin System Settings page has a Domain & endpoints section. It derives activation, validation, client portal, platform API, Stripe webhook and PayPal webhook URLs from one canonical HTTPS origin. Customer checkout success/cancel redirects use that configured origin. The API validates the origin, requires explicit confirmation before changing the signed OVA entitlement issuer, and writes an audit event. The UI instructs the administrator to update payment-provider webhook destinations after a domain change. The RSA signing key and pinned public-key trust are not rotated by this setting.
 - Activation and validation sign new entitlements using the configured canonical issuer.
 - New build checks cover the endpoint/issuer migration contract and platform/portal access boundaries.
 - Unauthenticated visitors to `/portal` are routed to `/portal/signin`.
@@ -47,9 +47,9 @@ Source review confirmed:
 ## CI evidence
 
 Latest completed Web main-branch workflow:
-- Workflow run: `49313317186`.
-- Commit: `245a5e753d00effdc6e69514d3c96a291f7dbd85`.
-- Result: **success**. This run includes the company-wide licence terms migration and the complete endpoint/access contract checks.
+- Workflow run: `49314952517`.
+- Commit: `e68e89348cc814c8b63314a836fc9911f7e8d497`.
+- Result: **success**. This run includes the canonical payment-redirect change, company-wide licence terms migration and the endpoint/access contract checks.
 - Steps: dependency installation, OVA parity check, TypeScript typecheck and build. The build script also runs the buyer-portal regression check, mobile-scanner contract check, platform endpoint contract check, platform/portal access-contract check and Next.js production build.
 - The subsequent README-only change does not alter application code.
 
@@ -62,7 +62,7 @@ Project: `anerp-web`, Primary workspace (`fcaspern1@gmail.com`).
 - Project ID: `prj_fbNnTM0RJODJyYNs85DISrLg6VND`.
 - Framework: Next.js; Production branch is deploying from `main`.
 - Canonical domain: `anerp-web.vercel.app`, verified and attached.
-- Latest promoted Production deployment: `dpl_CmgyphcTbMBm5zCkCopiT55LKiDb`, commit `93237da2358aff238a3deb848323e8f4134b076e`, state **READY**, target **production**. Its deployment aliases include `anerp-web.vercel.app`. The canonical alias was verified after promotion and now maps to this deployment (it had previously remained on an older deployment despite newer builds being READY).
+- Latest promoted Production deployment: `dpl_6hjoyq49MkNg3HznuSiUpyz3Wj1s`, commit `e68e89348cc814c8b63314a836fc9911f7e8d497`, state **READY**, target **production**. Its deployment aliases include `anerp-web.vercel.app`. The canonical alias was verified after promotion and maps to this deployment (it had previously remained on an older deployment despite newer builds being READY).
 - SSO protection is now scoped to Preview deployments. The Production Vercel domain is no longer behind Vercel SSO; the application's own platform, portal and demo authentication still apply.
 - Production `NEXT_PUBLIC_SITE_URL` is configured as `https://anerp-web.vercel.app`.
 - Vercel project metadata still reports `live: false` despite a READY Production deployment and attached canonical alias. Public route fetches confirm the canonical hostname is serving the application. Treat the metadata flag as an unresolved Vercel API discrepancy, not proof that the domain is down.
