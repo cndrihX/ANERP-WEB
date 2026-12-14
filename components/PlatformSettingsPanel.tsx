@@ -10,7 +10,7 @@ import {
 type Section = "endpoints" | "website" | "smtp" | "auth" | "verification" | "payments" | "api" | "ova";
 
 type RuntimeForm = {
-  endpoints: { publicBaseUrl: string; licenseActivationUrl?: string; licenseValidationUrl?: string; clientPortalUrl?: string; platformApiUrl?: string };
+  endpoints: { publicBaseUrl: string; licenseActivationUrl?: string; licenseValidationUrl?: string; clientPortalUrl?: string; platformApiUrl?: string; stripeWebhookUrl?: string; paypalWebhookUrl?: string };
   website: {
     siteName: string; announcementEnabled: boolean; announcementMessage: string;
     analyticsEnabled: boolean; trafficRetentionDays: number;
@@ -277,11 +277,13 @@ export function PlatformSettingsPanel() {
               <div className="rounded-xl bg-white/[.035] p-3"><span className="text-[10px] text-slate-500">License validation</span><code className="mt-1 block break-all text-[10px] text-blue-200">{publicBaseUrl}/api/licensing/validate</code></div>
               <div className="rounded-xl bg-white/[.035] p-3"><span className="text-[10px] text-slate-500">Client portal</span><code className="mt-1 block break-all text-[10px] text-blue-200">{publicBaseUrl}/portal</code></div>
               <div className="rounded-xl bg-white/[.035] p-3"><span className="text-[10px] text-slate-500">Platform API base</span><code className="mt-1 block break-all text-[10px] text-blue-200">{publicBaseUrl}/api</code></div>
+              <div className="rounded-xl bg-white/[.035] p-3"><span className="text-[10px] text-slate-500">Stripe webhook</span><code className="mt-1 block break-all text-[10px] text-blue-200">{publicBaseUrl}/api/webhooks/stripe</code></div>
+              <div className="rounded-xl bg-white/[.035] p-3"><span className="text-[10px] text-slate-500">PayPal webhook</span><code className="mt-1 block break-all text-[10px] text-blue-200">{publicBaseUrl}/api/webhooks/paypal</code></div>
             </div>
           </PanelCard>
           <div className="rounded-xl border border-amber-400/20 bg-amber-500/[.07] p-4 text-[11px] leading-5 text-amber-100/85">
             <b className="block text-amber-200">Important — signed licence issuer migration</b>
-            Changing this URL also changes the issuer (iss) claim on newly signed OVA entitlements. Every installed OVA must have ANERP_LICENSE_URL set to this exact base URL before its next validation. The OVA's pinned RSA public key remains unchanged; do not rotate signing keys as part of a domain move. Coordinate the OVA environment update and DNS/Vercel domain verification before saving.
+            Changing this URL also changes the issuer (iss) claim on newly signed OVA entitlements. Every installed OVA must have ANERP_LICENSE_URL set to this exact base URL before its next validation. The OVA's pinned RSA public key remains unchanged; do not rotate signing keys as part of a domain move. Coordinate the OVA environment update and DNS/Vercel domain verification before saving. Update the Stripe and PayPal webhook destination URLs in their provider dashboards to the displayed webhook URLs after the new domain is verified.
           </div>
           <Switch label="I have verified the new domain and will update every installed OVA's ANERP_LICENSE_URL before its next validation." description="Required whenever the base URL changes. The change is written to the platform audit log." checked={confirmIssuerMigration} onChange={setConfirmIssuerMigration} />
           <div className="flex justify-end"><button onClick={() => void save("endpoints")} disabled={busy || (endpointChanged && !confirmIssuerMigration)} className="platform-primary-btn"><Save className="h-3.5 w-3.5" /> Save domain & licensing endpoints</button></div>
