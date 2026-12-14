@@ -1,6 +1,7 @@
 import { query } from "@/lib/db";
 import {
   createCipheriv,
+  createHash,
   createDecipheriv,
   createHmac,
   createSign,
@@ -127,10 +128,10 @@ async function getEntitlementSigningPrivateKey(): Promise<string> {
   const privatePem = decryptPlatformSecret(Buffer.from(record.encryptedPrivateKeyBase64, "base64"));
   const privateKey = createPrivateKey(privatePem);
   const derivedPublic = createPublicKey(privateKey).export({ type: "spki", format: "der" });
-  const fingerprint = createHmac("sha256", "ANERP-STAGING-PUBLIC-FINGERPRINT")
-    .update(derivedPublic)
-    .digest("hex");
-  if (fingerprint !== record.fingerprintSha256Der) {
+  const derivedFingerprint = createHash("sha256").update(derivedPublic).digest("hex");
+  const storedPublic = createPublicKey(record.publicKeyPem).export({ type: "spki", format: "der" });
+  const storedFingerprint = createHash("sha256").update(storedPublic).digest("hex");
+  if (derivedFingerprint !== record.fingerprintSha256Der || storedFingerprint !== record.fingerprintSha256Der) {
     throw new Error("The stored staging entitlement key pair failed its public-key fingerprint check.");
   }
   return privatePem;
