@@ -731,7 +731,7 @@ The Web demo uses the isolated synthetic Kumul Trade & Logistics test tenant. Th
 
 For company contacts and staff, see the [Web Platform User Guide](docs/WEB_USER_GUIDE.md). For actual ERP work, follow the OVA's [ERP User Guide](https://github.com/cndrihX/ANERP/blob/main/docs/ERP_USER_GUIDE.md).
 
-## Current delivery ledger (checked 12 December 2026, 16:10 PNG time)
+## Current delivery ledger (checked 15 December 2026, PNG time)
 
 Read this README before every WEB work session. Update this ledger whenever implementation or verification changes. A committed route is not a deployed route; a committed SQL file is not an applied migration; a static parity check is not a live tenant-isolation test.
 
@@ -766,9 +766,10 @@ Read this README before every WEB work session. Update this ledger whenever impl
 - [ ] Document and test any OVA/Web catalogue or permission parity changes before release.
 
 ### Verification record
-- Latest WEB workflow run checked: 48939900425 — failed before any job step ran (empty step list; no TypeScript/build diagnostics produced).
-- Mobile login/scanner routes, migrations and parity checks are committed in source; no live database migration or production deployment is confirmed.
-- No successful live mobile API acceptance or tenant-isolation result is claimed.
+- Latest WEB main-branch workflow run checked: 49314952517 — **success** for commit `e68e89348cc814c8b63314a836fc9911f7e8d497`; dependency installation, OVA parity check, TypeScript typecheck and production build completed.
+- Latest Vercel Production deployment checked: `dpl_6hjoyq49MkNg3HznuSiUpyz3Wj1s`, commit `e68e89348cc814c8b63314a836fc9911f7e8d497`, state READY; `anerp-web.vercel.app` is attached to that deployment.
+- The Production domain, public route smoke checks, platform/portal access contracts and canonical domain configuration are documented in `docs/RELEASE_PARITY_AUDIT_2026-12-15.md`.
+- Mobile login/scanner routes and migrations are committed; live mobile API acceptance and database-level tenant-isolation proof remain outstanding. A green general build is not a substitute for those runtime tests.
 
 ## Retail, POS and barcode-scanner evaluation
 
@@ -807,4 +808,4 @@ Source implementation is committed. The SQL migration still needs to be applied 
 
 ## Release readiness
 
-The current cross-repository parity, Vercel Production deployment and licensing findings are recorded in [the 2026-12-15 release parity audit](docs/RELEASE_PARITY_AUDIT_2026-12-15.md). The main-branch Production deployment is READY and public route smoke checks pass; authenticated dashboard acceptance, OVA issuer migration and obsolete preview-alias cleanup remain gated on the verification items in that report.
+The current cross-repository parity, Vercel Production deployment and licensing findings are recorded in [the 2026-12-15 release parity audit](docs/RELEASE_PARITY_AUDIT_2026-12-15.md). The latest main-branch Production deployment is READY and public route smoke checks pass. Authenticated dashboard acceptance, the OVA-side licensing default migration, real OVA activation/validation, and obsolete feature-preview alias cleanup remain gated on the verification items in that report.
