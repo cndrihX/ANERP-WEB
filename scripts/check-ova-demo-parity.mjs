@@ -86,6 +86,7 @@ if (!ovaSourceDir) {
       name: module.name,
       submodules: module.submodules.map((submodule) => ({
         key: submodule.key,
+        name: submodule.name,
         view: submodule.view ?? [],
         legacyView: submodule.legacyView ?? [],
       })),
@@ -95,6 +96,7 @@ if (!ovaSourceDir) {
       name: module.name,
       submodules: module.submodules.map((submodule) => ({
         key: submodule.key,
+        name: submodule.name,
         view: [submodule.view],
         legacyView: submodule.legacyView ?? [],
       })),
