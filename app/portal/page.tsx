@@ -4,6 +4,6 @@ import { PortalDashboard } from "@/components/PortalDashboard";
 export const metadata={title:"Customer Portal"};
 export default async function PortalPage(){
  const session=await auth();
- if(!session?.user?.isPortalUser) redirect("/signin");
+ if(!session?.user?.isPortalUser) redirect("/portal/signin");
  return <PortalDashboard/>;
 }
