@@ -802,3 +802,7 @@ Source implementation is committed. The SQL migration still needs to be applied 
 - A production/preview `AUTH_SECRET` environment-variable entry exists. The Vercel connector returned metadata but not its decrypted value, so the actual secret length and signing/verification behavior remain unverified.
 - Login, authenticated start/scan/duplicate/close/expiry, membership-revocation and tenant-isolation API tests have not yet been completed against production. The static contract checker is not a substitute for route-level integration tests.
 - The latest WEB GitHub workflow for commit `96d2c15` failed before any job steps ran (empty step list); no TypeScript or build diagnostic was produced. The deployment's READY state is independent of that Actions result.
+
+## Release readiness
+
+The current cross-repository parity, Vercel and licensing findings are recorded in [the 2026-12-15 release parity audit](docs/RELEASE_PARITY_AUDIT_2026-12-15.md). Production promotion remains gated on the verification items in that report.
