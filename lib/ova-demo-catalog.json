@@ -14,7 +14,7 @@
           "legacyView": [
             "users.manage"
           ],
-          "name": "User & membership audit"
+          "name": "Users & memberships"
         },
         {
           "key": "roles",
@@ -124,7 +124,7 @@
           "legacyView": [
             "procurement.view"
           ],
-          "name": "Sales orders"
+          "name": "Purchase orders"
         },
         {
           "key": "matching",
@@ -148,7 +148,7 @@
           "legacyView": [
             "procurement.view"
           ],
-          "name": "Customer sales returns"
+          "name": "Supplier stock returns"
         }
       ]
     },
@@ -162,7 +162,7 @@
           "legacyView": [
             "finance.view"
           ],
-          "name": "Reports"
+          "name": "Finance overview"
         },
         {
           "key": "journals",
