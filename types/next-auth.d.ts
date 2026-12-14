@@ -13,6 +13,9 @@ declare module "next-auth" {
       readOnly: boolean;
       isPlatformUser: boolean;
       isPortalUser: boolean;
+      isSandboxUser: boolean;
+      mustChangePassword: boolean;
+      sandboxSessionExpiresAt: string;
       platformPermissions: string[];
       sessionIssuedAt: number;
     } & DefaultSession["user"];
@@ -22,8 +25,12 @@ declare module "next-auth" {
     companyId?: string;
     companyName?: string;
     roleCode?: string;
-    userType?: "demo" | "platform" | "portal";
+    userType?: "demo" | "platform" | "portal" | "sandbox";
     platformPermissions?: string[];
+    sandboxAccessToken?: string;
+    sandboxApiUrl?: string;
+    sandboxExpiresAt?: string;
+    sandboxMustChangePassword?: boolean;
   }
 }
 
@@ -32,7 +39,11 @@ declare module "next-auth/jwt" {
     companyId?: string;
     companyName?: string;
     roleCode?: string;
-    userType?: "demo" | "platform" | "portal";
+    userType?: "demo" | "platform" | "portal" | "sandbox";
     platformPermissions?: string[];
+    sandboxAccessToken?: string;
+    sandboxApiUrl?: string;
+    sandboxExpiresAt?: string;
+    sandboxMustChangePassword?: boolean;
   }
 }

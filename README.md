@@ -809,3 +809,14 @@ Source implementation is committed. The SQL migration still needs to be applied 
 ## Release readiness
 
 The current cross-repository parity, Vercel Production deployment and licensing findings are recorded in [the 2026-12-15 release parity audit](docs/RELEASE_PARITY_AUDIT_2026-12-15.md). The latest main-branch Production deployment is READY and public route smoke checks pass. Firecrawl browser acceptance has successfully signed in the read-only evaluation administrator and exercised the OVA-aligned dashboard route set. Authenticated Super Admin/customer-portal workflows, the OVA-side licensing default migration, real OVA activation/validation, and obsolete feature-preview alias cleanup remain gated on the verification items in that report.
+
+
+## Commercial blueprints, licensing and isolated sandbox integration
+
+The online portal can read the PNG industry blueprint catalogue and request validation of an edited organization graph through the customer's ANERP OVA API. Configure the server-only `ANERP_API_BASE_URL` to the public HTTPS origin of that OVA API and `ANERP_SANDBOX_API_URL` to the OVA's isolated preview-session API. These are WEB-to-OVA settings; do not set either to the WEB production hostname.
+
+The licence issuer flows in the opposite direction. Each installed OVA uses its own `ANERP_LICENSE_URL` setting to call the canonical ANERP-WEB licensing service. WEB Super Admin → System settings → Domain & endpoints stores one canonical public HTTPS origin and derives the activation, validation, portal, platform API and payment-webhook URLs. A domain change requires explicit confirmation, an audit entry, verified DNS/TLS on the new domain, updated provider webhook destinations and the same new `ANERP_LICENSE_URL` on every installed OVA before its next validation. The OVA repository provides a protected Oracle sync workflow with an explicit HTTPS-origin input for this migration.
+
+Blueprint validation and sandbox provisioning fail closed when the configured OVA API is unreachable. Synthetic WEB evaluation data remains isolated from customer OVA ledgers. Do not expose OVA API endpoints, HMAC provisioning secrets, RSA private keys or payment credentials through `NEXT_PUBLIC_*` variables.
+
+The current production WEB hostname is `https://anerp-web.vercel.app`. A new domain must be verified on the hosting provider before saving it as the platform origin. The OVA API and TLS ingress are separate deployment prerequisites: until the Oracle application is publicly reachable over HTTPS and the corresponding Vercel server-only API origins are configured, blueprint-backed proposals and live sandbox provisioning remain staging-only.
