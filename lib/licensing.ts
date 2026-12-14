@@ -18,12 +18,12 @@ export type LicenseRow = {
   metadata: { operatingLocations?: OperatingLocation[] } | null;
 };
 
-export function signLicenseEntitlement(license: LicenseRow, installationId: string, fingerprintDigest: string) {
+export function signLicenseEntitlement(license: LicenseRow, installationId: string, fingerprintDigest: string, issuer = process.env.NEXT_PUBLIC_SITE_URL || "https://anerp-web.vercel.app") {
   const issuedAt = Math.floor(Date.now() / 1000);
   const expirySeconds = Math.floor(new Date(license.expires_at).getTime() / 1000);
   const exp = Math.min(expirySeconds, issuedAt + 72 * 60 * 60);
   const claims: EntitlementClaims = {
-    iss: (process.env.NEXT_PUBLIC_SITE_URL || "https://anerp-web.vercel.app").replace(/\/+$/, ""),
+    iss: issuer.replace(/\/+$/, ""),
     aud: "anerp-ova",
     sub: license.id,
     companyId: license.company_id,
