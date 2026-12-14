@@ -3,7 +3,7 @@ on:
   pull_request:
     paths: ["app/**","components/**","lib/**","scripts/**","sql/**","auth.ts","types/**","*.json","*.ts","*.mjs","postcss.config.mjs","public/**",".github/workflows/web-platform.yml"]
   push:
-    branches: [main, features/ova-readonly-parity]
+    branches: [main, features/ova-readonly-parity, feat/sandbox-session-lifecycle]
     paths: ["app/**","components/**","lib/**","sql/**","auth.ts","types/**","*.json","*.ts","*.mjs","postcss.config.mjs","public/**",".github/workflows/web-platform.yml"]
 permissions:
   contents: read
@@ -15,6 +15,24 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+      - name: Check out the exact OVA catalogue commit used by the WEB manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          source_commit="$(node -e 'const c=require("./lib/ova-demo-catalog.json"); process.stdout.write(c.sourceCommit)')"
+          [[ "$source_commit" =~ ^[0-9a-f]{40}$ ]]
+          ova_dir="$RUNNER_TEMP/anerp-ova-catalog"
+          mkdir -p "$ova_dir"
+          git -C "$ova_dir" init
+          git -C "$ova_dir" remote add origin https://github.com/cndrihX/ANERP.git
+          git -C "$ova_dir" fetch --no-tags --depth=1 origin "$source_commit"
+          git -C "$ova_dir" checkout --detach FETCH_HEAD
+          [[ "$(git -C "$ova_dir" rev-parse HEAD)" == "$source_commit" ]]
+          echo "ANERP_OVA_SOURCE_DIR=$ova_dir" >> "$GITHUB_ENV"
       - run: npm install --no-audit --no-fund
       - run: npm run check:ova-parity
       - run: npm run typecheck

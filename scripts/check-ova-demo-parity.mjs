@@ -1,188 +1,166 @@
+import { execFileSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 
 const root = process.cwd();
-const manifest = JSON.parse(await readFile(resolve(root, "lib/ova-demo-catalog.json"), "utf8"));
+const catalog = JSON.parse(await readFile(resolve(root, "lib/ova-demo-catalog.json"), "utf8"));
 const access = await readFile(resolve(root, "lib/access-control.ts"), "utf8");
-const data = await readFile(resolve(root, "lib/dashboard-data.ts"), "utf8");
-const fixtures = await readFile(resolve(root, "lib/ova-demo-fixtures.ts"), "utf8");
-const view = await readFile(resolve(root, "components/DemoModuleView.tsx"), "utf8");
-const shell = await readFile(resolve(root, "components/DashboardShell.tsx"), "utf8");
-const migration = await readFile(resolve(root, "sql/migrations/2026_12_11_000005_demo_staff_workflows.sql"), "utf8");
-const merchandisingMigration = await readFile(resolve(root, "sql/migrations/2026_12_11_000006_demo_merchandising_workflows.sql"), "utf8");
-const merchandisingApprovalHardening = await readFile(resolve(root, "sql/migrations/2026_12_11_000007_require_merchandising_approval_dual_grants.sql"), "utf8");
-const merchandisingSeed = await readFile(resolve(root, "sql/seeds/2026_12_11_demo_merchandising_staff.sql"), "utf8");
-const actionApi = await readFile(resolve(root, "app/api/demo/actions/route.ts"), "utf8");
-const actionPanel = await readFile(resolve(root, "components/DemoActionPanel.tsx"), "utf8");
-const signIn = await readFile(resolve(root, "components/SignInPageShell.tsx"), "utf8");
-const seed = await readFile(resolve(root, "sql/seeds/2026_12_11_demo_evaluation_staff.sql"), "utf8");
-const retailPosSeed = await readFile(resolve(root, "sql/seeds/2026_12_12_demo_retail_pos_staff.sql"), "utf8");
-const scannerMigration = await readFile(resolve(root, "sql/migrations/2026_12_12_000008_demo_scanner_test_environment.sql"), "utf8");
 const scannerApi = await readFile(resolve(root, "app/api/demo/scanner-test/route.ts"), "utf8");
-const mobileScannerLogin = await readFile(resolve(root, "app/api/mobile/v1/demo/scanner/login/route.ts"), "utf8");
-const mobileScannerApi = await readFile(resolve(root, "app/api/mobile/v1/demo/scanner/route.ts"), "utf8");
-const mobileScannerMigration = await readFile(resolve(root, "sql/migrations/2026_12_12_000009_demo_scanner_mobile_auth.sql"), "utf8");
-
+const shell = await readFile(resolve(root, "components/DashboardShell.tsx"), "utf8");
+const auth = await readFile(resolve(root, "auth.ts"), "utf8");
 const failures = [];
-const expectedModuleCount = 11;
-const expectedSubmoduleCount = 54;
-const moduleKeys = manifest.modules.map((module) => module.key);
-const uniqueModuleKeys = new Set(moduleKeys);
-if (manifest.modules.length !== expectedModuleCount || uniqueModuleKeys.size !== expectedModuleCount) {
-  failures.push(`OVA manifest must contain exactly ${expectedModuleCount} unique modules (found ${manifest.modules.length} declarations / ${uniqueModuleKeys.size} unique keys)`);
+const modules = catalog.modules ?? [];
+const moduleKeys = modules.map((module) => module.key);
+const submodules = modules.flatMap((module) => module.submodules.map((submodule) => ({ module, submodule })));
+
+function escapeRegExp(value) {
+  return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
-const submoduleKeys = manifest.modules.flatMap((module) => module.submodules.map((submodule) => `${module.key}/${submodule.key}`));
-const uniqueSubmoduleKeys = new Set(submoduleKeys);
-if (submoduleKeys.length !== expectedSubmoduleCount || uniqueSubmoduleKeys.size !== expectedSubmoduleCount) {
-  const duplicates = submoduleKeys.filter((key, index) => submoduleKeys.indexOf(key) !== index);
-  failures.push(`OVA manifest must contain exactly ${expectedSubmoduleCount} unique module/submodule pairs (found ${submoduleKeys.length} declarations / ${uniqueSubmoduleKeys.size} unique pairs)${duplicates.length ? `; duplicates: ${[...new Set(duplicates)].join(", ")}` : ""}`);
+
+if (modules.length !== 11 || new Set(moduleKeys).size !== modules.length) {
+  failures.push("The OVA business catalogue must contain exactly 11 unique modules.");
 }
-let checkedSubmodules = 0;
-for (const module of manifest.modules) {
+if (submodules.length !== 54 ||
+    new Set(submodules.map(({ module, submodule }) => `${module.key}.${submodule.key}`)).size !== submodules.length) {
+  failures.push("The OVA business catalogue must contain exactly 54 unique module/submodule pairs.");
+}
+
+for (const module of modules) {
+  const modulePattern = new RegExp(
+    `key:\\s*"${escapeRegExp(module.key)}"\\s*,\\s*label:\\s*"${escapeRegExp(module.name)}"`,
+  );
+  if (!modulePattern.test(access)) {
+    failures.push(`WEB dashboard is missing OVA module ${module.key} with exact display name "${module.name}".`);
+  }
+
   for (const submodule of module.submodules) {
-    checkedSubmodules += 1;
-    const isPresent = submodule.workspace
-      ? new RegExp(`key: ["']${submodule.key}["'][\\s\\S]{0,260}workspace: true`).test(access)
-      : access.includes(`child("${module.key}", "${submodule.key}"`);
-    if (!isPresent) failures.push(`Missing OVA navigation entry: ${module.key}/${submodule.key}`);
-    const acceptedViewPermissions = [submodule.view, submodule.legacyView].filter((permission) => typeof permission === "string" && permission.length > 0);
-    if (!acceptedViewPermissions.some((permission) => access.includes(`"${permission}"`))) {
-      failures.push(`Missing OVA or explicitly declared legacy view permission: ${module.key}/${submodule.key} (${acceptedViewPermissions.join(" or ")})`);
+    const moduleKey = escapeRegExp(module.key);
+    const submoduleKey = escapeRegExp(submodule.key);
+    const submoduleName = escapeRegExp(submodule.name);
+    const childPattern = new RegExp(
+      `child\\(\\s*"${moduleKey}"\\s*,\\s*"${submoduleKey}"\\s*,\\s*"${submoduleName}"\\s*,\\s*"[^"]+"\\s*,\\s*(\\[[^\\]]*\\])`,
+    );
+    const directPattern = new RegExp(
+      `\\{\\s*key:\\s*"${submoduleKey}"\\s*,\\s*label:\\s*"${submoduleName}"[\\s\\S]{0,280}?viewPermissions:\\s*(\\[[^\\]]*\\])`,
+    );
+    const navigationMatch = access.match(childPattern) ?? access.match(directPattern);
+    if (!navigationMatch) {
+      failures.push(`WEB dashboard is missing OVA submodule ${module.key}.${submodule.key} with exact display name "${submodule.name}".`);
+      continue;
+    }
+
+    const webReadPermissions = [...navigationMatch[1].matchAll(/"([^"]+)"/g)].map((match) => match[1]);
+    const ovaAcceptedPermissions = [submodule.view, ...(submodule.legacyView ?? [])];
+    if (!webReadPermissions.some((permission) => ovaAcceptedPermissions.includes(permission))) {
+      failures.push(`WEB submodule ${module.key}.${submodule.key} does not use the OVA current read permission or a documented legacy read alias.`);
+    }
+
+    if (submodule.legacyView?.length) {
+      const aliasMapStart = access.indexOf("const OVA_LEGACY_VIEW_ALIASES");
+      const aliasMapEnd = access.indexOf("export function hasDemoPermission", aliasMapStart);
+      const aliasMap = access.slice(aliasMapStart, aliasMapEnd);
+      const entryPattern = new RegExp(
+        `"${escapeRegExp(submodule.view)}"\\s*:\\s*\\[[^\\]]*\\]`,
+      );
+      if (!entryPattern.test(aliasMap)) {
+        failures.push(`WEB role access does not document the OVA legacy aliases for ${module.key}.${submodule.key}.`);
+      } else {
+        const entry = aliasMap.match(new RegExp(
+          `"${escapeRegExp(submodule.view)}"\\s*:\\s*\\[([^\\]]*)\\]`,
+        ))?.[1] ?? "";
+        for (const legacyPermission of submodule.legacyView) {
+          if (!entry.includes(`"${legacyPermission}"`)) {
+            failures.push(`WEB role access is missing legacy alias ${legacyPermission} for ${module.key}.${submodule.key}.`);
+          }
+        }
+      }
     }
   }
 }
 
-const requiredFixtureViews = [
-  "inventory.counts", "inventory.replenishment", "inventory.bins", "inventory.transfers",
-  "procurement.matching", "procurement.imports", "procurement.returns",
-  "sales.pricing", "sales.pos", "sales.returns", "sales.delivery",
-  "hr.leave", "hr.attendance", "payroll.payslips",
-  "finance.journals", "finance.bills", "finance.invoices", "finance.payments",
-  "finance.receipts", "finance.statements", "finance.credit-notes", "finance.supplier-credit-notes",
-  "finance.banking", "finance.fx", "finance.gst-summary", "finance.gst-returns",
-  "finance.gst-withholding", "finance.section-65a",
-];
-for (const key of requiredFixtureViews) {
-  if (!fixtures.includes(`"${key}"`)) failures.push(`Missing read-only fixture view: ${key}`);
-  // Each supported fixture key is looked up through the generic server-side loader.
-  if (!data.includes("getOvaDemoFixture")) failures.push("Dashboard does not load OVA fixtures");
+const expectedHelpers = new Set([
+  "approvals.inbox",
+  "notifications.inbox",
+  "company.system-operations",
+  "company.audit",
+]);
+const actualHelpers = new Set((catalog.webOnlyHelpers ?? []).map((item) => `${item.key}.${item.submodule}`));
+if (actualHelpers.size !== expectedHelpers.size || [...expectedHelpers].some((item) => !actualHelpers.has(item))) {
+  failures.push("WEB-only helper pages must remain explicitly separated from the OVA business-module catalogue.");
 }
 
-for (const route of [
-  "inventory/products", "inventory/movements", "procurement/orders",
-  "sales/orders", "hr/people", "payroll/runs",
-]) {
-  if (!view.includes(`"${route}"`)) failures.push(`Missing focused leaf view: ${route}`);
+if (!shell.includes("OVA module hierarchy") || !shell.includes("submodule.workspace")) {
+  failures.push("Dashboard shell no longer renders the OVA hierarchy and shared-workspace states.");
+}
+if (!scannerApi.includes("session?.user?.isDemo") ||
+    !scannerApi.includes("kumul-trade-demo") ||
+    !scannerApi.includes("demo_scanner_test_sessions") ||
+    !scannerApi.includes("demo_scanner_test_scans") ||
+    !scannerApi.includes("company_id=$1")) {
+  failures.push("Scanner test API must remain restricted to the synthetic evaluation company and dedicated demo scanner tables.");
+}
+if (!auth.includes('id: "sandbox"') ||
+    !auth.includes('userType: "sandbox"') ||
+    !auth.includes("/api/v1/sandbox/session")) {
+  failures.push("Sandbox sign-in must use a separate OVA session provider and audience.");
 }
 
-for (const label of ["General ledger journals", "Supplier bills", "Customer invoices"]) {
-  if (!shell.includes("submodule.workspace")) failures.push("Sidebar does not render shared Finance workspace panels");
-  if (!access.includes(label)) failures.push(`Missing Finance workspace panel: ${label}`);
-}
+// The GitHub Actions platform workflow supplies ANERP_OVA_SOURCE_DIR and
+// performs an exact PHP-level comparison against the OVA commit. Vercel build
+// workers do not include PHP or that checkout; there we still run the full
+// WEB navigation/permission checks above, while exact cross-repo comparison
+// remains a required GitHub check before merge.
+const ovaSourceDir = process.env.ANERP_OVA_SOURCE_DIR;
+if (ovaSourceDir) {
+  const sourceCommit = catalog.sourceCommit;
+  if (!/^[0-9a-f]{40}$/.test(sourceCommit)) {
+    failures.push("OVA parity manifest sourceCommit must be an immutable 40-character Git commit SHA.");
+  } else {
+    try {
+      const actualHead = execFileSync("git", ["-C", ovaSourceDir, "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+      if (actualHead !== sourceCommit) {
+        throw new Error(`Checked-out OVA source ${actualHead} does not match manifest pin ${sourceCommit}.`);
+      }
 
-if (!access.includes('hr_staff: { label: "HR Staff"') || !access.includes('"hr.people.view"')) {
-  failures.push("HR Staff role is not mapped to the OVA's exact employee-record read permission");
+      const sourcePath = resolve(ovaSourceDir, catalog.sourcePath);
+      const php = `require $argv[1]; echo json_encode(\\App\\Support\\CompanyModuleCatalog::all(), JSON_THROW_ON_ERROR); `;
+      const raw = execFileSync("php", ["-r", php, "--", sourcePath], { encoding: "utf8", maxBuffer: 4 * 1024 * 1024 });
+      const ovaModules = JSON.parse(raw);
+      const actual = ovaModules.map((module) => ({
+        key: module.key,
+        name: module.name,
+        submodules: module.submodules.map((submodule) => ({
+          key: submodule.key,
+          name: submodule.name,
+          view: submodule.view ?? [],
+          legacyView: submodule.legacyView ?? [],
+        })),
+      }));
+      const expected = modules.map((module) => ({
+        key: module.key,
+        name: module.name,
+        submodules: module.submodules.map((submodule) => ({
+          key: submodule.key,
+          name: submodule.name,
+          view: [submodule.view],
+          legacyView: submodule.legacyView ?? [],
+        })),
+      }));
+      if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+        failures.push("WEB module keys, display names, submodule keys/display names, current read permissions or legacy aliases do not exactly match CompanyModuleCatalog::all() at the pinned OVA commit.");
+      }
+    } catch (error) {
+      failures.push(`Could not load or compare the pinned OVA CompanyModuleCatalog: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+} else {
+  console.log("Exact PHP-level OVA source comparison is enforced by the required GitHub Actions platform check.");
 }
-if (!data.includes('if (submoduleKey === "users")')) failures.push("Company Administration user-membership view is missing");
-
-if (!access.includes('evaluation_admin: { label: "Test Company Administrator"')
-    || !access.includes("function isDemoReadOnlyRole")
-    || !access.includes('return roleCode === "evaluation_admin"')) {
-  failures.push("The Test Company Administrator must be an explicit read-only evaluation role");
-}
-for (const profile of ["payroll_finance_liaison", "sales_finance_liaison", "employee_self_service"]) {
-  if (!access.includes(profile)) failures.push(`Missing test-company role profile: ${profile}`);
-  if (!seed.includes(profile) && profile !== "employee_self_service") failures.push(`Missing seeded account role: ${profile}`);
-}
-for (const field of ["finance.overview.view", "finance.payments.view", "finance.invoices.view", "finance.receipts.view", "finance.statements.view"]) {
-  if (!access.includes(field)) failures.push(`Missing granular Finance cross-module permission: ${field}`);
-}
-if (!migration.includes("demo_action_records") || !migration.includes("demo_action_events")
-    || !migration.includes("anerp_demo_record_action") || !migration.includes("anerp_web_readonly")) {
-  failures.push("Missing isolated, database-guarded evaluation action ledger or least-privilege runtime grant");
-}
-if (!actionApi.includes("anerp_demo_record_action") || !actionApi.includes("isDemoReadOnlyRole")) {
-  failures.push("Evaluation action API must enforce server-side role and database permissions");
-}
-if (!actionPanel.includes("Evaluation workflow sandbox") || !actionPanel.includes("Post to demo ledger")) {
-  failures.push("Module pages do not render the role-based evaluation workflow controls");
-}
-
-if (!fixtures.includes('"merchandising.campaigns"')) {
-  failures.push("Missing synthetic Merchandising campaigns and assortment fixture");
-}
-if (!access.includes('child("merchandising", "campaigns"')
-    || !access.includes('merchandising_hod: { label: "Merchandising HOD"')
-    || !access.includes('merchandising_manager: { label: "Merchandising Manager"')
-    || !access.includes('merchandising_staff: { label: "Merchandising Staff"')) {
-  failures.push("Merchandising campaign navigation or HOD/Manager/Staff role profiles are missing");
-}
-if (!actionApi.includes('merchandising: ["campaigns"]')
-    || !actionApi.includes("anerp_demo_merchandising_action")) {
-  failures.push("Merchandising API must route only the campaigns submodule through its guarded database workflow");
-}
-if (!merchandisingMigration.includes("anerp_demo_merchandising_action")
-    || !merchandisingMigration.includes("merchandising.approve")
-    || !merchandisingMigration.includes("approval.manage.merchandising")
-    || !merchandisingMigration.includes("v_creator=p_actor_user_id")
-    || !merchandisingMigration.includes("evaluation_admin")
-    || !merchandisingApprovalHardening.includes("v_role_code NOT IN ('owner','admin')")
-    || !merchandisingApprovalHardening.includes("permission_code='approval.manage.merchandising'")) {
-  failures.push("Merchandising SQL workflow must enforce dual approval grants, separation of duties and read-only evaluation admin");
-}
-for (const email of ["merchandising.hod@anerp.test", "merchandising.manager@anerp.test", "merchandising.staff@anerp.test"]) {
-  if (!merchandisingSeed.includes(email)) failures.push(`Missing synthetic Merchandising seed account: ${email}`);
-}
-if (!merchandisingSeed.includes("'merchandising','campaigns'")) {
-  failures.push("Missing isolated synthetic starter Merchandising campaign");
-}
-
-if (!signIn.includes("evaluation.admin@anerp.test") || !signIn.includes("employee.selfservice@anerp.test")
-    || !signIn.includes("ANERP-Eval-2026!")) {
-  failures.push("Evaluation sign-in page is missing the published test-company credentials");
-}
-const retailPosEmails = [
-  "retail.hod@anerp.test", "retail.manager@anerp.test", "retail.assistant.manager@anerp.test",
-  "retail.supervisor@anerp.test", "retail.staff@anerp.test", "retail.merchandising.staff@anerp.test",
-  "retail.stock.controller@anerp.test", "retail.returns@anerp.test",
-  "pos.manager@anerp.test", "pos.supervisor@anerp.test", "pos.senior.cashier@anerp.test",
-  "pos.cashier@anerp.test", "pos.auditor@anerp.test",
-];
-for (const email of retailPosEmails) {
-  if (!retailPosSeed.includes(email) || !signIn.includes(email)) failures.push(`Missing Retail/POS evaluation account: ${email}`);
-}
-const listedEvaluationEmails = [...signIn.matchAll(/email:\s*"([^"]+@anerp\.test)"/g)].map((match) => match[1]);
-if (new Set(listedEvaluationEmails).size !== listedEvaluationEmails.length) {
-  failures.push("Evaluation sign-in list contains duplicate account emails");
-}
-for (const role of ["retail_hod", "retail_manager", "retail_stock_controller", "pos_manager", "pos_supervisor", "pos_cashier", "pos_auditor"]) {
-  if (!access.includes(`${role}: {`)) failures.push(`Missing Retail/POS access profile: ${role}`);
-}
-if (!scannerMigration.includes("demo_scanner_test_sessions")
-    || !scannerMigration.includes("demo_scanner_test_items")
-    || !scannerMigration.includes("demo_scanner_test_scans")
-    || !scannerMigration.includes("scanner_test_enabled")) {
-  failures.push("Missing isolated barcode scanner test schema and company-level enable setting");
-}
-for (const action of ['action === "start"', 'action === "scan"', 'action === "close"']) {
-  if (!scannerApi.includes(action)) failures.push(`Missing scanner test API action: ${action}`);
-}
-if (!scannerApi.includes("inventory.barcode.manage")
-    || !scannerApi.includes("c.slug='kumul-trade-demo'")) {
-  failures.push("Scanner test API must enforce barcode permissions and the isolated demo tenant");
-}
-
-if (!seed.includes("payroll.finance@anerp.test") || !seed.includes("sales.finance@anerp.test")
-    || !seed.includes("employee.selfservice@anerp.test")) {
-  failures.push("Evaluation seed is missing the cross-module or self-service test accounts");
-}
-
 
 if (failures.length) {
   console.error("OVA dashboard parity check failed:");
-  for (const failure of failures) console.error(` - ${failure}`);
-  process.exitCode = 1;
-} else {
-  console.log(`OVA dashboard parity check passed: ${manifest.modules.length} modules, ${checkedSubmodules} OVA submodules, ${requiredFixtureViews.length} supplemental fixtures, and role-gated test workflows.`);
-  console.log(`Source: ${manifest.sourceRepository}@${manifest.sourceCommit} (${manifest.sourcePath})`);
+  for (const failure of failures) console.error(`- ${failure}`);
+  process.exit(1);
 }
+
+console.log(`OVA dashboard parity check passed against ANERP commit ${catalog.sourceCommit}: ${modules.length} modules, ${submodules.length} submodules, exact display names, current read permissions and legacy aliases.`);

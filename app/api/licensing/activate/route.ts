@@ -141,7 +141,7 @@ export async function POST(request: NextRequest) {
       license = { ...row, installation_id: installationId, fingerprint_hash: fingerprintHash };
       // Sign before commit: a missing/invalid signing key must never leave a bound licence
       // whose installer did not receive the signed entitlement and activation secret.
-      entitlementToken = signLicenseEntitlement(license, installationId, createHash('sha256').update(fingerprint).digest('hex'), licenseIssuer);
+      entitlementToken = await signLicenseEntitlement(license, installationId, createHash('sha256').update(fingerprint).digest('hex'), licenseIssuer);
       await client.query("UPDATE license_activation_attempts SET succeeded=TRUE WHERE ip_hash=$1 AND id=(SELECT MAX(id) FROM license_activation_attempts WHERE ip_hash=$1)",[ipHash]);
       await client.query("COMMIT");
     } catch (error) {

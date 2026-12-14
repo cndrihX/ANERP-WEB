@@ -1,7 +1,7 @@
 {
   "sourceRepository": "cndrihX/ANERP",
   "sourcePath": "app/Support/CompanyModuleCatalog.php",
-  "sourceCommit": "2a72122efbf0612866bd4a6f1476a50a44091ba3",
+  "sourceCommit": "c7afab90961d43221837511a49dbb4b77ede9138",
   "policy": "Mirror the OVA's business modules and exact submodule names. Finance journals, supplier bills and customer invoices are shared-workspace panels in the OVA; approvals and notifications are Web-only synthetic helper views. For a submodule with a declared legacyView, the demo accepts that existing OVA-compatible role grant while retaining the exact current OVA view permission in the manifest.",
   "modules": [
     {
@@ -10,19 +10,35 @@
       "submodules": [
         {
           "key": "users",
-          "view": "crud.company.users.read"
+          "view": "crud.company.users.read",
+          "legacyView": [
+            "users.manage"
+          ],
+          "name": "Users & memberships"
         },
         {
           "key": "roles",
-          "view": "crud.company.roles.read"
+          "view": "crud.company.roles.read",
+          "legacyView": [
+            "roles.manage"
+          ],
+          "name": "Roles & CRUD permissions"
         },
         {
           "key": "system-settings",
-          "view": "crud.company.system-settings.read"
+          "view": "crud.company.system-settings.read",
+          "legacyView": [
+            "company.settings.manage"
+          ],
+          "name": "System & appliance settings"
         },
         {
           "key": "approval-policies",
-          "view": "crud.company.approval-policies.read"
+          "view": "crud.company.approval-policies.read",
+          "legacyView": [
+            "approval.policies.manage"
+          ],
+          "name": "Approval workflows"
         }
       ]
     },
@@ -32,31 +48,61 @@
       "submodules": [
         {
           "key": "products",
-          "view": "inventory.products.view"
+          "view": "inventory.products.view",
+          "legacyView": [
+            "inventory.view"
+          ],
+          "name": "Products & catalogue"
         },
         {
           "key": "warehouses",
-          "view": "inventory.warehouses.view"
+          "view": "inventory.warehouses.view",
+          "legacyView": [
+            "warehouse.view",
+            "inventory.view"
+          ],
+          "name": "Warehouses"
         },
         {
           "key": "movements",
-          "view": "inventory.movements.view"
+          "view": "inventory.movements.view",
+          "legacyView": [
+            "inventory.view"
+          ],
+          "name": "Stock movements"
         },
         {
           "key": "counts",
-          "view": "inventory.counts.view"
+          "view": "inventory.counts.view",
+          "legacyView": [
+            "inventory.view"
+          ],
+          "name": "Stock counts & adjustments"
         },
         {
           "key": "replenishment",
-          "view": "inventory.replenishment.view"
+          "view": "inventory.replenishment.view",
+          "legacyView": [
+            "inventory.view"
+          ],
+          "name": "Replenishment"
         },
         {
           "key": "bins",
-          "view": "inventory.bins.view"
+          "view": "inventory.bins.view",
+          "legacyView": [
+            "warehouse.view",
+            "inventory.view"
+          ],
+          "name": "Warehouse bins & quarantine"
         },
         {
           "key": "transfers",
-          "view": "inventory.transfers.view"
+          "view": "inventory.transfers.view",
+          "legacyView": [
+            "inventory.view"
+          ],
+          "name": "Transfer reconciliation"
         }
       ]
     },
@@ -66,23 +112,43 @@
       "submodules": [
         {
           "key": "suppliers",
-          "view": "procurement.suppliers.view"
+          "view": "procurement.suppliers.view",
+          "legacyView": [
+            "procurement.view"
+          ],
+          "name": "Suppliers"
         },
         {
           "key": "orders",
-          "view": "procurement.orders.view"
+          "view": "procurement.orders.view",
+          "legacyView": [
+            "procurement.view"
+          ],
+          "name": "Purchase orders"
         },
         {
           "key": "matching",
-          "view": "procurement.matching.view"
+          "view": "procurement.matching.view",
+          "legacyView": [
+            "procurement.view"
+          ],
+          "name": "Supplier invoice matching"
         },
         {
           "key": "imports",
-          "view": "procurement.imports.view"
+          "view": "procurement.imports.view",
+          "legacyView": [
+            "procurement.view"
+          ],
+          "name": "Import assessments"
         },
         {
           "key": "returns",
-          "view": "procurement.returns.view"
+          "view": "procurement.returns.view",
+          "legacyView": [
+            "procurement.view"
+          ],
+          "name": "Supplier stock returns"
         }
       ]
     },
@@ -92,66 +158,126 @@
       "submodules": [
         {
           "key": "overview",
-          "view": "finance.overview.view"
+          "view": "finance.overview.view",
+          "legacyView": [
+            "finance.view"
+          ],
+          "name": "Finance overview"
         },
         {
           "key": "journals",
           "view": "finance.journals.view",
-          "workspace": true
+          "workspace": true,
+          "legacyView": [
+            "finance.view"
+          ],
+          "name": "General ledger journals"
         },
         {
           "key": "bills",
           "view": "finance.bills.view",
-          "workspace": true
+          "workspace": true,
+          "legacyView": [
+            "finance.view"
+          ],
+          "name": "Supplier bills"
         },
         {
           "key": "invoices",
           "view": "finance.invoices.view",
-          "workspace": true
+          "workspace": true,
+          "legacyView": [
+            "finance.view"
+          ],
+          "name": "Customer invoices"
         },
         {
           "key": "payments",
-          "view": "finance.payments.view"
+          "view": "finance.payments.view",
+          "legacyView": [
+            "finance.view"
+          ],
+          "name": "Supplier payments"
         },
         {
           "key": "receipts",
-          "view": "finance.receipts.view"
+          "view": "finance.receipts.view",
+          "legacyView": [
+            "finance.view"
+          ],
+          "name": "Customer receipts"
         },
         {
           "key": "statements",
-          "view": "finance.statements.view"
+          "view": "finance.statements.view",
+          "legacyView": [
+            "finance.view"
+          ],
+          "name": "Customer statements & reminders"
         },
         {
           "key": "credit-notes",
-          "view": "finance.credit-notes.view"
+          "view": "finance.credit-notes.view",
+          "legacyView": [
+            "finance.view"
+          ],
+          "name": "Credit, debit notes & refunds"
         },
         {
           "key": "supplier-credit-notes",
-          "view": "finance.supplier-credit-notes.view"
+          "view": "finance.supplier-credit-notes.view",
+          "legacyView": [
+            "finance.view"
+          ],
+          "name": "Supplier credit notes"
         },
         {
           "key": "banking",
-          "view": "finance.banking.view"
+          "view": "finance.banking.view",
+          "legacyView": [
+            "finance.view"
+          ],
+          "name": "Banking & reconciliation"
         },
         {
           "key": "fx",
-          "view": "finance.fx.view"
+          "view": "finance.fx.view",
+          "legacyView": [
+            "finance.view"
+          ],
+          "name": "Foreign exchange rates"
         },
         {
           "key": "gst-summary",
-          "view": "finance.gst-summary.view"
+          "view": "finance.gst-summary.view",
+          "legacyView": [
+            "finance.view"
+          ],
+          "name": "GST summary"
         },
         {
           "key": "gst-returns",
-          "view": "finance.gst-returns.view"
+          "view": "finance.gst-returns.view",
+          "legacyView": [
+            "finance.view"
+          ],
+          "name": "GST returns"
         },
         {
           "key": "gst-withholding",
-          "view": "finance.gst-withholding.view"
+          "view": "finance.gst-withholding.view",
+          "legacyView": [
+            "finance.view"
+          ],
+          "name": "GST withholding certificates"
         },
         {
           "key": "section-65a",
-          "view": "finance.section-65a.view"
+          "view": "finance.section-65a.view",
+          "legacyView": [
+            "finance.view"
+          ],
+          "name": "Section 65A withholding"
         }
       ]
     },
@@ -162,7 +288,10 @@
         {
           "key": "campaigns",
           "view": "crud.merchandising.campaigns.read",
-          "legacyView": "merchandising.view"
+          "legacyView": [
+            "merchandising.view"
+          ],
+          "name": "Campaigns & assortment plans"
         }
       ]
     },
@@ -172,23 +301,43 @@
       "submodules": [
         {
           "key": "orders",
-          "view": "sales.orders.view"
+          "view": "sales.orders.view",
+          "legacyView": [
+            "sales.view"
+          ],
+          "name": "Sales orders"
         },
         {
           "key": "pricing",
-          "view": "sales.pricing.view"
+          "view": "sales.pricing.view",
+          "legacyView": [
+            "sales.view"
+          ],
+          "name": "Customer price lists"
         },
         {
           "key": "pos",
-          "view": "sales.pos.view"
+          "view": "sales.pos.view",
+          "legacyView": [
+            "sales.view"
+          ],
+          "name": "Point of Sale"
         },
         {
           "key": "returns",
-          "view": "sales.returns.view"
+          "view": "sales.returns.view",
+          "legacyView": [
+            "sales.view"
+          ],
+          "name": "Customer sales returns"
         },
         {
           "key": "delivery",
-          "view": "sales.delivery.view"
+          "view": "sales.delivery.view",
+          "legacyView": [
+            "sales.view"
+          ],
+          "name": "Delivery runs"
         }
       ]
     },
@@ -198,15 +347,27 @@
       "submodules": [
         {
           "key": "people",
-          "view": "hr.people.view"
+          "view": "hr.people.view",
+          "legacyView": [
+            "hr.view"
+          ],
+          "name": "Employee records"
         },
         {
           "key": "leave",
-          "view": "hr.leave.view"
+          "view": "hr.leave.view",
+          "legacyView": [
+            "hr.view"
+          ],
+          "name": "Leave management"
         },
         {
           "key": "attendance",
-          "view": "hr.attendance.view"
+          "view": "hr.attendance.view",
+          "legacyView": [
+            "hr.view"
+          ],
+          "name": "Attendance"
         }
       ]
     },
@@ -216,11 +377,19 @@
       "submodules": [
         {
           "key": "runs",
-          "view": "payroll.runs.view"
+          "view": "payroll.runs.view",
+          "legacyView": [
+            "payroll.view"
+          ],
+          "name": "Payroll runs"
         },
         {
           "key": "payslips",
-          "view": "payroll.payslips.view"
+          "view": "payroll.payslips.view",
+          "legacyView": [
+            "payroll.view"
+          ],
+          "name": "Payslips"
         }
       ]
     },
@@ -230,7 +399,11 @@
       "submodules": [
         {
           "key": "overview",
-          "view": "reports.overview.view"
+          "view": "reports.overview.view",
+          "legacyView": [
+            "reports.view"
+          ],
+          "name": "Reports"
         }
       ]
     },
@@ -240,43 +413,53 @@
       "submodules": [
         {
           "key": "finance",
-          "view": "audit.view.finance"
+          "view": "audit.view.finance",
+          "name": "Finance audit"
         },
         {
           "key": "hr",
-          "view": "audit.view.hr"
+          "view": "audit.view.hr",
+          "name": "Human Resources audit"
         },
         {
           "key": "payroll",
-          "view": "audit.view.payroll"
+          "view": "audit.view.payroll",
+          "name": "Payroll audit"
         },
         {
           "key": "sales",
-          "view": "audit.view.sales"
+          "view": "audit.view.sales",
+          "name": "Sales & POS audit"
         },
         {
           "key": "inventory",
-          "view": "audit.view.inventory"
+          "view": "audit.view.inventory",
+          "name": "Inventory & warehouse audit"
         },
         {
           "key": "procurement",
-          "view": "audit.view.procurement"
+          "view": "audit.view.procurement",
+          "name": "Procurement audit"
         },
         {
           "key": "users",
-          "view": "audit.view.users"
+          "view": "audit.view.users",
+          "name": "User & membership audit"
         },
         {
           "key": "system",
-          "view": "audit.view.system"
+          "view": "audit.view.system",
+          "name": "System & security audit"
         },
         {
           "key": "reports",
-          "view": "audit.view.reports"
+          "view": "audit.view.reports",
+          "name": "Reporting & export audit"
         },
         {
           "key": "merchandising",
-          "view": "audit.view.merchandising"
+          "view": "audit.view.merchandising",
+          "name": "Merchandising audit"
         }
       ]
     },
@@ -286,7 +469,11 @@
       "submodules": [
         {
           "key": "eftpos",
-          "view": "integrations.eftpos.view"
+          "view": "integrations.eftpos.view",
+          "legacyView": [
+            "company.settings.manage"
+          ],
+          "name": "EFTPOS provider connections"
         }
       ]
     }
