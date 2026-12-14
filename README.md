@@ -215,7 +215,9 @@ These are the Next.js App Router pages implemented under `app/`. Dynamic segment
 | `/platform/licenses` | Platform licence permission | Company subscription and OVA licence administration. |
 | `/platform/payments` | Platform payment permission | Payment review and receipt inspection. |
 | `/platform/plans` | Platform plan permission | Subscription plan management. |
-| `/platform/settings` | Super-admin only | Protected platform, security, integration, email and OVA control settings. |
+| `/platform/settings` | Super-admin only | Protected platform, domain/licensing endpoints, security, integration, email and OVA control settings. |
+
+The Domain & endpoints settings use one canonical HTTPS origin to derive the OVA activation (`/api/licensing/activate`), validation (`/api/licensing/validate`), client portal (`/portal`) and platform API (`/api`) URLs. Changing this origin also changes the `iss` claim on newly signed OVA entitlements, so the save requires explicit confirmation and records an audit event. Every installed OVA must update `ANERP_LICENSE_URL` to the same origin before its next central validation; the RSA signing key and pinned public-key trust are not rotated by a domain change.
 | `/platform/support` | Platform support permissions | Customer support desk. |
 | `/platform/team` | Platform team-management permission | Delegated platform team administration. |
 | `/portal/signin` | Company portal user | Client/company portal sign-in. |
