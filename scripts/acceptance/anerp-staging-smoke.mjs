@@ -14,7 +14,7 @@ function pass(label) {
 async function login(email, sharedPassword) {
   await page.locator('input[type="email"]').fill(email);
   await page.locator('input[type="password"]').fill(sharedPassword);
-  await page.locator('form button[type="submit"]').click();
+  await page.getByRole("button", { name: /sign in to ANERP/i }).click();
   await page.waitForURL((url) => url.pathname === "/dashboard", { timeout: 30_000 });
   return page.locator("body").innerText();
 }
