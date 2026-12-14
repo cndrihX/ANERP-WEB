@@ -13,12 +13,18 @@ const browserContext = await browser.newContext({
 const page = await browserContext.newPage();
 const results = [];
 const credentialResponseStatuses = [];
+const pageErrors = [];
+const serverErrors = [];
 
 page.on("response", (response) => {
   if (response.url().includes("/api/auth/callback/credentials")) {
     credentialResponseStatuses.push(response.status());
   }
+  if (response.status() >= 500) {
+    serverErrors.push({ status: response.status(), path: new URL(response.url()).pathname });
+  }
 });
+page.on("pageerror", (error) => pageErrors.push(error.message));
 
 function pass(label) {
   results.push({ label, status: "PASS" });
@@ -29,15 +35,39 @@ async function login(email, sharedPassword) {
   await page.locator('input[type="email"]').fill(email);
   await page.locator('input[type="password"]').fill(sharedPassword);
   await page.getByRole("button", { name: /sign in to ANERP/i }).click();
+
   try {
-    await page.waitForURL((url) => url.pathname === "/dashboard", { timeout: 30_000 });
+    await page.waitForFunction(async () => {
+      const response = await fetch("/api/auth/session", { cache: "no-store" });
+      if (!response.ok) return false;
+      const session = await response.json();
+      return session?.user?.isDemo === true;
+    }, null, { timeout: 30_000 });
+    await page.locator("#dashboard-shell").waitFor({ state: "visible", timeout: 30_000 });
+    await page.getByText("Read-only test company administration", { exact: true }).waitFor({ timeout: 20_000 });
   } catch {
+    let session = null;
+    try {
+      session = await (await page.request.get(`${baseUrl}/api/auth/session`)).json();
+    } catch {
+      session = null;
+    }
     const alertText = await page.getByRole("alert").allInnerTexts().catch(() => []);
-    const responseStatus = credentialResponseStatuses.at(-1) ?? "not-observed";
-    throw new Error(
-      `Credentials login for ${email} did not reach /dashboard; currentPath=${new URL(page.url()).pathname}; credentialResponseStatus=${responseStatus}; alert=${alertText.join(" | ") || "none"}`,
-    );
+    const diagnostics = {
+      email,
+      path: new URL(page.url()).pathname,
+      title: await page.title().catch(() => ""),
+      sessionIsDemo: session?.user?.isDemo === true,
+      sessionRoleCode: session?.user?.roleCode ?? null,
+      credentialResponseStatus: credentialResponseStatuses.at(-1) ?? "not-observed",
+      alert: alertText.join(" | ") || "none",
+      serverErrors,
+      pageErrors,
+      bodyPreview: (await page.locator("body").innerText().catch(() => "")).slice(0, 700),
+    };
+    throw new Error(`Demo sign-in/dashboard verification failed: ${JSON.stringify(diagnostics)}`);
   }
+
   return page.locator("body").innerText();
 }
 
