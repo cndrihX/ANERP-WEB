@@ -47,9 +47,9 @@ Source review confirmed:
 ## CI evidence
 
 Latest completed Web main-branch workflow:
-- Workflow run: `49312236469`.
-- Commit: `bab15f384591e1a4c5f58ec3730f8e8938902e23`.
-- Result: **success**.
+- Workflow run: `49313317186`.
+- Commit: `245a5e753d00effdc6e69514d3c96a291f7dbd85`.
+- Result: **success**. This run includes the company-wide licence terms migration and the complete endpoint/access contract checks.
 - Steps: dependency installation, OVA parity check, TypeScript typecheck and build. The build script also runs the buyer-portal regression check, mobile-scanner contract check, platform endpoint contract check, platform/portal access-contract check and Next.js production build.
 - The subsequent README-only change does not alter application code.
 
@@ -82,6 +82,7 @@ Project: `anerp-web`, Primary workspace (`fcaspern1@gmail.com`).
 - The Super Admin Domain & endpoints setting changes the issuer on newly signed entitlements. Every installed OVA must use the exact same `ANERP_LICENSE_URL` before its next validation. The UI requires explicit confirmation and logs the change.
 - No OVA endpoint change or activation/validation transaction was performed. The OVA repository's `AGENTS.md` requires Composer and Laravel Boost setup before application changes. PHP 8.4 is available in the working runtime, but Composer is absent and outbound DNS/network access is unavailable, so the required Boost installation and subsequent OVA PHP test run could not be performed. Do not bypass that repository prerequisite.
 - Vercel contains sensitive environment-variable entries for the licensing/signing services, but their values were not read or exposed. Presence in the environment list is not proof that an actual activation flow succeeds.
+- Production `terms_documents` now publishes EULA and service terms version `2026-12-15`, and the public terms API returns the company-wide subscription wording. A cached response briefly showed the older terms; a cache-busting request confirmed the current published version.
 - The Production database currently has no active license rows, so a real activation/refresh and issuer/audience/signature acceptance test remains outstanding.
 - The public plans endpoint currently returns three plans with no configured price values. Bank deposit is enabled; Stripe and PayPal are disabled in public runtime settings. This is a business/payment-configuration gate before accepting live online payments.
 
