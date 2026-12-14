@@ -161,7 +161,8 @@
       "submodules": [
         {
           "key": "campaigns",
-          "view": "crud.merchandising.campaigns.read"
+          "view": "crud.merchandising.campaigns.read",
+          "legacyView": "merchandising.view"
         }
       ]
     },
