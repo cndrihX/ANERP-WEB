@@ -24,6 +24,19 @@ const mobileScannerApi = await readFile(resolve(root, "app/api/mobile/v1/demo/sc
 const mobileScannerMigration = await readFile(resolve(root, "sql/migrations/2026_12_12_000009_demo_scanner_mobile_auth.sql"), "utf8");
 
 const failures = [];
+const expectedModuleCount = 11;
+const expectedSubmoduleCount = 54;
+const moduleKeys = manifest.modules.map((module) => module.key);
+const uniqueModuleKeys = new Set(moduleKeys);
+if (manifest.modules.length !== expectedModuleCount || uniqueModuleKeys.size !== expectedModuleCount) {
+  failures.push(`OVA manifest must contain exactly ${expectedModuleCount} unique modules (found ${manifest.modules.length} declarations / ${uniqueModuleKeys.size} unique keys)`);
+}
+const submoduleKeys = manifest.modules.flatMap((module) => module.submodules.map((submodule) => `${module.key}/${submodule.key}`));
+const uniqueSubmoduleKeys = new Set(submoduleKeys);
+if (submoduleKeys.length !== expectedSubmoduleCount || uniqueSubmoduleKeys.size !== expectedSubmoduleCount) {
+  const duplicates = submoduleKeys.filter((key, index) => submoduleKeys.indexOf(key) !== index);
+  failures.push(`OVA manifest must contain exactly ${expectedSubmoduleCount} unique module/submodule pairs (found ${submoduleKeys.length} declarations / ${uniqueSubmoduleKeys.size} unique pairs)${duplicates.length ? `; duplicates: ${[...new Set(duplicates)].join(", ")}` : ""}`);
+}
 let checkedSubmodules = 0;
 for (const module of manifest.modules) {
   for (const submodule of module.submodules) {
