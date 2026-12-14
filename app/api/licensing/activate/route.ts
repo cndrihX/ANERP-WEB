@@ -42,11 +42,11 @@ export async function POST(request: NextRequest) {
 
   const hashSecret = process.env.ANERP_LICENSE_HASH_SECRET;
   if (!hashSecret) return response(503, { ok: false, error: "The licensing service is not configured." });
-  const licenseIssuer = (await getPlatformRuntimeSettings()).endpoints.publicBaseUrl;
 
   const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
   const ipHash = hashServerValue("activation-ip", forwarded);
   try {
+    const licenseIssuer = (await getPlatformRuntimeSettings()).endpoints.publicBaseUrl;
     const attempts = await query<{ total: number }>(
       `SELECT COUNT(*)::int AS total FROM license_activation_attempts
         WHERE ip_hash=$1 AND created_at > NOW() - INTERVAL '10 minutes'`,
