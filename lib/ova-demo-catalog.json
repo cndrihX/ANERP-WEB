@@ -1,7 +1,7 @@
 {
   "sourceRepository": "cndrihX/ANERP",
   "sourcePath": "app/Support/CompanyModuleCatalog.php",
-  "sourceCommit": "2a72122efbf0612866bd4a6f1476a50a44091ba3",
+  "sourceCommit": "c7afab90961d43221837511a49dbb4b77ede9138",
   "policy": "Mirror the OVA's business modules and exact submodule names. Finance journals, supplier bills and customer invoices are shared-workspace panels in the OVA; approvals and notifications are Web-only synthetic helper views. For a submodule with a declared legacyView, the demo accepts that existing OVA-compatible role grant while retaining the exact current OVA view permission in the manifest.",
   "modules": [
     {
@@ -10,19 +10,31 @@
       "submodules": [
         {
           "key": "users",
-          "view": "crud.company.users.read"
+          "view": "crud.company.users.read",
+          "legacyView": [
+            "users.manage"
+          ]
         },
         {
           "key": "roles",
-          "view": "crud.company.roles.read"
+          "view": "crud.company.roles.read",
+          "legacyView": [
+            "roles.manage"
+          ]
         },
         {
           "key": "system-settings",
-          "view": "crud.company.system-settings.read"
+          "view": "crud.company.system-settings.read",
+          "legacyView": [
+            "company.settings.manage"
+          ]
         },
         {
           "key": "approval-policies",
-          "view": "crud.company.approval-policies.read"
+          "view": "crud.company.approval-policies.read",
+          "legacyView": [
+            "approval.policies.manage"
+          ]
         }
       ]
     },
@@ -32,31 +44,54 @@
       "submodules": [
         {
           "key": "products",
-          "view": "inventory.products.view"
+          "view": "inventory.products.view",
+          "legacyView": [
+            "inventory.view"
+          ]
         },
         {
           "key": "warehouses",
-          "view": "inventory.warehouses.view"
+          "view": "inventory.warehouses.view",
+          "legacyView": [
+            "warehouse.view",
+            "inventory.view"
+          ]
         },
         {
           "key": "movements",
-          "view": "inventory.movements.view"
+          "view": "inventory.movements.view",
+          "legacyView": [
+            "inventory.view"
+          ]
         },
         {
           "key": "counts",
-          "view": "inventory.counts.view"
+          "view": "inventory.counts.view",
+          "legacyView": [
+            "inventory.view"
+          ]
         },
         {
           "key": "replenishment",
-          "view": "inventory.replenishment.view"
+          "view": "inventory.replenishment.view",
+          "legacyView": [
+            "inventory.view"
+          ]
         },
         {
           "key": "bins",
-          "view": "inventory.bins.view"
+          "view": "inventory.bins.view",
+          "legacyView": [
+            "warehouse.view",
+            "inventory.view"
+          ]
         },
         {
           "key": "transfers",
-          "view": "inventory.transfers.view"
+          "view": "inventory.transfers.view",
+          "legacyView": [
+            "inventory.view"
+          ]
         }
       ]
     },
@@ -66,23 +101,38 @@
       "submodules": [
         {
           "key": "suppliers",
-          "view": "procurement.suppliers.view"
+          "view": "procurement.suppliers.view",
+          "legacyView": [
+            "procurement.view"
+          ]
         },
         {
           "key": "orders",
-          "view": "procurement.orders.view"
+          "view": "procurement.orders.view",
+          "legacyView": [
+            "procurement.view"
+          ]
         },
         {
           "key": "matching",
-          "view": "procurement.matching.view"
+          "view": "procurement.matching.view",
+          "legacyView": [
+            "procurement.view"
+          ]
         },
         {
           "key": "imports",
-          "view": "procurement.imports.view"
+          "view": "procurement.imports.view",
+          "legacyView": [
+            "procurement.view"
+          ]
         },
         {
           "key": "returns",
-          "view": "procurement.returns.view"
+          "view": "procurement.returns.view",
+          "legacyView": [
+            "procurement.view"
+          ]
         }
       ]
     },
@@ -92,66 +142,111 @@
       "submodules": [
         {
           "key": "overview",
-          "view": "finance.overview.view"
+          "view": "finance.overview.view",
+          "legacyView": [
+            "finance.view"
+          ]
         },
         {
           "key": "journals",
           "view": "finance.journals.view",
-          "workspace": true
+          "workspace": true,
+          "legacyView": [
+            "finance.view"
+          ]
         },
         {
           "key": "bills",
           "view": "finance.bills.view",
-          "workspace": true
+          "workspace": true,
+          "legacyView": [
+            "finance.view"
+          ]
         },
         {
           "key": "invoices",
           "view": "finance.invoices.view",
-          "workspace": true
+          "workspace": true,
+          "legacyView": [
+            "finance.view"
+          ]
         },
         {
           "key": "payments",
-          "view": "finance.payments.view"
+          "view": "finance.payments.view",
+          "legacyView": [
+            "finance.view"
+          ]
         },
         {
           "key": "receipts",
-          "view": "finance.receipts.view"
+          "view": "finance.receipts.view",
+          "legacyView": [
+            "finance.view"
+          ]
         },
         {
           "key": "statements",
-          "view": "finance.statements.view"
+          "view": "finance.statements.view",
+          "legacyView": [
+            "finance.view"
+          ]
         },
         {
           "key": "credit-notes",
-          "view": "finance.credit-notes.view"
+          "view": "finance.credit-notes.view",
+          "legacyView": [
+            "finance.view"
+          ]
         },
         {
           "key": "supplier-credit-notes",
-          "view": "finance.supplier-credit-notes.view"
+          "view": "finance.supplier-credit-notes.view",
+          "legacyView": [
+            "finance.view"
+          ]
         },
         {
           "key": "banking",
-          "view": "finance.banking.view"
+          "view": "finance.banking.view",
+          "legacyView": [
+            "finance.view"
+          ]
         },
         {
           "key": "fx",
-          "view": "finance.fx.view"
+          "view": "finance.fx.view",
+          "legacyView": [
+            "finance.view"
+          ]
         },
         {
           "key": "gst-summary",
-          "view": "finance.gst-summary.view"
+          "view": "finance.gst-summary.view",
+          "legacyView": [
+            "finance.view"
+          ]
         },
         {
           "key": "gst-returns",
-          "view": "finance.gst-returns.view"
+          "view": "finance.gst-returns.view",
+          "legacyView": [
+            "finance.view"
+          ]
         },
         {
           "key": "gst-withholding",
-          "view": "finance.gst-withholding.view"
+          "view": "finance.gst-withholding.view",
+          "legacyView": [
+            "finance.view"
+          ]
         },
         {
           "key": "section-65a",
-          "view": "finance.section-65a.view"
+          "view": "finance.section-65a.view",
+          "legacyView": [
+            "finance.view"
+          ]
         }
       ]
     },
@@ -162,7 +257,9 @@
         {
           "key": "campaigns",
           "view": "crud.merchandising.campaigns.read",
-          "legacyView": "merchandising.view"
+          "legacyView": [
+            "merchandising.view"
+          ]
         }
       ]
     },
@@ -172,23 +269,38 @@
       "submodules": [
         {
           "key": "orders",
-          "view": "sales.orders.view"
+          "view": "sales.orders.view",
+          "legacyView": [
+            "sales.view"
+          ]
         },
         {
           "key": "pricing",
-          "view": "sales.pricing.view"
+          "view": "sales.pricing.view",
+          "legacyView": [
+            "sales.view"
+          ]
         },
         {
           "key": "pos",
-          "view": "sales.pos.view"
+          "view": "sales.pos.view",
+          "legacyView": [
+            "sales.view"
+          ]
         },
         {
           "key": "returns",
-          "view": "sales.returns.view"
+          "view": "sales.returns.view",
+          "legacyView": [
+            "sales.view"
+          ]
         },
         {
           "key": "delivery",
-          "view": "sales.delivery.view"
+          "view": "sales.delivery.view",
+          "legacyView": [
+            "sales.view"
+          ]
         }
       ]
     },
@@ -198,15 +310,24 @@
       "submodules": [
         {
           "key": "people",
-          "view": "hr.people.view"
+          "view": "hr.people.view",
+          "legacyView": [
+            "hr.view"
+          ]
         },
         {
           "key": "leave",
-          "view": "hr.leave.view"
+          "view": "hr.leave.view",
+          "legacyView": [
+            "hr.view"
+          ]
         },
         {
           "key": "attendance",
-          "view": "hr.attendance.view"
+          "view": "hr.attendance.view",
+          "legacyView": [
+            "hr.view"
+          ]
         }
       ]
     },
@@ -216,11 +337,17 @@
       "submodules": [
         {
           "key": "runs",
-          "view": "payroll.runs.view"
+          "view": "payroll.runs.view",
+          "legacyView": [
+            "payroll.view"
+          ]
         },
         {
           "key": "payslips",
-          "view": "payroll.payslips.view"
+          "view": "payroll.payslips.view",
+          "legacyView": [
+            "payroll.view"
+          ]
         }
       ]
     },
@@ -230,7 +357,10 @@
       "submodules": [
         {
           "key": "overview",
-          "view": "reports.overview.view"
+          "view": "reports.overview.view",
+          "legacyView": [
+            "reports.view"
+          ]
         }
       ]
     },
@@ -286,7 +416,10 @@
       "submodules": [
         {
           "key": "eftpos",
-          "view": "integrations.eftpos.view"
+          "view": "integrations.eftpos.view",
+          "legacyView": [
+            "company.settings.manage"
+          ]
         }
       ]
     }
