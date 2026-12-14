@@ -45,7 +45,10 @@ for (const module of manifest.modules) {
       ? new RegExp(`key: ["']${submodule.key}["'][\\s\\S]{0,260}workspace: true`).test(access)
       : access.includes(`child("${module.key}", "${submodule.key}"`);
     if (!isPresent) failures.push(`Missing OVA navigation entry: ${module.key}/${submodule.key}`);
-    if (!access.includes(`"${submodule.view}"`)) failures.push(`Missing exact OVA view permission: ${submodule.view}`);
+    const acceptedViewPermissions = [submodule.view, submodule.legacyView].filter((permission) => typeof permission === "string" && permission.length > 0);
+    if (!acceptedViewPermissions.some((permission) => access.includes(`"${permission}"`))) {
+      failures.push(`Missing OVA or explicitly declared legacy view permission: ${module.key}/${submodule.key} (${acceptedViewPermissions.join(" or ")})`);
+    }
   }
 }
 
