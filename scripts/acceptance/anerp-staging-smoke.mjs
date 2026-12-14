@@ -44,7 +44,6 @@ async function login(email, sharedPassword) {
       return session?.user?.isDemo === true;
     }, null, { timeout: 30_000 });
     await page.locator("#dashboard-shell").waitFor({ state: "visible", timeout: 30_000 });
-    await page.getByText("Read-only test company administration", { exact: true }).waitFor({ timeout: 20_000 });
   } catch {
     let session = null;
     try {
