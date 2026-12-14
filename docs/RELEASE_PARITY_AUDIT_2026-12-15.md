@@ -51,7 +51,7 @@ Latest completed Web main-branch workflow:
 - Commit: `e68e89348cc814c8b63314a836fc9911f7e8d497`.
 - Result: **success**. This run includes the canonical payment-redirect change, company-wide licence terms migration and the endpoint/access contract checks.
 - Steps: dependency installation, OVA parity check, TypeScript typecheck and build. The build script also runs the buyer-portal regression check, mobile-scanner contract check, platform endpoint contract check, platform/portal access-contract check and Next.js production build.
-- The subsequent README-only change does not alter application code.
+- The subsequent audit/README-only documentation commits do not alter application code. The latest checked Web main commit after the documentation refresh is 36853acdeb1602f1f78260fa6bc5137f187edef3; the deployed application code remains the tested e68e89348cc814c8b63314a836fc9911f7e8d497.
 
 Earlier failed runs were caused by a malformed regex in the endpoint preview UI and a temporary mismatch between the OVA view permission and the Web demo's legacy grant. Both were corrected; later CI runs passed.
 
