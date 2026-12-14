@@ -230,8 +230,8 @@ export function PlatformSettingsPanel() {
   }
 
   const onlineCount = useMemo(() => installations.filter(item => !item.deactivated_at && item.license_status === "active").length, [installations]);
-  const publicBaseUrl = form.endpoints.publicBaseUrl.replace(/\\/+$/, "");
-  const endpointChanged = publicBaseUrl !== savedPublicBaseUrl.replace(/\\/+$/, "");
+  const publicBaseUrl = form.endpoints.publicBaseUrl.replace(/\/+$/, "");
+  const endpointChanged = publicBaseUrl !== savedPublicBaseUrl.replace(/\/+$/, "");
 
   return <div className="space-y-6">
     <div className="flex flex-wrap items-end justify-between gap-3">
