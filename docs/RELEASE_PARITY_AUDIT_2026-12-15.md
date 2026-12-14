@@ -62,7 +62,7 @@ Project: `anerp-web`, Primary workspace (`fcaspern1@gmail.com`).
 - Project ID: `prj_fbNnTM0RJODJyYNs85DISrLg6VND`.
 - Framework: Next.js; Production branch is deploying from `main`.
 - Canonical domain: `anerp-web.vercel.app`, verified and attached.
-- Latest promoted Production deployment: `dpl_6hjoyq49MkNg3HznuSiUpyz3Wj1s`, commit `e68e89348cc814c8b63314a836fc9911f7e8d497`, state **READY**, target **production**. Its deployment aliases include `anerp-web.vercel.app`. The canonical alias was verified after promotion and maps to this deployment (it had previously remained on an older deployment despite newer builds being READY).
+- Latest Production deployment: `dpl_4QFzCLeiMEZzD7yq9nS5hKzuzrVw`, commit `208d8375ec4c3a794836271a448b9fc75670b232` (documentation-only follow-up to the tested application commit `e68e89348cc814c8b63314a836fc9911f7e8d497`), state **READY**, target **production**. Its aliases include `anerp-web.vercel.app`; a fresh alias lookup confirms the canonical hostname maps to this READY deployment.
 - SSO protection is now scoped to Preview deployments. The Production Vercel domain is no longer behind Vercel SSO; the application's own platform, portal and demo authentication still apply.
 - Production `NEXT_PUBLIC_SITE_URL` is configured as `https://anerp-web.vercel.app`.
 - Vercel project metadata still reports `live: false` despite a READY Production deployment and attached canonical alias. Public route fetches confirm the canonical hostname is serving the application. Treat the metadata flag as an unresolved Vercel API discrepancy, not proof that the domain is down.
@@ -71,7 +71,7 @@ Project: `anerp-web`, Primary workspace (`fcaspern1@gmail.com`).
 
 ## Firecrawl live-browser acceptance — 2026-12-15
 
-- The public Production route sweep returned HTTP 200 for the homepage, licensing terms, licensing plans, public runtime settings, demo sign-in, platform sign-in and customer portal sign-in.
+- The public Production route sweep returned HTTP 200 for the homepage, licensing terms, licensing plans, public runtime settings, demo sign-in, platform sign-in and customer portal sign-in. Protected page requests redirected to their correct sign-in routes: `/platform` → `/platform-login`, `/portal` → `/portal/signin`, `/dashboard` → `/demo/signin`.
 - Unauthenticated navigation correctly redirected /platform to /platform-login, /portal to /portal/signin and /dashboard to /demo/signin.
 - Unauthenticated API checks returned the expected authorization results: portal overview 401; platform settings and companies 403; demo workflow actions and scanner test 401.
 - The public runtime settings response reports credentials enabled, social login disabled and Turnstile verification disabled; no secret values are returned.
@@ -82,7 +82,7 @@ Project: `anerp-web`, Primary workspace (`fcaspern1@gmail.com`).
 - No demo workflow action, export, payment, approval, posting or business-data mutation was performed during browser acceptance.
 ### Preview URL and alias cleanup
 
-- `anerp-preview.vercel.app` is not attached to the current `anerp-web` Vercel project; lookup returned not found, and no separate `anerp-preview` project exists in the Primary workspace.
+- `anerp-preview.vercel.app` is not attached to the current `anerp-web` Vercel project; Vercel alias lookup returned 404 Not Found and a live Firecrawl fetch returned `404 DEPLOYMENT_NOT_FOUND`. No separate `anerp-preview` project exists in the Primary workspace.
 - The project still has historical feature-branch aliases, including the protected `anerp-web-git-feat-sandbox-session-lifecycle-casndrih.vercel.app` preview alias.
 - No preview aliases were deleted. Keep them until the canonical Production hostname and authenticated route families pass live smoke tests, then remove only the obsolete aliases that are confirmed no longer needed. Do not delete the staging branch or its isolated database as part of alias cleanup.
 
