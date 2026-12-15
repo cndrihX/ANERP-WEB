@@ -63,7 +63,9 @@ export async function POST(request: NextRequest) {
     if (existing.rows[0]) {
       await client.query("ROLLBACK");
       return NextResponse.json({
-        error: "This company already has a licence. Use the separate Renew action; issuing again will not extend it.",
+        error: existing.rows[0].status === "revoked"
+          ? "This company licence is permanently revoked and cannot be reactivated or renewed. Request a separately authorised replacement."
+          : "This company already has a licence. Use the separate Renew action; issuing again will not extend it.",
         activeLicenseId: existing.rows[0].id,
         currentStatus: existing.rows[0].status,
         currentExpiry: existing.rows[0].expires_at,
