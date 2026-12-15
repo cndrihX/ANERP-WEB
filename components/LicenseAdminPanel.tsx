@@ -274,12 +274,14 @@ export function LicenseAdminPanel() {
           </div>
           <span className={"platform-badge " + (license.status === "active" ? "active" : "")}>{license.status}</span>
           <div className="flex flex-wrap gap-1">
-            <button onClick={() => { setOperation({ licenseId: license.id, kind: "renew" }); setOperationPlan((current) => ({ ...current, [license.id]: license.plan_code })); }} className="platform-mini-btn">Renew</button>
-            <button onClick={() => { setOperation({ licenseId: license.id, kind: "correct_term" }); setOperationPlan((current) => ({ ...current, [license.id]: license.plan_code })); }} className="platform-mini-btn">Correct term</button>
-            {license.can_rollback && <button onClick={() => setOperation({ licenseId: license.id, kind: "rollback_change" })} className="platform-mini-btn inline-flex items-center gap-1"><Undo2 className="h-3 w-3" /> Undo last change</button>}
+            {license.status !== "revoked" && <>
+              <button onClick={() => { setOperation({ licenseId: license.id, kind: "renew" }); setOperationPlan((current) => ({ ...current, [license.id]: license.plan_code })); }} className="platform-mini-btn">Renew</button>
+              <button onClick={() => { setOperation({ licenseId: license.id, kind: "correct_term" }); setOperationPlan((current) => ({ ...current, [license.id]: license.plan_code })); }} className="platform-mini-btn">Correct term</button>
+              {license.can_rollback && <button onClick={() => setOperation({ licenseId: license.id, kind: "rollback_change" })} className="platform-mini-btn inline-flex items-center gap-1"><Undo2 className="h-3 w-3" /> Undo last change</button>}
+              <button onClick={() => simpleAction(license, license.status === "suspended" ? "activate" : "suspend")} className="platform-mini-btn">{license.status === "suspended" ? "Activate" : "Suspend"}</button>
+              {license.installation_id && <button onClick={() => simpleAction(license, "reset_activation")} className="platform-mini-btn">Reset OVA binding</button>}
+            </>}
             <button onClick={() => toggleHistory(license.id)} className="platform-mini-btn">{historyOpen[license.id] ? "Hide history" : "History"}</button>
-            <button onClick={() => simpleAction(license, license.status === "suspended" ? "activate" : "suspend")} className="platform-mini-btn">{license.status === "suspended" ? "Activate" : "Suspend"}</button>
-            {license.installation_id && <button onClick={() => simpleAction(license, "reset_activation")} className="platform-mini-btn">Reset OVA binding</button>}
           </div>
           {operation?.licenseId === license.id && <div className="w-full rounded-xl border border-white/10 bg-black/20 p-4">
             <div className="flex items-center gap-2 text-xs font-semibold text-white">
