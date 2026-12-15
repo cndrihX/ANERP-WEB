@@ -19,7 +19,7 @@ assert.match(manageRoute, /expires_at=starts_at\+make_interval/, "term correctio
 assert.match(manageRoute, /rollback_change/, "the API must expose one-step rollback of the most recent term change");
 assert.match(manageRoute, /sameExpiry[\s\S]*current\.plan_code[\s\S]*current\.status/, "rollback must reject if the licence changed after the term operation");
 assert.match(manageRoute, /license_admin_change_events/, "all term operations must be persisted in the immutable history table");
-assert.match(manageRoute, /LICENSE_["+]action\.toUpperCase\(\)/, "term changes must also be written to the platform audit log");
+assert.match(manageRoute, /"LICENSE_"\s*\+\s*action\.toUpperCase/, "term changes must also be written to the platform audit log");
 assert.match(manageRoute, /async function GET/, "licence history must be readable by platform super-admins");
 assert.match(migration, /idempotency_key UUID NOT NULL UNIQUE/, "migration must enforce unique operation keys");
 assert.match(migration, /reverses_event_id/, "migration must support compensating rollback events");
