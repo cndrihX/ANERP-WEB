@@ -41,6 +41,10 @@ export async function PATCH(request:NextRequest,context:{params:Promise<{id:stri
    await client.query("COMMIT");
    return NextResponse.json({ok:true,paymentStatus:"rejected"},{headers:{"Cache-Control":"no-store"}});
   }
+  if(process.env.PNG_BANK_TEST_MODE?.trim().toLowerCase()==="true"){
+   await client.query("ROLLBACK");
+   return NextResponse.json({error:"This is a TEST ONLY bank account. Remittance proof cannot be verified or used to issue signed OVA deliverables."},{status:409});
+  }
   const eventId="eft-verification:"+id;
   const inserted=await client.query(
    "INSERT INTO commercial_payment_events(proposal_id,provider,provider_event_id,event_type,payload_sha256) VALUES($1,'eft',$2,'super_admin.verified',$3) ON CONFLICT(provider,provider_event_id) DO NOTHING RETURNING id",
