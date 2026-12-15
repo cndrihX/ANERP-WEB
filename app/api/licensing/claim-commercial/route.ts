@@ -26,6 +26,8 @@ function response(status: number, body: Record<string, unknown>) {
  * commercial-artifact installations through the ordinary validation path.
  */
 export async function POST(request: NextRequest) {
+  const length = Number(request.headers.get("content-length") || "0");
+  if (length > 12_000) return response(413, { ok: false, error: "Commercial registration request is too large." });
   const bodyValue = await request.json().catch(() => null);
   if (!bodyValue || typeof bodyValue !== "object") return response(400, { ok: false, error: "Invalid commercial registration request." });
   const body = bodyValue as Record<string, unknown>;
@@ -118,7 +120,7 @@ export async function POST(request: NextRequest) {
     );
     const license = found.rows[0];
     if (!license) {
-      await client.query("ROLLBACK");
+      await client.query("COMMIT");
       return response(404, { ok: false, error: "A paid commercial licence with signed deliverables was not found." });
     }
 
@@ -132,16 +134,16 @@ export async function POST(request: NextRequest) {
         storedLicensePayload?.licenseId !== licenseId ||
         storedLicensePayload?.companyId !== license.company_id ||
         storedManifestPayload?.companyId !== license.company_id) {
-      await client.query("ROLLBACK");
+      await client.query("COMMIT");
       return response(403, { ok: false, error: "The signed commercial artefacts do not match a paid proposal for this company licence." });
     }
 
     if (license.company_status !== "active" || license.status !== "active") {
-      await client.query("ROLLBACK");
+      await client.query("COMMIT");
       return response(403, { ok: false, status: "locked", error: "This company subscription is suspended or revoked." });
     }
     if (new Date(license.starts_at).getTime() > Date.now()) {
-      await client.query("ROLLBACK");
+      await client.query("COMMIT");
       return response(403, { ok: false, error: "This company subscription has not reached its start date." });
     }
     if (new Date(license.expires_at).getTime() <= Date.now()) {
@@ -154,14 +156,14 @@ export async function POST(request: NextRequest) {
     const fingerprintHash = hashServerValue("installation-fingerprint", fingerprint);
     const sameInstallation = license.installation_id === installationId;
     if (license.installation_id && !sameInstallation) {
-      await client.query("ROLLBACK");
+      await client.query("COMMIT");
       return response(409, { ok: false, error: "This company subscription is already bound to another OVA installation. Request an authorised activation reset." });
     }
     if (sameInstallation && (
       !license.activation_secret_hash || !safeHashEquals(license.activation_secret_hash, activationSecretHash) ||
       !license.fingerprint_hash || !safeHashEquals(license.fingerprint_hash, fingerprintHash)
     )) {
-      await client.query("ROLLBACK");
+      await client.query("COMMIT");
       return response(409, { ok: false, error: "The existing OVA installation binding does not match these credentials." });
     }
 
