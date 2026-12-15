@@ -36,7 +36,7 @@ export async function POST(request:NextRequest,context:{params:Promise<{id:strin
  if(!user||!["company_admin","billing"].includes(user.roleCode))return NextResponse.json({error:"Company billing administrator access is required."},{status:403});
  const {id}=await context.params;
  if(!/^[0-9a-f-]{36}$/i.test(id))return NextResponse.json({error:"Invalid proposal identifier."},{status:400});
- if(!isCommercialArtifactSignerReady())return NextResponse.json({error:"Commercial licence signing is not configured with a valid RSA private key. Payments are temporarily unavailable; contact ANERP billing."},{status:503});
+ if(!(await isCommercialArtifactSignerReady()))return NextResponse.json({error:"Commercial licence signing is not configured with a valid RSA private key. Payments are temporarily unavailable; contact ANERP billing."},{status:503});
  const contentType=request.headers.get("content-type")||"";
  if(contentType.includes("multipart/form-data")&&!bankInstructionsConfigured())return NextResponse.json({error:"PNG bank remittance instructions have not been configured by ANERP Super Admin."},{status:503});
  const client=await db.connect();

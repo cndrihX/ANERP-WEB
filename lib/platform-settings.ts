@@ -1,6 +1,6 @@
 import { isIP } from "node:net";
 import { query } from "@/lib/db";
-import { decryptPlatformSecret } from "@/lib/platform-crypto";
+import { decryptPlatformSecret, isEntitlementSigningKeyReady } from "@/lib/platform-crypto";
 
 export type PlatformRuntimeSettings = {
   endpoints: { publicBaseUrl: string };
@@ -224,7 +224,7 @@ export async function getAdminSafePlatformSettings() {
   const env = {
     googleConfigured: Boolean(process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET),
     linkedinConfigured: Boolean(process.env.AUTH_LINKEDIN_ID && process.env.AUTH_LINKEDIN_SECRET),
-    licenseSigningConfigured: Boolean(process.env.ANERP_LICENSE_PRIVATE_KEY),
+    licenseSigningConfigured: await isEntitlementSigningKeyReady(),
     licenseHashConfigured: Boolean(process.env.ANERP_LICENSE_HASH_SECRET),
     platformEncryptionConfigured: Boolean(process.env.ANERP_LICENSE_ENCRYPTION_KEY),
     authSecretConfigured: Boolean(process.env.AUTH_SECRET),

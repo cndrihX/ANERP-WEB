@@ -1,6 +1,12 @@
 import { createPrivateKey, createSign, randomUUID } from "node:crypto";
 import type { PoolClient } from "pg";
-import { encryptPlatformSecret, hashServerValue, newLicenseKey } from "@/lib/platform-crypto";
+import {
+  encryptPlatformSecret,
+  getEntitlementSigningPrivateKey,
+  hashServerValue,
+  isEntitlementSigningKeyReady,
+  newLicenseKey,
+} from "@/lib/platform-crypto";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -13,34 +19,28 @@ function canonical(value: unknown): string {
   return JSON.stringify(value);
 }
 
-function commercialSigningKey() {
-  const pem = process.env.ANERP_LICENSE_PRIVATE_KEY?.replaceAll("\\n", "\n").trim();
-  if (!pem) throw new Error("ANERP_LICENSE_PRIVATE_KEY is required before commercial artifacts can be issued.");
+async function commercialSigningKey() {
+  const pem = await getEntitlementSigningPrivateKey();
   const key = createPrivateKey(pem);
   const modulusLength = key.asymmetricKeyDetails?.modulusLength ?? 0;
   if (key.asymmetricKeyType !== "rsa" || modulusLength < 2048) {
-    throw new Error("ANERP_LICENSE_PRIVATE_KEY must be an RSA private key of at least 2048 bits.");
+    throw new Error("The configured ANERP commercial signing key must be RSA 2048-bit or stronger.");
   }
   return key;
 }
 
-export function isCommercialArtifactSignerReady(): boolean {
-  try {
-    commercialSigningKey();
-    return true;
-  } catch {
-    return false;
-  }
+export async function isCommercialArtifactSignerReady(): Promise<boolean> {
+  return isEntitlementSigningKeyReady();
 }
 
-export function signCommercialArtifact(kind: "license" | "blueprint-manifest", payload: JsonRecord) {
-  const key = commercialSigningKey();
+export async function signCommercialArtifact(kind: "license" | "blueprint-manifest", payload: JsonRecord) {
+  const key = await commercialSigningKey();
   const envelope = {
     format: "anerp-signed-artifact",
     schemaVersion: "1.0",
     kind,
     algorithm: "RS256",
-    keyId: "anerp-license-v1",
+    keyId: process.env.ANERP_LICENSE_KEY_ID || "anerp-license-v1",
     payload,
   };
   const signer = createSign("RSA-SHA256");
@@ -70,7 +70,10 @@ export async function fulfillCommercialProposal(client: PoolClient, proposalId: 
   const licenseId = existing.rows[0]?.id || randomUUID();
   const now = new Date();
   const key = newLicenseKey();
-  let expiresAt: Date;
+  const termMonths = Number(proposal.term_months || 12);
+  if (!Number.isSafeInteger(termMonths) || termMonths < 1 || termMonths > 60) {
+    throw new Error("Commercial proposal licence term is invalid.");
+  }
   const metadata = {
     coverage: "company",
     commercialProposalId: proposal.id,
@@ -80,7 +83,9 @@ export async function fulfillCommercialProposal(client: PoolClient, proposalId: 
     maxUsers: proposal.max_users,
     maxBranches: proposal.branch_count,
     maxWarehouses: proposal.warehouse_count,
+    commercialTermMonths: termMonths,
   };
+  let expiresAt: Date;
   if (existing.rows[0]) {
     const renewedLicense = await client.query(
       `UPDATE licenses SET status='active',plan_code='ova_annual',
@@ -88,7 +93,7 @@ export async function fulfillCommercialProposal(client: PoolClient, proposalId: 
           key_hash=$3,key_ciphertext=$4,key_encryption_version=1,key_revealed_at=NULL,
           metadata=COALESCE(metadata,'{}'::jsonb)||$5::jsonb,updated_by=$6,updated_at=NOW()
         WHERE id=$1 RETURNING expires_at`,
-      [licenseId, Number(proposal.term_months || 12), hashServerValue("license-key", key), encryptPlatformSecret(key), JSON.stringify(metadata), actorId],
+      [licenseId, termMonths, hashServerValue("license-key", key), encryptPlatformSecret(key), JSON.stringify(metadata), actorId],
     );
     expiresAt = new Date(renewedLicense.rows[0].expires_at);
   } else {
@@ -96,7 +101,7 @@ export async function fulfillCommercialProposal(client: PoolClient, proposalId: 
       `INSERT INTO licenses(id,company_id,plan_code,key_hash,key_ciphertext,key_encryption_version,status,starts_at,expires_at,created_by,updated_by,metadata)
        VALUES($1,$2,'ova_annual',$3,$4,1,'active',NOW(),NOW()+make_interval(months=>$5),$6,$6,$7::jsonb)
        RETURNING expires_at`,
-      [licenseId, proposal.company_id, hashServerValue("license-key", key), encryptPlatformSecret(key), Number(proposal.term_months || 12), actorId, JSON.stringify(metadata)],
+      [licenseId, proposal.company_id, hashServerValue("license-key", key), encryptPlatformSecret(key), termMonths, actorId, JSON.stringify(metadata)],
     );
     expiresAt = new Date(insertedLicense.rows[0].expires_at);
   }
@@ -126,6 +131,7 @@ export async function fulfillCommercialProposal(client: PoolClient, proposalId: 
       gstAmount: Number(proposal.gst_amount),
       totalAmount: Number(proposal.total_amount),
       currency: "PGK",
+      termMonths,
     },
   };
   const manifestPayload = {
@@ -148,8 +154,10 @@ export async function fulfillCommercialProposal(client: PoolClient, proposalId: 
       auditRetention: { enabled: true, retentionYears: null, mode: "append_only", requiresConfirmation: true },
     },
   };
-  const licenseArtifact = signCommercialArtifact("license", licensePayload);
-  const blueprintManifest = signCommercialArtifact("blueprint-manifest", manifestPayload);
+  const [licenseArtifact, blueprintManifest] = await Promise.all([
+    signCommercialArtifact("license", licensePayload),
+    signCommercialArtifact("blueprint-manifest", manifestPayload),
+  ]);
   await client.query(
     `UPDATE commercial_blueprint_proposals
         SET status='paid',payment_status='paid',payment_verified_by=$2,

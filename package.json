@@ -14,7 +14,8 @@
     "check:platform-access": "node scripts/check-platform-access.mjs",
     "check:commercial": "node scripts/check-commercial-pricing.mjs",
     "check:platform-navigation": "node scripts/check-platform-navigation.mjs",
-    "check:licensing": "node scripts/check-license-management-safeguards.mjs"
+    "check:licensing": "node scripts/check-license-management-safeguards.mjs",
+    "test:e2e:commercial": "playwright test --config=playwright.commercial.config.ts"
   },
   "dependencies": {
     "flowbite": "3.1.2",
@@ -28,6 +29,7 @@
     "nodemailer": "^7.0.3"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.0",
     "@types/node": "^22.10.2",
     "@types/pg": "^8.11.10",
     "@types/react": "^19.0.3",

@@ -21,7 +21,7 @@ function env(name: string): string {
     }
     return decoded;
   }
-  return value.replace(/\\n/g, "\n");
+  return value.replace(/\\\\n/g, "\n");
 }
 
 export function hashServerValue(purpose: string, value: string): string {
@@ -98,10 +98,19 @@ export type EntitlementClaims = {
   exp: number;
 };
 
-async function getEntitlementSigningPrivateKey(): Promise<string> {
+/**
+ * Resolve the same pinned signing key for JWTs and commercial artefacts.
+ * The staging key is encrypted in the isolated Preview platform_settings row;
+ * production continues to use ANERP_LICENSE_PRIVATE_KEY from its secret store.
+ */
+export async function getEntitlementSigningPrivateKey(): Promise<string> {
   const keyId = process.env.ANERP_LICENSE_KEY_ID || "anerp-license-v1";
   if (keyId !== "anerp-license-staging-v1") {
     return env("ANERP_LICENSE_PRIVATE_KEY");
+  }
+
+  if (process.env.VERCEL_ENV !== "preview" || process.env.VERCEL_GIT_COMMIT_REF !== "feat/sandbox-session-lifecycle") {
+    throw new Error("The staging signing key is restricted to its designated Vercel Preview branch.");
   }
 
   const { query } = await import("@/lib/db");
@@ -129,14 +138,30 @@ async function getEntitlementSigningPrivateKey(): Promise<string> {
 
   const privatePem = decryptPlatformSecret(Buffer.from(record.encryptedPrivateKeyBase64, "base64"));
   const privateKey = createPrivateKey(privatePem);
+  const modulusLength = privateKey.asymmetricKeyDetails?.modulusLength ?? 0;
   const derivedPublic = createPublicKey(privateKey).export({ type: "spki", format: "der" });
   const derivedFingerprint = createHash("sha256").update(derivedPublic).digest("hex");
   const storedPublic = createPublicKey(record.publicKeyPem).export({ type: "spki", format: "der" });
   const storedFingerprint = createHash("sha256").update(storedPublic).digest("hex");
-  if (derivedFingerprint !== record.fingerprintSha256Der || storedFingerprint !== record.fingerprintSha256Der) {
-    throw new Error("The stored staging entitlement key pair failed its public-key fingerprint check.");
+  if (
+    privateKey.asymmetricKeyType !== "rsa" ||
+    modulusLength !== 3072 ||
+    derivedFingerprint !== record.fingerprintSha256Der ||
+    storedFingerprint !== record.fingerprintSha256Der
+  ) {
+    throw new Error("The stored staging RSA key pair failed its public-key fingerprint check.");
   }
   return privatePem;
+}
+
+export async function isEntitlementSigningKeyReady(): Promise<boolean> {
+  try {
+    const privatePem = await getEntitlementSigningPrivateKey();
+    const key = createPrivateKey(privatePem);
+    return key.asymmetricKeyType === "rsa" && (key.asymmetricKeyDetails?.modulusLength ?? 0) >= 2048;
+  } catch {
+    return false;
+  }
 }
 
 export async function signEntitlementToken(claims: EntitlementClaims): Promise<string> {

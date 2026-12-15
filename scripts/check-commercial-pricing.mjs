@@ -33,13 +33,22 @@ const paymentRoute = await readFile(new URL("../app/api/portal/commercial-propos
 const stripeWebhook = await readFile(new URL("../app/api/webhooks/stripe/route.ts", import.meta.url), "utf8");
 const eftReviewRoute = await readFile(new URL("../app/api/platform/commercial-proposals/[id]/payment/route.ts", import.meta.url), "utf8");
 const signedArtifacts = await readFile(new URL("../lib/commercial-artifacts.ts", import.meta.url), "utf8");
+const signingCrypto = await readFile(new URL("../lib/platform-crypto.ts", import.meta.url), "utf8");
+const platformSettings = await readFile(new URL("../lib/platform-settings.ts", import.meta.url), "utf8");
+const commercialMigration = await readFile(new URL("../sql/migrations/2026_12_13_000011_commercial_blueprint_proposals.sql", import.meta.url), "utf8");
 assert.ok(paymentRoute.includes("/^\\d{4}-\\d{2}-\\d{2}$/"), "EFT remittance dates must accept real ISO calendar dates.");
 assert.ok(paymentRoute.includes('params.set("line_items[0][price_data][currency]","pgk")'), "Stripe Checkout must charge in PGK.");
 assert.ok(stripeWebhook.includes("verifyWebhookSignature(raw,signature,secret,300)"), "Stripe webhooks must verify the timestamped signature.");
 assert.ok(stripeWebhook.includes('Number(object.amount_total)!==Math.round(Number(proposal.total_amount)*100)'), "Stripe webhook must match the exact approved quote.");
 assert.ok(eftReviewRoute.includes("fulfillCommercialProposal(client,id,Number(user.id))"), "Super Admin EFT verification must fulfil the paid proposal.");
 assert.ok(signedArtifacts.includes('algorithm: "RS256"') && signedArtifacts.includes("signCommercialArtifact"), "Client artefacts must be RS256-signed.");
-assert.ok(signedArtifacts.includes("isCommercialArtifactSignerReady") && paymentRoute.includes("if(!isCommercialArtifactSignerReady())"), "Payments must fail closed until a valid RSA artefact signer is configured.");
+assert.ok(signedArtifacts.includes("isCommercialArtifactSignerReady") && paymentRoute.includes("await isCommercialArtifactSignerReady()"), "Payments must fail closed until a valid RSA artefact signer is configured.");
+assert.ok(signingCrypto.includes("export async function getEntitlementSigningPrivateKey()") && signingCrypto.includes("staging_entitlement_signing_key"), "Commercial and JWT signing must share the encrypted staging database key store.");
+assert.ok(signingCrypto.includes("record.fingerprintSha256Der") && signingCrypto.includes("VERCEL_GIT_COMMIT_REF !== \"feat/sandbox-session-lifecycle\""), "The staging signer must verify the pinned key fingerprint and be branch restricted.");
+assert.ok(signedArtifacts.includes("await getEntitlementSigningPrivateKey()") && signedArtifacts.includes("process.env.ANERP_LICENSE_KEY_ID || \"anerp-license-v1\""), "Commercial artefacts must use the stored staging key and the configured OVA key ID.");
+assert.ok(platformSettings.includes("isEntitlementSigningKeyReady()"), "Super Admin runtime settings must report the real shared signing-key readiness.");
+assert.ok(commercialMigration.includes("GRANT SELECT, INSERT, UPDATE ON TABLE public.commercial_blueprint_proposals TO anerp_web_runtime") && commercialMigration.includes("GRANT USAGE, SELECT ON SEQUENCE public.commercial_payment_events_id_seq TO anerp_web_runtime"), "Migration must grant the runtime only the proposal and payment-event privileges it needs.");
+assert.ok(commercialMigration.includes("INSERT INTO public.commercial_blueprint_pricing") && commercialMigration.includes("'base_license','ANERP OVA company-wide annual licence',5400.00"), "Migration must seed the current company-wide annual base rate.");
 assert.ok(paymentRoute.includes("function bankInstructionsConfigured()") && paymentRoute.includes("!bankInstructionsConfigured()"), "EFT remittance instructions and proof submission must fail closed when PNG bank details are missing.");
 console.log("Commercial flow contract checks passed: ISO EFT dates, PGK Stripe checkout, signed webhook amount verification, Super Admin EFT fulfilment and RS256 artefacts.");
 

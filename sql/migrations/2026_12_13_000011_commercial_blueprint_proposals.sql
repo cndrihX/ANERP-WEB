@@ -84,4 +84,33 @@ COMMENT ON TABLE public.commercial_blueprint_proposals IS
 COMMENT ON COLUMN public.commercial_blueprint_proposals.gst_rate IS
   'PNG GST rate captured at quote time, and commercial proposal billing uses 10%.';
 
+-- The WEB runtime can manage proposal and price rows, but payment events are
+-- immutable to the application role. Only inserts/reads are permitted there.
+GRANT SELECT, INSERT, UPDATE ON TABLE public.commercial_blueprint_pricing TO anerp_web_runtime;
+GRANT SELECT, INSERT, UPDATE ON TABLE public.commercial_blueprint_proposals TO anerp_web_runtime;
+GRANT SELECT, INSERT ON TABLE public.commercial_payment_events TO anerp_web_runtime;
+GRANT USAGE, SELECT ON SEQUENCE public.commercial_payment_events_id_seq TO anerp_web_runtime;
+
+-- Default rates align to the existing company-wide OVA annual list price.
+-- Capacity and standard ERP modules are included by default; Super Admin can
+-- set non-zero add-on rates before a customer quote is approved.
+INSERT INTO public.commercial_blueprint_pricing(item_code,description,unit_price,is_active)
+VALUES
+ ('base_license','ANERP OVA company-wide annual licence',5400.00,true),
+ ('user_seat','Included with company-wide OVA licence; set a rate if sold separately',0.00,true),
+ ('branch','Registered operating locations included with company-wide licence',0.00,true),
+ ('warehouse','Registered warehouses included with company-wide licence',0.00,true),
+ ('module:hr_payroll','Core module included with company-wide licence',0.00,true),
+ ('module:finance','Core module included with company-wide licence',0.00,true),
+ ('module:inventory','Core module included with company-wide licence',0.00,true),
+ ('module:sales','Core module included with company-wide licence',0.00,true),
+ ('module:procurement','Core module included with company-wide licence',0.00,true),
+ ('module:merchandising','Core module included with company-wide licence',0.00,true),
+ ('module:reports','Core module included with company-wide licence',0.00,true),
+ ('module:integrations','Core module included with company-wide licence',0.00,true),
+ ('module:audit','Core module included with company-wide licence',0.00,true),
+ ('module:approvals','Core module included with company-wide licence',0.00,true),
+ ('module:notifications','Core module included with company-wide licence',0.00,true)
+ON CONFLICT(item_code) DO NOTHING;
+
 COMMIT;
