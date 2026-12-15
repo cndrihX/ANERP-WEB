@@ -14,7 +14,7 @@ assert.match(issueRoute, /status:\s*409/, "existing subscriptions must return a 
 assert.match(issueRoute, /COMPANY_LICENSE_ISSUED/, "initial issue must retain an audit event");
 assert.match(manageRoute, /idempotencyKey/, "renewal and correction operations must be idempotent");
 assert.match(manageRoute, /reason\.length < 10/, "term changes must require an auditable reason");
-assert.match(manageRoute, /GREATEST\(expires_at,NOW\)\+make_interval/, "renewal must append purchased months to the current expiry or now");
+assert.match(manageRoute, /GREATEST\(expires_at,NOW\(\)\)\+make_interval/, "renewal must append purchased months to the current expiry or now");
 assert.match(manageRoute, /expires_at=starts_at\+make_interval/, "term correction must recalculate from the original licence start date");
 assert.match(manageRoute, /rollback_change/, "the API must expose one-step rollback of the most recent term change");
 assert.match(manageRoute, /sameExpiry[\s\S]*current\.plan_code[\s\S]*current\.status/, "rollback must reject if the licence changed after the term operation");
@@ -24,7 +24,7 @@ assert.match(manageRoute, /async function GET/, "licence history must be readabl
 assert.match(migration, /idempotency_key UUID NOT NULL UNIQUE/, "migration must enforce unique operation keys");
 assert.match(migration, /reverses_event_id/, "migration must support compensating rollback events");
 assert.match(migration, /GRANT SELECT, INSERT[\s\S]*GRANT USAGE, SELECT ON SEQUENCE/, "runtime database role needs least-privilege event table access");
-assert.match(adminPanel, /Issue new company licence/, "the admin UI must separate initial issue from renewal");
+assert.match(adminPanel, /Issue a new company-wide licence/, "the admin UI must separate initial issue from renewal");
 assert.match(adminPanel, /Renew subscription/, "renewal must be a separate UI action");
 assert.match(adminPanel, /Correct original term/, "the UI must expose a distinct term correction action");
 assert.match(adminPanel, /Undo last term change/, "the UI must expose safe rollback only when available");
