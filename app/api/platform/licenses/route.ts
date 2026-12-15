@@ -16,11 +16,11 @@ export async function GET() {
     "p.code AS plan_code,p.name AS plan_name,p.duration_months," +
     "change.action AS last_change_action,change.reason AS last_change_reason," +
     "change.previous_expires_at AS previous_expires_at,change.new_expires_at AS last_change_expires_at," +
-    "(change.action IN ('renew','correct_term') AND NOT COALESCE(change.is_reversed,FALSE)) AS can_rollback " +
+    "(change.action IN ('renew','correct_term') AND NOT COALESCE(change.is_reversed,FALSE) " +"AND l.status=change.new_status AND l.plan_code=change.new_plan_code AND l.expires_at=change.new_expires_at) AS can_rollback " +
     "FROM licenses l JOIN platform_companies c ON c.id=l.company_id " +
     "JOIN license_plans p ON p.code=l.plan_code " +
     "LEFT JOIN LATERAL (" +
-    " SELECT e.action,e.reason,e.previous_expires_at,e.new_expires_at," +
+    " SELECT e.action,e.reason,e.previous_expires_at,e.new_expires_at,e.new_plan_code,e.new_status," +
     " EXISTS(SELECT 1 FROM license_admin_change_events r WHERE r.reverses_event_id=e.id) AS is_reversed " +
     " FROM license_admin_change_events e WHERE e.license_id=l.id ORDER BY e.id DESC LIMIT 1" +
     ") change ON TRUE ORDER BY l.created_at DESC LIMIT 500"
