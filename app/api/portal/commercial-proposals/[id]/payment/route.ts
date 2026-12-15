@@ -23,12 +23,18 @@ export async function GET(_request:NextRequest,context:{params:Promise<{id:strin
  const found=await db.query("SELECT id FROM commercial_blueprint_proposals WHERE id=$1 AND company_id=$2 AND status='approved'",[id,user.companyId]);
  if(!found.rows[0])return NextResponse.json({error:"Approved proposal not found."},{status:404});
  if(!bankInstructionsConfigured())return NextResponse.json({error:"PNG bank remittance instructions have not been configured by ANERP Super Admin."},{status:503});
+ const settings=await getPlatformRuntimeSettings();
+ const testMode=process.env.PNG_BANK_TEST_MODE?.trim().toLowerCase()==="true";
  return NextResponse.json({bankInstructions:{
   bankName:process.env.PNG_BANK_NAME?.trim()||"",
   accountName:process.env.PNG_BANK_ACCOUNT_NAME?.trim()||"",
   accountNumber:process.env.PNG_BANK_ACCOUNT_NUMBER?.trim()||"",
   branch:process.env.PNG_BANK_BRANCH?.trim()||"",
-  referencePrefix:"ANERP"
+  referencePrefix:"ANERP",
+  testMode
+ },paymentMethods:{
+  eft:true,
+  stripe:Boolean(settings.payments.stripeEnabled&&settings.payments.stripeSecretKey&&settings.payments.stripeWebhookSecret)
  }},{headers:{"Cache-Control":"private, no-store"}});
 }
 export async function POST(request:NextRequest,context:{params:Promise<{id:string}>}){
@@ -61,15 +67,15 @@ export async function POST(request:NextRequest,context:{params:Promise<{id:strin
    const reference=String(form.get("paymentReference")||"").trim().slice(0,120);
    const bank=String(form.get("bankName")||"").trim().slice(0,120);
    const remittanceDate=String(form.get("remittanceDate")||"");
-   const date=new Date(`${remittanceDate}T00:00:00.000Z`);
+   const date=new Date(\`${remittanceDate}T00:00:00.000Z\`);
    const validDate=/^\d{4}-\d{2}-\d{2}$/.test(remittanceDate)
      &&Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===remittanceDate;
    if(reference.length<3||!validDate){await client.query("ROLLBACK");return NextResponse.json({error:"Enter the bank reference and remittance date."},{status:422});}
    const name=receipt.name.replace(/[^A-Za-z0-9._-]/g,"_").slice(0,160)||"bank-remittance";
    await client.query(
-    `UPDATE commercial_blueprint_proposals SET payment_provider='eft',payment_status='pending_review',
+    \`UPDATE commercial_blueprint_proposals SET payment_provider='eft',payment_status='pending_review',
       payment_reference=$3,bank_name=$4,remittance_date=$5,receipt_ciphertext=$6,receipt_mime=$7,
-      receipt_filename=$8,receipt_sha256=$9,updated_at=NOW() WHERE id=$1 AND company_id=$2`,
+      receipt_filename=$8,receipt_sha256=$9,updated_at=NOW() WHERE id=$1 AND company_id=$2\`,
     [id,user.companyId,reference,bank||null,remittanceDate,encryptReceipt(raw.toString("base64")),mime,name,createHash("sha256").update(raw).digest("hex")]);
    await client.query("INSERT INTO platform_audit_log(actor_portal_user_id,action,resource_type,resource_id,details) VALUES($1,'COMMERCIAL_EFT_PROOF_UPLOADED','commercial_blueprint_proposals',$2,$3::jsonb)",[user.id,id,JSON.stringify({reference,bank,sha256:createHash("sha256").update(raw).digest("hex")})]);
    await client.query("COMMIT");
@@ -77,7 +83,7 @@ export async function POST(request:NextRequest,context:{params:Promise<{id:strin
   }
   const body=await request.json().catch(()=>null);
   if(body?.provider!=="stripe"){await client.query("ROLLBACK");return NextResponse.json({error:"Choose PNG bank EFT or Stripe checkout."},{status:422});}
-  if(!settings.payments.stripeEnabled||!settings.payments.stripeSecretKey){await client.query("ROLLBACK");return NextResponse.json({error:"Stripe has not been configured by the Super Admin."},{status:503});}
+  if(!settings.payments.stripeEnabled||!settings.payments.stripeSecretKey||!settings.payments.stripeWebhookSecret){await client.query("ROLLBACK");return NextResponse.json({error:"Stripe has not been configured by the Super Admin."},{status:503});}
   const amount=Number(proposal.total_amount);
   const params=new URLSearchParams();
   params.set("mode","payment");
