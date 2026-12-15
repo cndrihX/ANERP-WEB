@@ -44,6 +44,15 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
     }
     const current = found.rows[0];
 
+    // Revocation is terminal for this licence. Do not let suspend, activate,
+    // renewal, term correction, rollback or activation reset downgrade a ban.
+    if (current.status === "revoked") {
+      await client.query("ROLLBACK");
+      return NextResponse.json({
+        error: "This licence is permanently revoked and cannot be reactivated or modified. Issue a separately authorised replacement if required.",
+      }, { status: 409 });
+    }
+
     if (["renew", "correct_term", "rollback_change"].includes(action)) {
       const idempotencyKey = typeof body.idempotencyKey === "string" ? body.idempotencyKey : "";
       const reason = typeof body.reason === "string" ? body.reason.trim().slice(0, 1000) : "";
