@@ -23,7 +23,8 @@ assert.ok(hamburger.includes("!shadow-none"), "hamburger button must have no def
 assert.ok(hamburger.includes("hover:!shadow-none"), "hamburger button must remain shadowless on hover");
 assert.ok(hamburger.includes("active:!shadow-none"), "hamburger button must remain shadowless while pressed");
 assert.ok(hamburger.includes("focus:!shadow-none") && hamburger.includes("focus-visible:!shadow-none"), "hamburger button must remain shadowless on keyboard focus");
-assert.ok(!hamburger.includes("shadow-"), "hamburger button must not include any shadow utility");
+const shadowUtilities = hamburger.split(/\s+/).filter((utility) => utility.includes("shadow-"));
+assert.ok(shadowUtilities.length > 0 && shadowUtilities.every((utility) => utility.endsWith("shadow-none")), "hamburger button must use only explicit no-shadow utilities");
 for (const label of ["Overview", "Companies", "Evaluation access", "Licences", "Payments", "Blueprint proposals", "Plans & rates", "Support tickets", "Sub-admins", "System settings"]) {
   assert.ok(shell.includes(label), "platform navigation must retain all existing routes");
 }
