@@ -12,7 +12,7 @@ A company receives one company-wide subscription bound to one ANERP OVA installa
 - **Undo last term change** is available only for the latest renewal/correction while the current plan, status and expiry still match the event's recorded result. It restores the immediately previous plan, status and expiry. It never deletes audit history.
 - Every renewal, correction and rollback requires a reason of at least ten characters and a unique idempotency key. Retries with the same key do not apply the operation twice.
 
-A revoked licence cannot be renewed. Review the revocation and follow the separately authorised replacement process. A suspended subscription requires an explicit administrator decision; do not treat the UI's Renew action as evidence that payment was received.
+Suspended and revoked licences cannot be renewed directly. Review the status first. A suspended licence may be corrected and then explicitly reactivated after review; a revoked licence requires a separately authorised replacement decision. Do not treat the UI's Renew action as evidence that payment was received.
 
 ## QA record currently retained
 
@@ -23,7 +23,7 @@ The staging QA company has one licence record. Its recorded history is an annual
 The authorised installer or company representative must be acting on the company's instructions. The current activation command is:
 
 ~~~bash
-php artisan aner p:license-activate
+php artisan anerp:license-activate
 ~~~
 
 Before activation:
