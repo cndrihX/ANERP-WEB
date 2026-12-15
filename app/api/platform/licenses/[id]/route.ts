@@ -77,6 +77,10 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
       let targetStatus = current.status;
       let reversesEventId: number | null = null;
 
+      if (action === "renew" && current.status === "revoked") {
+        await client.query("ROLLBACK");
+        return NextResponse.json({ error: "A revoked licence cannot be renewed. Review the revocation and issue a separately authorised replacement." }, { status: 409 });
+      }
       if (action === "renew" || action === "correct_term") {
         if (!PLAN_CODES.includes(planCode)) {
           await client.query("ROLLBACK");
@@ -103,7 +107,7 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
         } else {
           const updated = await client.query(
             "UPDATE licenses SET plan_code=$2,expires_at=starts_at+make_interval(months=>$3)," +
-            "status='active',updated_by=$4,updated_at=NOW() WHERE id=$1 " +
+            "updated_by=$4,updated_at=NOW() WHERE id=$1 " +
             "RETURNING id::text,status,plan_code,starts_at,expires_at",
             [id, planCode, planResult.rows[0].duration_months, user.id],
           );
