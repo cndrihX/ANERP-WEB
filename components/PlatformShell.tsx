@@ -1,31 +1,217 @@
 "use client";
+
+import { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { signOut } from "next-auth/react";
 import { usePathname } from "next/navigation";
-import { Building2,ClipboardList,CreditCard,FileKey,LifeBuoy,LogOut,Settings,Users } from "lucide-react";
-const nav=[
- {href:"/platform",label:"Overview",icon:Building2,admin:true},
- {href:"/platform/companies",label:"Companies",icon:Building2,admin:true},
- {href:"/platform/evaluation",label:"Evaluation access",icon:ClipboardList,admin:true},
- {href:"/platform/licenses",label:"Licences",icon:FileKey,admin:true},
- {href:"/platform/payments",label:"Payments",icon:CreditCard,admin:true},
- {href:"/platform/commercial-proposals",label:"Blueprint proposals",icon:ClipboardList,admin:true},
- {href:"/platform/plans",label:"Plans & rates",icon:Settings,admin:true},
- {href:"/platform/support",label:"Support tickets",icon:LifeBuoy,admin:false},
- {href:"/platform/team",label:"Sub-admins",icon:Users,admin:true},
- {href:"/platform/settings",label:"System settings",icon:Settings,admin:true},
+import type { LucideIcon } from "lucide-react";
+import {
+  Building2,
+  ChevronRight,
+  ClipboardList,
+  CreditCard,
+  FileKey,
+  LayoutDashboard,
+  LifeBuoy,
+  LogOut,
+  Menu,
+  Settings,
+  Users,
+  X,
+} from "lucide-react";
+
+type PlatformNavItem = {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+  admin: boolean;
+};
+
+type PlatformNavSection = {
+  label: string;
+  items: PlatformNavItem[];
+};
+
+const navSections: PlatformNavSection[] = [
+  {
+    label: "Workspace",
+    items: [
+      { href: "/platform", label: "Overview", icon: LayoutDashboard, admin: true },
+      { href: "/platform/companies", label: "Companies", icon: Building2, admin: true },
+      { href: "/platform/evaluation", label: "Evaluation access", icon: ClipboardList, admin: true },
+    ],
+  },
+  {
+    label: "Subscriptions",
+    items: [
+      { href: "/platform/licenses", label: "Licences", icon: FileKey, admin: true },
+      { href: "/platform/payments", label: "Payments", icon: CreditCard, admin: true },
+    ],
+  },
+  {
+    label: "Commercial",
+    items: [
+      { href: "/platform/commercial-proposals", label: "Blueprint proposals", icon: ClipboardList, admin: true },
+      { href: "/platform/plans", label: "Plans & rates", icon: Settings, admin: true },
+    ],
+  },
+  {
+    label: "Administration",
+    items: [
+      { href: "/platform/support", label: "Support tickets", icon: LifeBuoy, admin: false },
+      { href: "/platform/team", label: "Sub-admins", icon: Users, admin: true },
+      { href: "/platform/settings", label: "System settings", icon: Settings, admin: true },
+    ],
+  },
 ];
-export function PlatformShell({children,roleCode}:{children:React.ReactNode;roleCode:string}){
- const path=usePathname();
- const isAdmin=roleCode==="super_admin";
- return <div className="platform-root min-h-screen bg-[#070809] text-white">
-  <header className="border-b border-white/10 bg-[#0b0c0e]"><div className="mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-5 py-4 sm:px-8">
-   <Link href="/platform" className="flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl bg-blue-600/15 text-blue-300"><Building2 className="h-5 w-5"/></span><span><b className="block text-[13px]">ANERP Platform Console</b><small className="text-[10px] text-slate-500">{isAdmin?"Super administrator":"Support sub-admin"}</small></span></Link>
-   <div className="flex shrink-0 items-center gap-2"><button onClick={()=>void signOut({callbackUrl:"/"})} className="inline-flex items-center gap-2 rounded-full border border-white/10 px-3 py-2 text-[11px] font-semibold text-slate-300"><LogOut className="h-3.5 w-3.5"/><span className="hidden sm:inline">Sign out</span></button></div>
-  </div></header>
-  <div className="mx-auto grid max-w-[1440px] gap-6 px-5 py-7 sm:px-8 lg:grid-cols-[220px_minmax(0,1fr)]">
-   <aside className="platform-nav flex gap-2 overflow-x-auto lg:flex-col lg:overflow-visible">{nav.filter(item=>isAdmin||!item.admin).map(({href,label,icon:Icon})=><Link key={href} href={href} className={"inline-flex shrink-0 items-center gap-3 rounded-xl px-3 py-3 text-[11px] font-semibold transition "+(path===href?"bg-blue-600 text-white":"text-slate-400 hover:bg-white/[.05] hover:text-white")}><Icon className="h-4 w-4"/>{label}</Link>)}</aside>
-   <main className="min-w-0">{children}</main>
-  </div>
- </div>;
+
+function isActivePath(pathname: string, href: string) {
+  return pathname === href || (href !== "/platform" && pathname.startsWith(href + "/"));
+}
+
+export function PlatformShell({ children, roleCode }: { children: React.ReactNode; roleCode: string }) {
+  const pathname = usePathname() || "/platform";
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const isAdmin = roleCode === "super_admin";
+  const roleLabel = isAdmin ? "Super administrator" : "Support sub-admin";
+  const visibleSections = navSections
+    .map((section) => ({
+      ...section,
+      items: section.items.filter((item) => isAdmin || !item.admin),
+    }))
+    .filter((section) => section.items.length > 0);
+  const activeItem = visibleSections.flatMap((section) => section.items).find((item) => isActivePath(pathname, item.href));
+  const currentLabel = activeItem?.label ?? "Platform console";
+
+  const sidebar = (
+    <div className="flex h-full flex-col">
+      <div className="flex h-[72px] items-center gap-3 border-b border-white/10 px-5">
+        <Image src="/anerplogo.svg" alt="ANERP" width={36} height={36} priority className="h-9 w-9 shrink-0 object-contain" />
+        <div className="min-w-0">
+          <div className="text-sm font-semibold tracking-tight text-white">ANERP</div>
+          <div className="truncate text-[10px] font-medium uppercase tracking-[.15em] text-slate-500">Platform console</div>
+        </div>
+        <button
+          type="button"
+          aria-label="Close navigation"
+          onClick={() => setMobileOpen(false)}
+          className="ml-auto rounded-lg p-2 text-slate-400 !shadow-none transition hover:bg-white/[.06] hover:text-white focus:outline-none focus-visible:ring-0 lg:hidden"
+        >
+          <X className="h-4 w-4" />
+        </button>
+      </div>
+
+      <div className="px-4 pt-5">
+        <div className="rounded-xl border border-white/10 bg-white/[.035] p-3">
+          <div className="text-[10px] font-semibold uppercase tracking-[.14em] text-slate-500">Administration</div>
+          <div className="mt-1 truncate text-sm font-semibold text-slate-200">Platform management</div>
+          <div className="mt-1 flex items-center gap-1.5 text-[11px] text-blue-300">
+            <span className="h-1.5 w-1.5 rounded-full bg-blue-400" />
+            {isAdmin ? "Full platform access" : "Support access"}
+          </div>
+        </div>
+      </div>
+
+      <nav aria-label="Platform navigation" className="soft-scrollbar mt-6 flex-1 space-y-5 overflow-y-auto px-3 pb-4">
+        {visibleSections.map((section) => (
+          <section key={section.label}>
+            <div className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-[.18em] text-slate-500">{section.label}</div>
+            <div className="space-y-1">
+              {section.items.map(({ href, label, icon: Icon }) => {
+                const active = isActivePath(pathname, href);
+                return (
+                  <Link
+                    key={href}
+                    href={href}
+                    onClick={() => setMobileOpen(false)}
+                    aria-current={active ? "page" : undefined}
+                    className={"flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition " + (
+                      active ? "bg-blue-600 text-white" : "text-slate-400 hover:bg-white/[.05] hover:text-white"
+                    )}
+                  >
+                    <Icon className={"h-[17px] w-[17px] shrink-0 " + (active ? "text-white" : "text-slate-500")} />
+                    <span className="min-w-0 flex-1 truncate">{label}</span>
+                    {active && <ChevronRight className="h-3.5 w-3.5 shrink-0 text-blue-100" />}
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+        ))}
+      </nav>
+
+      <div className="border-t border-white/10 p-4">
+        <div className="flex items-center gap-3 rounded-xl px-2 py-2">
+          <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-blue-500/15 text-xs font-bold text-blue-200">
+            {isAdmin ? "SA" : "SU"}
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-xs font-semibold text-slate-200">Platform user</div>
+            <div className="truncate text-[10px] text-slate-500">{roleLabel}</div>
+          </div>
+          <button
+            type="button"
+            onClick={() => void signOut({ callbackUrl: "/" })}
+            title="Sign out"
+            aria-label="Sign out"
+            className="inline-flex shrink-0 items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-semibold text-slate-400 !shadow-none transition hover:bg-white/[.06] hover:text-white"
+          >
+            <LogOut className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="platform-root min-h-screen bg-[#070809] text-white">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[270px] border-r border-white/10 bg-[#0b0c0e] lg:block">
+        {sidebar}
+      </aside>
+
+      {mobileOpen && (
+        <div className="fixed inset-0 z-40 lg:hidden">
+          <button
+            type="button"
+            aria-label="Close navigation backdrop"
+            onClick={() => setMobileOpen(false)}
+            className="absolute inset-0 bg-black/65"
+          />
+          <aside className="absolute inset-y-0 left-0 w-[300px] max-w-[calc(100vw-2.5rem)] border-r border-white/10 bg-[#0b0c0e]">
+            {sidebar}
+          </aside>
+        </div>
+      )}
+
+      <div className="lg:pl-[270px]">
+        <header className="sticky top-0 z-20 flex h-[68px] items-center justify-between border-b border-white/10 bg-[#0b0c0e]/95 px-4 backdrop-blur-xl sm:px-7">
+          <div className="flex min-w-0 items-center gap-3">
+            <button
+              type="button"
+              aria-label="Open navigation"
+              aria-expanded={mobileOpen}
+              onClick={() => setMobileOpen(true)}
+              className="rounded-xl p-2 text-slate-400 !shadow-none transition hover:bg-white/[.06] hover:text-white focus-visible:ring-0 lg:hidden"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+            <div className="flex min-w-0 items-center gap-2 text-xs text-slate-500">
+              <span className="hidden sm:inline">ANERP Platform Console</span>
+              <span className="hidden text-slate-700 sm:inline">/</span>
+              <span className="truncate font-semibold text-slate-200">{currentLabel}</span>
+            </div>
+          </div>
+          <div className="ml-3 flex shrink-0 items-center gap-2 rounded-full border border-white/10 bg-white/[.03] px-3 py-1.5 text-[10px] font-semibold text-blue-200">
+            <span className="h-1.5 w-1.5 rounded-full bg-blue-400" />
+            {roleLabel}
+          </div>
+        </header>
+
+        <main className="mx-auto min-w-0 max-w-[1500px] px-4 py-6 sm:px-7 sm:py-8">
+          {children}
+        </main>
+      </div>
+    </div>
+  );
 }
