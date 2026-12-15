@@ -12,7 +12,9 @@ export const dynamic="force-dynamic";
 export async function POST(request:NextRequest) {
  const raw=await request.text();
  const signature=request.headers.get("stripe-signature")||"";
- const secret=(await getPlatformRuntimeSettings()).payments.stripeWebhookSecret;
+ const paymentSettings=(await getPlatformRuntimeSettings()).payments;
+ const secret=paymentSettings.stripeWebhookSecret;
+ if(!paymentSettings.stripeEnabled) return NextResponse.json({error:"Stripe payments are disabled by ANERP Super Admin."},{status:503});
  if(!secret || !verifyWebhookSignature(raw,signature,secret,300)) return NextResponse.json({error:"Invalid Stripe signature."},{status:400});
  let event:any;
  try {event=JSON.parse(raw);} catch {return NextResponse.json({error:"Invalid event body."},{status:400});}
