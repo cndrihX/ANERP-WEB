@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "node scripts/check-staging-license-crypto.mjs && npm run typecheck && npm run check:ova-parity && npm run check:buyer-portal && npm run check:mobile-scanner && npm run check:platform-endpoints && npm run check:platform-access && npm run check:commercial && next build",
+    "build": "node scripts/check-staging-license-crypto.mjs && npm run typecheck && npm run check:ova-parity && npm run check:buyer-portal && npm run check:mobile-scanner && npm run check:platform-endpoints && npm run check:platform-access && npm run check:commercial && npm run check:platform-navigation && npm run check:licensing && next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "check:ova-parity": "node scripts/check-ova-demo-parity.mjs",
@@ -12,7 +12,9 @@
     "check:mobile-scanner": "node scripts/check-mobile-scanner-contract.mjs",
     "check:platform-endpoints": "node scripts/check-platform-endpoints.mjs",
     "check:platform-access": "node scripts/check-platform-access.mjs",
-    "check:commercial": "node scripts/check-commercial-pricing.mjs"
+    "check:commercial": "node scripts/check-commercial-pricing.mjs",
+    "check:platform-navigation": "node scripts/check-platform-navigation.mjs",
+    "check:licensing": "node scripts/check-license-management-safeguards.mjs"
   },
   "dependencies": {
     "flowbite": "3.1.2",
