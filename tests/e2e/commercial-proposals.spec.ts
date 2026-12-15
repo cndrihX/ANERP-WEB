@@ -115,6 +115,18 @@ test("portal signed deliverables remain private before authentication", async ({
   expect(await response.json()).toHaveProperty("error");
 });
 
+test("commercial OVA claim endpoint rejects an empty registration without creating a licence binding", async ({ page }) => {
+  const response = await page.request.post("/api/licensing/claim-commercial", {
+    headers: protectedHeaders(),
+    data: {},
+  });
+  expect(response.status()).toBe(400);
+  const body = await response.json();
+  expect(body).toHaveProperty("error");
+  expect(body).not.toHaveProperty("entitlementToken");
+  expect(body).not.toHaveProperty("activationSecret");
+});
+
 test("licence register and mutations reject anonymous callers", async ({ page }) => {
   const register = await page.request.get("/api/platform/licenses", { headers: protectedHeaders() });
   expect(register.status()).toBe(403);
