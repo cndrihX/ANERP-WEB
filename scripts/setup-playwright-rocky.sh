@@ -10,7 +10,7 @@ if [[ ! -f /etc/rocky-release ]]; then
   exit 1
 fi
 if [[ "$(hostname -s)" != "anerp-linux" ]]; then
-  echo "Unexpected host; refusing to install browser tooling outside aner p-linux." >&2
+  echo "Unexpected host; refusing to install browser tooling on a different host." >&2
   exit 1
 fi
 
@@ -18,12 +18,15 @@ dnf install -y \
   git curl ca-certificates \
   alsa-lib atk at-spi2-atk cairo cups-libs dbus-libs expat \
   fontconfig glib2 gtk3 libX11 libXcomposite libXdamage libXext \
-  libXfixes libXrandr libXtst libdrm libgbm libxcb libxkbcommon \
+  libXfixes libXrandr libXcursor libXi libXinerama libXrender libXtst \
+  libXScrnSaver libxshmfence libdrm libgbm libxcb libxkbcommon \
   mesa-libEGL nspr nss pango
 
 node_major="$(node -p 'Number(process.versions.node.split(".")[0])' 2>/dev/null || echo 0)"
 if [[ "$node_major" -lt 20 ]]; then
-  dnf module enable -y nodejs:22
+  if ! dnf module enable -y nodejs:22; then
+    dnf module enable -y nodejs:20
+  fi
   dnf install -y nodejs npm
   node_major="$(node -p 'Number(process.versions.node.split(".")[0])')"
 fi
