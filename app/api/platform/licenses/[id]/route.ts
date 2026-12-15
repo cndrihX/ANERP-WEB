@@ -77,7 +77,7 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
       let targetStatus = current.status;
       let reversesEventId: number | null = null;
 
-      if (action === "renew" && current.status === "revoked") {
+      if (action === "renew" && ["suspended", "revoked"].includes(current.status)) {
         await client.query("ROLLBACK");
         return NextResponse.json({ error: "A revoked licence cannot be renewed. Review the revocation and issue a separately authorised replacement." }, { status: 409 });
       }
