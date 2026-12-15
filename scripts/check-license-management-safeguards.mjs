@@ -17,6 +17,7 @@ assert.match(manageRoute, /reason\.length < 10/, "term changes must require an a
 assert.match(manageRoute, /GREATEST\(expires_at,NOW\(\)\)\+make_interval/, "renewal must append purchased months to the current expiry or now");
 assert.match(manageRoute, /expires_at=starts_at\+make_interval/, "term correction must recalculate from the original licence start date");
 assert.match(manageRoute, /rollback_change/, "the API must expose one-step rollback of the most recent term change");
+assert.match(manageRoute, /\["suspended", "revoked"\]\.includes\(current\.status\)/, "suspended and revoked licences must not be renewed silently");
 assert.match(manageRoute, /sameExpiry[\s\S]*current\.plan_code[\s\S]*current\.status/, "rollback must reject if the licence changed after the term operation");
 assert.match(manageRoute, /license_admin_change_events/, "all term operations must be persisted in the immutable history table");
 assert.match(manageRoute, /"LICENSE_"\s*\+\s*action\.toUpperCase/, "term changes must also be written to the platform audit log");
@@ -28,6 +29,8 @@ assert.match(adminPanel, /Issue a new company-wide licence/, "the admin UI must 
 assert.match(adminPanel, /Renew subscription/, "renewal must be a separate UI action");
 assert.match(adminPanel, /Correct original term/, "the UI must expose a distinct term correction action");
 assert.match(adminPanel, /Undo last term change/, "the UI must expose safe rollback only when available");
+assert.match(adminPanel, /toggleHistory/, "the admin register must expose the licence change history");
+assert.match(adminPanel, /Licence term change history/, "the admin register must show the immutable change history");
 assert.match(adminPanel, /crypto\.randomUUID\(\)/, "UI operations must send stable idempotency keys");
 assert.match(adminPanel, /at least 10 characters/, "UI must explain the required audit reason");
 console.log("Licence management safeguards passed: issue/renew are separate, renewal is idempotent, corrections recalculate from start date, and only the latest unchanged term change can be rolled back.");
