@@ -102,6 +102,10 @@ The central evaluation database does not replicate every OVA operational table. 
 
 
 
+## Licence administration
+
+See [Licence administration and first-boot controls](docs/LICENCE_ADMIN_OPERATIONS.md) for issue/renew/correct/rollback rules and the remaining OVA rollout gates.
+
 ## 2. Audiences and role descriptions
 
 | Role / audience | Entry route | Purpose and access boundary |
