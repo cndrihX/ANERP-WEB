@@ -30,7 +30,7 @@ test("commercial proposal queue route is deployed and enforces platform sign-in"
   const response = await page.goto("/platform/commercial-proposals", { waitUntil: "domcontentloaded" });
   expect(response, "the protected preview must return an application response").not.toBeNull();
   expect(response!.status()).toBeLessThan(500);
-  await expect(page).toHaveURL(/\/signin(?:[?#]|$)/);
+  await expect(page).toHaveURL(/\/platform-login(?:[?#]|$)/);
   await expect(page.locator("body")).not.toContainText(/Application error|Internal Server Error/i);
 });
 
