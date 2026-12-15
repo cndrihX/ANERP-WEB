@@ -18,6 +18,9 @@ assert.match(manageRoute, /GREATEST\(expires_at,NOW\(\)\)\+make_interval/, "rene
 assert.match(manageRoute, /expires_at=starts_at\+make_interval/, "term correction must recalculate from the original licence start date");
 assert.match(manageRoute, /rollback_change/, "the API must expose one-step rollback of the most recent term change");
 assert.match(manageRoute, /\["suspended", "revoked"\]\.includes\(current\.status\)/, "suspended and revoked licences must not be renewed silently");
+assert.match(manageRoute, /current\.status === "revoked"/, "a revoked licence must be terminal across all mutation actions");
+assert.match(manageRoute, /permanently revoked and cannot be reactivated or modified/, "the API must explain why a revoked licence is blocked");
+assert.match(adminPanel, /license\.status !== "revoked"/, "the UI must hide all mutation controls for a revoked licence");
 assert.match(manageRoute, /sameExpiry[\s\S]*current\.plan_code[\s\S]*current\.status/, "rollback must reject if the licence changed after the term operation");
 assert.match(manageRoute, /license_admin_change_events/, "all term operations must be persisted in the immutable history table");
 assert.match(manageRoute, /"LICENSE_"\s*\+\s*action\.toUpperCase/, "term changes must also be written to the platform audit log");
