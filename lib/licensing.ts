@@ -21,7 +21,11 @@ export type LicenseRow = {
 export async function signLicenseEntitlement(license: LicenseRow, installationId: string, fingerprintDigest: string, issuer = process.env.NEXT_PUBLIC_SITE_URL || "https://anerp-web.vercel.app"): Promise<string> {
   const issuedAt = Math.floor(Date.now() / 1000);
   const expirySeconds = Math.floor(new Date(license.expires_at).getTime() / 1000);
-  // The signed entitlement remains cryptographically valid to the subscription\n  // expiry; the OVA enforces the much shorter offline grace locally. Capping\n  // exp at 72 hours made a renewed, previously-expired installation unable to\n  // present its cached identity for central revalidation.\n  const exp = expirySeconds;
+  // The signed entitlement remains cryptographically valid to the subscription
+  // expiry; the OVA enforces the much shorter offline grace locally. Capping
+  // exp at 72 hours made a renewed, previously-expired installation unable to
+  // present its cached identity for central revalidation.
+  const exp = expirySeconds;
   const claims: EntitlementClaims = {
     iss: issuer.replace(/\/+$/, ""),
     aud: "anerp-ova",
